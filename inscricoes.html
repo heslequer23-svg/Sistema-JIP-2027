@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B2545">
+  <title>Inscrições &amp; Planilha — Sistema JIP 2027</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div id="jip-topbar"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Inscrições &amp; Importação por Planilha</h1>
+        <p class="page-subtitle">Cadastro manual de alunos (6º A a 9º E), múltiplas modalidades e carga/exportação em lote via Excel ou Google Planilhas</p>
+      </div>
+      <div class="flex-row">
+        <button type="button" class="btn btn-outline" id="btnExportCsv">⬇️ Exportar Planilha (.CSV)</button>
+      </div>
+    </div>
+
+    <!-- Painel de Métricas -->
+    <section class="kpi-grid" id="inscKpis"></section>
+
+    <div class="grid-2" style="align-items:start;">
+      <!-- Cadastro Manual de Alunos -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Cadastro Manual de Aluno</h2>
+          <span class="chip chip-sport">6º A a 9º E</span>
+        </div>
+        <form id="manualAthleteForm">
+          <div class="field mb-2">
+            <label for="mFullName">Nome Completo do Estudante</label>
+            <input id="mFullName" class="input" required placeholder="Ex: Sofia Rezende">
+          </div>
+          <div class="grid-2 mb-2">
+            <div class="field">
+              <label for="mBackName">Nome nas Costas</label>
+              <input id="mBackName" class="input" required placeholder="Ex: SOFIA">
+            </div>
+            <div class="field">
+              <label for="mNumber">Número da Camisa</label>
+              <input id="mNumber" class="input" type="number" min="1" max="99" required value="11">
+            </div>
+          </div>
+          <div class="grid-2 mb-2">
+            <div class="field">
+              <label for="mClass">Turma</label>
+              <select id="mClass" class="select" required></select>
+            </div>
+            <div class="field">
+              <label for="mGender">Gênero</label>
+              <select id="mGender" class="select" required>
+                <option value="Feminino">Feminino</option>
+                <option value="Masculino">Masculino</option>
+              </select>
+            </div>
+          </div>
+          <div class="field mb-2">
+            <label>Modalidades Inscritas (selecione múltiplas)</label>
+            <div id="manualModsBox" class="flex-row" style="gap:0.4rem;margin-top:0.35rem;"></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">+ Cadastrar Aluno na Base Oficial</button>
+        </form>
+      </section>
+
+      <!-- Importação em Lote por Planilha (Excel / CSV / Ctrl+V) -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">📊 Importação em Lote (Planilha)</h2>
+            <div class="text-muted" style="font-size:0.78rem;">Envie um arquivo <code>.csv</code> do Excel ou copie e cole linhas direto da planilha</div>
+          </div>
+          <div class="flex-row" style="gap:0.4rem;">
+            <button type="button" class="btn btn-sm btn-primary" id="btnDownloadTemplate">📄 Baixar Modelo (.CSV)</button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnLoadSampleSheet">📋 Exemplo</button>
+          </div>
+        </div>
+
+        <div class="alert alert-info" style="font-size:0.78rem;padding:0.6rem 0.85rem;margin-bottom:0.85rem;">
+          <strong>Colunas esperadas:</strong> <code>Nome Completo</code> • <code>Nome nas Costas</code> • <code>Numero</code> • <code>Turma</code> (ex.: 8º A) • <code>Genero</code> (M/F) • <code>Modalidades</code> <em>(opcional — pode deixar em branco e marcar depois em Times)</em>.
+        </div>
+
+        <div class="field mb-2">
+          <label for="sheetFileInput">1. Enviar arquivo de planilha (.CSV ou .TSV)</label>
+          <input id="sheetFileInput" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" class="input" style="padding-top:0.55rem;">
+        </div>
+
+        <div class="field mb-2">
+          <label for="sheetTextarea">2. Ou copie as células no Excel / Google Planilhas e cole aqui (Ctrl+V)</label>
+          <textarea id="sheetTextarea" class="textarea text-mono" style="min-height:145px;font-size:0.78rem;" placeholder="Nome Completo;Nome nas Costas;Numero;Turma;Genero;Modalidades&#10;Lucas Andrade;LUCAS;15;8º A;Masculino;Basquetebol, Handebol, Xadrez&#10;Marina Silveira;MARINA;14;7º B;Feminino;Voleibol, Queimada, Dança"></textarea>
+        </div>
+
+        <!-- Prévia em tempo real -->
+        <div id="sheetPreviewWrap" class="mb-2" style="display:none;">
+          <div id="sheetPreviewSummary" class="alert alert-info" style="font-size:0.8rem;padding:0.55rem 0.8rem;margin-bottom:0.55rem;"></div>
+          <div class="table-wrap" style="max-height:195px;overflow-y:auto;">
+            <table class="table-compact">
+              <thead>
+                <tr>
+                  <th style="width:48px;">Nº</th>
+                  <th>Aluno / Costas</th>
+                  <th style="width:66px;">Turma</th>
+                  <th style="width:74px;">Gênero</th>
+                  <th>Modalidades</th>
+                  <th style="width:78px;">Status</th>
+                </tr>
+              </thead>
+              <tbody id="sheetPreviewBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="field mb-2">
+          <label for="sheetImportMode">3. Modo de Importação</label>
+          <select id="sheetImportMode" class="select">
+            <option value="merge">Mesclar (adiciona novos e atualiza quem já existe na mesma turma)</option>
+            <option value="replace">Substituir (troca toda a lista atual de atletas pela planilha)</option>
+          </select>
+        </div>
+
+        <button type="button" class="btn btn-success btn-lg" id="btnRunSheetImport" style="width:100%;" disabled>📥 Importar Alunos da Planilha</button>
+      </section>
+    </div>
+  </main>
+
+  <script src="./js/rules.js"></script>
+  <script src="./js/seed.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/pages/inscricoes.js"></script>
+</body>
+</html>

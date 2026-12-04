@@ -1,0 +1,19 @@
+{
+  "name": "Sistema JIP 2027 — Colégio Poliedro",
+  "short_name": "JIP 2027",
+  "description": "PWA de gestão operacional, logística, chaveamento e arbitragem em tempo real dos Jogos Internos Poliedro 2027 (6º ao 9º Ano).",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07182E",
+  "theme_color": "#0B2545",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

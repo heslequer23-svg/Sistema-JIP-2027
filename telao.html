@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#040D1A">
+  <title>Modo Telão Arena — Sistema JIP 2027</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body class="telao-body">
+  <div id="telaoStage" class="telao-stage theme-basquete">
+    <!-- Barra Discreta de Arena -->
+    <header style="display:flex;align-items:center;justify-content:space-between;padding:0.9rem 1.8rem;background:rgba(4,13,26,0.65);border-bottom:1px solid rgba(255,255,255,0.14);gap:1rem;flex-wrap:wrap;">
+      <div class="flex-row">
+        <img src="./assets/icon.svg" alt="JIP 2027" style="width:42px;height:42px;border-radius:10px;">
+        <div>
+          <div style="font-size:1.15rem;font-weight:900;letter-spacing:0.06em;">JIP 2027 — COLÉGIO POLIEDRO</div>
+          <div id="telaoArenaMeta" style="font-size:0.84rem;color:#93C5FD;font-weight:700;">TRANSMISSÃO OFICIAL DE ARENA • TEMPO REAL</div>
+        </div>
+      </div>
+
+      <div class="flex-row">
+        <div class="sync-pill" data-sync-indicator>
+          <span class="sync-dot"></span>
+          <span data-sync-text>Tempo Real</span>
+        </div>
+        <select id="telaoMatchPick" class="select" style="width:auto;min-height:36px;background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.22);font-size:0.82rem;"></select>
+        <button type="button" class="btn btn-sm btn-warning" id="btnEnableSound">🔊 Ativar Som</button>
+        <button type="button" class="btn btn-sm btn-cyan" id="btnFullscreen">⛶ Tela Cheia</button>
+        <a href="index.html" class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.22);">Sair</a>
+      </div>
+    </header>
+
+    <!-- Palco Principal do Placar + Painel Estatístico -->
+    <main class="telao-main-grid" id="telaoMainGrid">
+      <section style="text-align:center;">
+        <div id="telaoSportBadge" style="display:inline-flex;align-items:center;gap:0.6rem;padding:0.45rem 1.25rem;border-radius:999px;background:rgba(255,255,255,0.14);font-weight:900;letter-spacing:0.1em;font-size:1rem;margin-bottom:1.25rem;">
+          🏀 BASQUETEBOL • 2º TEMPO
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:1.5rem;">
+          <div id="telaoCardA" style="background:rgba(255,255,255,0.08);border:2px solid rgba(255,255,255,0.18);border-radius:26px;padding:1.65rem 1.25rem;">
+            <div class="telao-team-head">
+              <img id="telaoJerseyA" class="telao-jersey-img" src="" alt="Camisa Equipe A" style="display:none;">
+              <div id="telaoTeamA" style="font-size:clamp(1.7rem,3.6vw,3.1rem);font-weight:900;color:#93C5FD;line-height:1.05;">9º A</div>
+              <div id="telaoAliasA" class="telao-team-alias"></div>
+            </div>
+            <div id="telaoScoreA" class="text-mono" style="font-size:clamp(4.6rem,11.5vw,9.2rem);font-weight:900;line-height:1;margin-top:0.5rem;">0</div>
+          </div>
+
+          <div style="text-align:center;">
+            <div style="font-size:0.85rem;font-weight:800;letter-spacing:0.15em;color:#94A3B8;margin-bottom:0.3rem;">CRONÔMETRO</div>
+            <div id="telaoClock" class="text-mono" style="font-size:clamp(2.8rem,6.5vw,5.2rem);font-weight:900;color:#FDE047;text-shadow:0 0 32px rgba(251,191,36,0.45);">10:00</div>
+            <div id="telaoPeriodLabel" style="margin-top:0.4rem;font-weight:900;color:#F8FAFC;font-size:1.25rem;letter-spacing:0.05em;">1º PERÍODO</div>
+            <div id="telaoStoppageBadge" style="margin-top:0.45rem;display:none;"></div>
+          </div>
+
+          <div id="telaoCardB" style="background:rgba(255,255,255,0.08);border:2px solid rgba(255,255,255,0.18);border-radius:26px;padding:1.65rem 1.25rem;">
+            <div class="telao-team-head">
+              <img id="telaoJerseyB" class="telao-jersey-img" src="" alt="Camisa Equipe B" style="display:none;">
+              <div id="telaoTeamB" style="font-size:clamp(1.7rem,3.6vw,3.1rem);font-weight:900;color:#FDE047;line-height:1.05;">9º B</div>
+              <div id="telaoAliasB" class="telao-team-alias"></div>
+            </div>
+            <div id="telaoScoreB" class="text-mono" style="font-size:clamp(4.6rem,11.5vw,9.2rem);font-weight:900;line-height:1;margin-top:0.5rem;">0</div>
+          </div>
+        </div>
+
+        <div id="telaoPenaltyBox" style="margin-top:1rem;"></div>
+        <div id="telaoBlueTimers" style="margin-top:1rem;"></div>
+      </section>
+
+      <!-- Painel Estatístico Lateral -->
+      <aside style="background:rgba(4,13,26,0.68);border:1px solid rgba(255,255,255,0.16);border-radius:20px;padding:1.25rem;display:flex;flex-direction:column;gap:1rem;">
+        <div>
+          <div style="font-size:0.78rem;font-weight:800;letter-spacing:0.1em;color:#38BDF8;text-transform:uppercase;margin-bottom:0.5rem;">Parciais por Período / Set</div>
+          <div id="telaoPeriodsBox" style="font-size:0.9rem;"></div>
+        </div>
+        <div style="border-top:1px solid rgba(255,255,255,0.12);padding-top:0.85rem;">
+          <div style="font-size:0.78rem;font-weight:800;letter-spacing:0.1em;color:#FDE047;text-transform:uppercase;margin-bottom:0.5rem;">Últimos Lances da Arena</div>
+          <div id="telaoEventsBox" style="font-size:0.86rem;display:flex;flex-direction:column;gap:0.45rem;"></div>
+        </div>
+        <div style="border-top:1px solid rgba(255,255,255,0.12);padding-top:0.85rem;">
+          <div style="font-size:0.78rem;font-weight:800;letter-spacing:0.1em;color:#34D399;text-transform:uppercase;margin-bottom:0.45rem;">Top 3 Classificação Geral</div>
+          <div id="telaoTopRank" style="font-size:0.88rem;display:flex;flex-direction:column;gap:0.35rem;"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Barra de Notícias Ao Vivo (Ticker) -->
+    <footer class="ticker-wrap">
+      <div class="ticker-track" id="telaoTicker"></div>
+    </footer>
+  </div>
+
+  <!-- Pop-up Animado de Efeitos (Gols, Cestas, Cartões) -->
+  <div id="telaoPopup" class="telao-popup">
+    <div id="telaoPopupCard" class="telao-popup-card">
+      <div id="telaoPopupTitle" style="font-size:clamp(2.4rem,6vw,4.5rem);font-weight:900;letter-spacing:0.04em;">GOOOOL!</div>
+      <div id="telaoPopupSub" style="font-size:clamp(1.1rem,2.4vw,1.8rem);font-weight:700;margin-top:0.35rem;">6º A</div>
+    </div>
+  </div>
+
+  <script src="./js/rules.js"></script>
+  <script src="./js/seed.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/pages/telao.js"></script>
+</body>
+</html>

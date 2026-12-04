@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B2545">
+  <title>Sala de Vidro — Sistema JIP 2027</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div id="jip-topbar"></div>
+
+  <main class="container">
+    <div class="page-header" style="margin-bottom:1rem;">
+      <div>
+        <h1 class="page-title">🏢 Sala de Vidro — Catálogo &amp; Contingência</h1>
+        <p class="page-subtitle">Remaneje locais em caso de imprevistos e gerencie esportes, modalidades e espaços do torneio em tempo real</p>
+      </div>
+      <div class="flex-row">
+        <button type="button" class="btn btn-sm btn-outline" id="btnQuickNewVenue">+ Novo Local</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnQuickNewSport">+ Novo Esporte</button>
+      </div>
+    </div>
+
+    <!-- KPIs Operacionais da Sala de Vidro -->
+    <section class="kpi-grid" id="vidroKpis" style="margin-bottom:1.15rem;"></section>
+
+    <!-- Navegação por Abas -->
+    <div class="tabs" id="vidroTabs" role="tablist" aria-label="Seções da Sala de Vidro">
+      <button type="button" class="tab-btn active" role="tab" id="tabBtnRemanejar" aria-selected="true" aria-controls="panelRemanejar" data-vidro-tab="remanejar">
+        🔄 Remanejar Locais
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnArbitragem" aria-selected="false" aria-controls="panelArbitragem" data-vidro-tab="arbitragem">
+        📣 Convocar Arbitragem <span class="tab-badge" id="badgeArbitragem">0</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnLocais" aria-selected="false" aria-controls="panelLocais" data-vidro-tab="locais">
+        🏟️ Locais &amp; Arenas <span class="tab-badge" id="badgeLocais">0</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnEsportes" aria-selected="false" aria-controls="panelEsportes" data-vidro-tab="esportes">
+        🏅 Esportes <span class="tab-badge" id="badgeEsportes">0</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnModalidades" aria-selected="false" aria-controls="panelModalidades" data-vidro-tab="modalidades">
+        🏆 Modalidades / Competições <span class="tab-badge" id="badgeModalidades">0</span>
+      </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ABA 1: REMANEJAR LOCAIS (CONTINGÊNCIA E IMPREVISTOS)                -->
+    <!-- =================================================================== -->
+    <div id="panelRemanejar" role="tabpanel" aria-labelledby="tabBtnRemanejar" data-vidro-panel="remanejar">
+      <section class="card mb-2">
+        <div class="card-header" style="margin-bottom:0.85rem;">
+          <div>
+            <h2 class="card-title">🌧️ Remanejamento em Lote (Plano de Contingência)</h2>
+            <div class="text-muted" style="font-size:0.8rem;">Mova jogos de uma arena afetada por chuva ou manutenção para outro espaço, ou inverta dois locais com verificação de conflitos</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline" id="btnUndoRelocation" disabled title="Reverte o último remanejamento em lote">
+            ↩️ Desfazer Último Remanejamento
+          </button>
+        </div>
+
+        <div class="grid-3 mb-2">
+          <div class="field">
+            <label for="relMode">Modo da Operação</label>
+            <select id="relMode" class="select">
+              <option value="move">Mover jogos (Origem → Destino)</option>
+              <option value="swap">Troca espelhada (Local A ⇄ Local B)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="relFromVenue" id="lblFromVenue">Local de Origem (afetado)</label>
+            <select id="relFromVenue" class="select"></select>
+          </div>
+          <div class="field">
+            <label for="relToVenue" id="lblToVenue">Novo Local de Destino</label>
+            <select id="relToVenue" class="select"></select>
+          </div>
+        </div>
+
+        <div class="grid-3 mb-2">
+          <div class="field">
+            <label for="relDay">Dia</label>
+            <select id="relDay" class="select"></select>
+          </div>
+          <div class="field">
+            <label for="relTime">Faixa de Horário</label>
+            <select id="relTime" class="select"></select>
+          </div>
+          <div class="field">
+            <label for="relStatusScope">Jogos Incluídos</label>
+            <select id="relStatusScope" class="select">
+              <option value="agendada">Somente Agendados (Recomendado)</option>
+              <option value="active">Agendados + Ao Vivo</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2 mb-2">
+          <div class="field">
+            <label for="relReason">Motivo do Imprevisto (registrado na auditoria)</label>
+            <input id="relReason" class="input" type="text" placeholder="Ex.: Chuva no campo society / Manutenção no piso da quadra">
+          </div>
+          <div class="field" id="relConflictPolicyWrap">
+            <label>Se houver conflito de horário no destino</label>
+            <div class="conflict-policy-box" id="relConflictPolicyBox">
+              <label class="policy-option selected" data-policy-opt="next_free">
+                <input type="radio" name="relConflictPolicy" value="next_free" checked style="margin-top:0.2rem;">
+                <div>
+                  <div style="font-weight:800;font-size:0.8rem;color:var(--navy-900);">Realocar no próximo horário livre</div>
+                  <div style="font-size:0.72rem;color:var(--text-muted);">Evita sobreposição no local de destino</div>
+                </div>
+              </label>
+              <label class="policy-option" data-policy-opt="keep_time">
+                <input type="radio" name="relConflictPolicy" value="keep_time" style="margin-top:0.2rem;">
+                <div>
+                  <div style="font-weight:800;font-size:0.8rem;color:var(--navy-900);">Manter horário original</div>
+                  <div style="font-size:0.72rem;color:var(--text-muted);">Move mesmo havendo jogo no mesmo horário</div>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prévia em tempo real -->
+        <div id="relPreviewSummary" class="alert alert-info" style="font-size:0.84rem;"></div>
+
+        <div class="table-wrap mb-2" style="max-height:290px;overflow-y:auto;">
+          <table class="table-compact">
+            <thead>
+              <tr>
+                <th style="width:70px;">ID</th>
+                <th>Esporte / Fase</th>
+                <th>Confronto</th>
+                <th>Atual (Local • Dia/Hora)</th>
+                <th>Destino Previsto</th>
+                <th style="width:145px;">Situação</th>
+              </tr>
+            </thead>
+            <tbody id="relPreviewBody"></tbody>
+          </table>
+        </div>
+
+        <div class="flex-between">
+          <label class="flex-row" style="font-size:0.82rem;font-weight:600;color:var(--text-muted);cursor:pointer;">
+            <input type="checkbox" id="relMarkOriginWarn">
+            Marcar local de origem como <strong>Atenção / Chuva</strong> após remanejar
+          </label>
+          <button type="button" class="btn btn-primary" id="btnExecuteRelocation">🔄 Executar Remanejamento</button>
+        </div>
+      </section>
+
+      <!-- Remanejamento Pontual + Histórico -->
+      <section class="admin-split">
+        <div class="card card-compact">
+          <div class="card-header" style="margin-bottom:0.75rem;">
+            <div>
+              <h2 class="card-title" style="font-size:0.96rem;">🎯 Remanejamento Pontual (Jogo a Jogo)</h2>
+              <div class="text-muted" style="font-size:0.76rem;">Troque rapidamente o local ou horário de uma partida específica</div>
+            </div>
+            <div class="flex-row">
+              <input id="singleMatchSearch" class="input" type="search" placeholder="Filtrar ID, turma ou esporte..." style="min-height:32px;font-size:0.8rem;width:185px;">
+              <select id="singleMatchVenue" class="select" style="min-height:32px;font-size:0.8rem;width:auto;"></select>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:360px;overflow-y:auto;">
+            <table class="table-compact">
+              <thead>
+                <tr>
+                  <th>Partida</th>
+                  <th>Dia / Hora</th>
+                  <th>Local Atual → Novo Local</th>
+                  <th style="width:76px;text-align:right;">Ação</th>
+                </tr>
+              </thead>
+              <tbody id="singleRelocateBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card card-compact">
+          <div class="card-header" style="margin-bottom:0.75rem;">
+            <h2 class="card-title" style="font-size:0.96rem;">🕘 Histórico de Remanejamentos</h2>
+            <span class="chip" id="relHistoryCount">0 registros</span>
+          </div>
+          <div class="table-wrap" style="max-height:360px;overflow-y:auto;">
+            <table class="table-compact">
+              <thead>
+                <tr>
+                  <th style="width:105px;">Data / Hora</th>
+                  <th>Movimentação &amp; Motivo</th>
+                  <th style="width:62px;text-align:right;">Jogos</th>
+                </tr>
+              </thead>
+              <tbody id="relHistoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ABA 2: CONVOCAR ARBITRAGEM (ESCALA EXCLUSIVA POR ÁRBITRO)           -->
+    <!-- =================================================================== -->
+    <div id="panelArbitragem" role="tabpanel" aria-labelledby="tabBtnArbitragem" data-vidro-panel="arbitragem" hidden>
+      <div class="alert alert-info" style="font-size:0.84rem;">
+        🔒 <strong>Proteção contra erro de marcação:</strong> usuários com perfil <strong>Árbitro / Anotador</strong> visualizam no Painel do Árbitro <strong>apenas as partidas convocadas para a sua conta</strong>. Partidas sem árbitro designado ficam ocultas para árbitros até a convocação.
+      </div>
+
+      <!-- Cartões de Carga / Escala por Árbitro -->
+      <section class="venue-grid mb-2" id="arbWorkloadGrid"></section>
+
+      <!-- Convocação em Lote por Arena / Dia / Modalidade -->
+      <section class="card card-compact mb-2">
+        <div class="card-header" style="margin-bottom:0.75rem;">
+          <div>
+            <h2 class="card-title" style="font-size:0.96rem;">⚡ Convocação Rápida em Lote</h2>
+            <div class="text-muted" style="font-size:0.76rem;">Designe um árbitro para todas as partidas abertas de uma arena, dia ou modalidade de uma só vez</div>
+          </div>
+        </div>
+        <div class="grid-3 mb-2">
+          <div class="field">
+            <label for="arbBatchUser">Árbitro a Convocar</label>
+            <select id="arbBatchUser" class="select"></select>
+          </div>
+          <div class="field">
+            <label for="arbBatchVenue">Local / Arena</label>
+            <select id="arbBatchVenue" class="select"></select>
+          </div>
+          <div class="field">
+            <label for="arbBatchDay">Dia</label>
+            <select id="arbBatchDay" class="select"></select>
+          </div>
+        </div>
+        <div class="grid-3" style="align-items:end;">
+          <div class="field">
+            <label for="arbBatchSport">Esporte / Modalidade</label>
+            <select id="arbBatchSport" class="select"></select>
+          </div>
+          <div class="field">
+            <label for="arbBatchOnlyEmpty">Escopo</label>
+            <select id="arbBatchOnlyEmpty" class="select">
+              <option value="empty">Somente partidas sem árbitro designado</option>
+              <option value="all_open">Todas as partidas abertas do filtro (sobrescrever)</option>
+            </select>
+          </div>
+          <div class="field">
+            <button type="button" class="btn btn-primary" id="btnArbBatchAssign" style="width:100%;">📣 Escalar Árbitro em Lote</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabela Partida a Partida -->
+      <section class="card card-compact">
+        <div class="card-header" style="margin-bottom:0.75rem;">
+          <div>
+            <h2 class="card-title" style="font-size:0.98rem;">📋 Escala Partida a Partida</h2>
+            <div class="text-muted" style="font-size:0.76rem;">Escolha o árbitro responsável por cada confronto — alertas de choque de horário aparecem automaticamente</div>
+          </div>
+          <div class="flex-row">
+            <input id="arbSearch" class="input" type="search" placeholder="Filtrar ID, turma ou esporte..." style="min-height:32px;font-size:0.8rem;width:175px;">
+            <select id="arbFilterDay" class="select" style="min-height:32px;font-size:0.8rem;width:auto;"></select>
+            <select id="arbFilterVenue" class="select" style="min-height:32px;font-size:0.8rem;width:auto;"></select>
+            <select id="arbFilterRef" class="select" style="min-height:32px;font-size:0.8rem;width:auto;"></select>
+            <select id="arbFilterStatus" class="select" style="min-height:32px;font-size:0.8rem;width:auto;">
+              <option value="open">Abertas (Agendadas + Ao Vivo)</option>
+              <option value="unassigned">⚠️ Sem árbitro designado</option>
+              <option value="all">Todas (incl. Finalizadas)</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table-compact">
+            <thead>
+              <tr>
+                <th style="width:70px;">ID</th>
+                <th style="width:110px;">Dia / Hora</th>
+                <th>Local</th>
+                <th>Esporte / Fase</th>
+                <th>Confronto</th>
+                <th style="width:82px;">Status</th>
+                <th style="width:230px;">Árbitro Designado</th>
+                <th style="width:92px;text-align:right;">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="arbMatchesBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ABA 3: LOCAIS & ARENAS                                              -->
+    <!-- =================================================================== -->
+    <div id="panelLocais" role="tabpanel" aria-labelledby="tabBtnLocais" data-vidro-panel="locais" hidden>
+      <div class="card card-compact mb-2">
+        <div class="card-header" style="margin-bottom:0;">
+          <div>
+            <h2 class="card-title" style="font-size:0.98rem;">🏟️ Espaços e Arenas do Torneio</h2>
+            <div class="text-muted" style="font-size:0.78rem;">Cadastre novos locais (cobertos, externos ou salas) e controle o status operacional na Sala de Vidro</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-primary" id="btnAddVenue">+ Novo Local</button>
+        </div>
+      </div>
+
+      <section class="venue-grid" id="venuesCardsGrid"></section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ABA 3: ESPORTES                                                     -->
+    <!-- =================================================================== -->
+    <div id="panelEsportes" role="tabpanel" aria-labelledby="tabBtnEsportes" data-vidro-panel="esportes" hidden>
+      <section class="card card-compact">
+        <div class="card-header" style="margin-bottom:0.75rem;">
+          <div>
+            <h2 class="card-title" style="font-size:0.98rem;">🏅 Catálogo de Esportes &amp; Regras</h2>
+            <div class="text-muted" style="font-size:0.78rem;">Cada esporte define duração, quórum, botões do Painel do Árbitro, tema do Telão e local padrão</div>
+          </div>
+          <div class="flex-row">
+            <input id="sportSearch" class="input" type="search" placeholder="Buscar esporte..." style="min-height:34px;font-size:0.82rem;width:180px;">
+            <select id="sportTypeFilter" class="select" style="min-height:34px;font-size:0.82rem;width:auto;">
+              <option value="all">Todas as categorias</option>
+              <option value="Coletiva">Coletiva</option>
+              <option value="Individual">Individual</option>
+              <option value="E-sports">E-sports</option>
+              <option value="Cultural">Cultural</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-primary" id="btnAddSport">+ Novo Esporte</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table-compact">
+            <thead>
+              <tr>
+                <th>Esporte</th>
+                <th style="width:105px;">Categoria</th>
+                <th>Regras &amp; Duração</th>
+                <th>Pontuação (Árbitro)</th>
+                <th>Local Padrão</th>
+                <th style="width:120px;text-align:right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="sportsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ABA 4: MODALIDADES / COMPETIÇÕES                                    -->
+    <!-- =================================================================== -->
+    <div id="panelModalidades" role="tabpanel" aria-labelledby="tabBtnModalidades" data-vidro-panel="modalidades" hidden>
+      <section class="card card-compact">
+        <div class="card-header" style="margin-bottom:0.75rem;">
+          <div>
+            <h2 class="card-title" style="font-size:0.98rem;">🏆 Modalidades / Competições do Chaveamento</h2>
+            <div class="text-muted" style="font-size:0.78rem;">Disputas ligadas a um esporte (ex.: Tênis de Mesa Masculino / Feminino, Futsal Misto) que aparecem no Chaveamento e Classificação</div>
+          </div>
+          <div class="flex-row">
+            <select id="compSportFilter" class="select" style="min-height:34px;font-size:0.82rem;width:auto;"></select>
+            <button type="button" class="btn btn-sm btn-primary" id="btnAddCompetition">+ Nova Modalidade</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table-compact">
+            <thead>
+              <tr>
+                <th>Modalidade / Competição</th>
+                <th>Esporte Vinculado</th>
+                <th style="width:150px;">Formato / Gênero</th>
+                <th style="width:95px;">Partidas</th>
+                <th style="width:120px;text-align:right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="competitionsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal Criar / Editar Local -->
+  <div class="modal-backdrop" id="venueModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="venueModalTitle">Novo Local / Arena</h3>
+        <button type="button" class="btn btn-sm btn-outline" id="closeVenueModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+      </div>
+      <form id="venueForm">
+        <div class="modal-body">
+          <input type="hidden" id="vId">
+          <div class="field mb-2">
+            <label for="vName">Nome do Local</label>
+            <input id="vName" class="input" required placeholder="Ex.: Quadra Coberta 2, Auditório, Sala de Jogos">
+          </div>
+          <div class="grid-2 mb-2">
+            <div class="field">
+              <label for="vType">Tipo de Espaço</label>
+              <select id="vType" class="select">
+                <option value="Coberta">Coberta</option>
+                <option value="Externa">Externa</option>
+                <option value="Sala / Auditório">Sala / Auditório</option>
+                <option value="Outro">Outro</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="vStatus">Status Operacional</label>
+              <select id="vStatus" class="select">
+                <option value="disponivel">✅ Disponível</option>
+                <option value="atencao">🌧️ Atenção / Chuva</option>
+                <option value="interditado">🚫 Interditado</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="vNote">Observação / Plano de Uso</label>
+            <textarea id="vNote" class="textarea" rows="3" placeholder="Ex.: Espaço coberto reserva para plano de chuva ou provas individuais."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="cancelVenueModal">Cancelar</button>
+          <button type="submit" class="btn btn-success">💾 Salvar Local</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Criar / Editar Esporte -->
+  <div class="modal-backdrop" id="sportModal">
+    <div class="modal" style="max-width:680px;">
+      <div class="modal-header">
+        <h3 id="sportModalTitle">Novo Esporte</h3>
+        <button type="button" class="btn btn-sm btn-outline" id="closeSportModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+      </div>
+      <form id="sportForm">
+        <div class="modal-body">
+          <input type="hidden" id="sOriginalId">
+          <div class="grid-2 mb-2">
+            <div class="field">
+              <label for="sName">Nome do Esporte</label>
+              <input id="sName" class="input" required placeholder="Ex.: Futsal, Vôlei de Areia, Badminton">
+            </div>
+            <div class="field">
+              <label for="sType">Categoria</label>
+              <select id="sType" class="select">
+                <option value="Coletiva">Coletiva</option>
+                <option value="Individual">Individual</option>
+                <option value="E-sports">E-sports</option>
+                <option value="Cultural">Cultural</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-3 mb-2">
+            <div class="field">
+              <label for="sPeriods">Tempos / Sets</label>
+              <input id="sPeriods" class="input" type="number" min="1" max="5" value="2" required>
+            </div>
+            <div class="field">
+              <label for="sMinutes">Duração por Tempo (min)</label>
+              <input id="sMinutes" class="input" type="number" min="1" max="60" value="10" required>
+            </div>
+            <div class="field">
+              <label for="sMinPlayers">Quórum Mínimo (atletas)</label>
+              <input id="sMinPlayers" class="input" type="number" min="1" max="20" value="5" required>
+            </div>
+          </div>
+
+          <div class="grid-3 mb-2">
+            <div class="field">
+              <label for="sScorePreset">Pontuação no Painel</label>
+              <select id="sScorePreset" class="select">
+                <option value="gol">+1 GOL</option>
+                <option value="ponto">+1 PONTO</option>
+                <option value="basquete">+1 LL / +2 PTS / +3 PTS</option>
+                <option value="dez">+10 PTS</option>
+                <option value="cem">+100 PTS</option>
+                <option value="nota">+1 NOTA (Cultural)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sDefaultVenue">Local Padrão</label>
+              <select id="sDefaultVenue" class="select"></select>
+            </div>
+            <div class="field">
+              <label for="sTheme">Tema Visual (Telão)</label>
+              <select id="sTheme" class="select">
+                <option value="futsal">Verde Quadra (Futsal)</option>
+                <option value="campo">Verde Campo</option>
+                <option value="basquete">Laranja Arena (Basquete)</option>
+                <option value="handebol">Azul Marinho (Handebol)</option>
+                <option value="volei">Âmbar / Vôlei</option>
+                <option value="queimada">Roxo Energia (Queimada / Cultural)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex-row mb-2" style="gap:1.2rem;">
+            <label class="flex-row" style="font-size:0.84rem;font-weight:700;cursor:pointer;">
+              <input type="checkbox" id="sAllowDraw" checked> Permite empate
+            </label>
+            <label class="flex-row" style="font-size:0.84rem;font-weight:700;cursor:pointer;">
+              <input type="checkbox" id="sHasBlueCard"> Possui Cartão Azul (2 min)
+            </label>
+            <label class="flex-row" id="sAutoCompWrap" style="font-size:0.84rem;font-weight:700;color:var(--cyan-600);cursor:pointer;">
+              <input type="checkbox" id="sAutoComp" checked> Criar modalidade no Chaveamento automaticamente
+            </label>
+          </div>
+
+          <div class="field">
+            <label for="sRuleNote">Resumo de Regulamento (exibido para árbitros)</label>
+            <textarea id="sRuleNote" class="textarea" rows="2" placeholder="Ex.: 2 tempos de 10 min corridos. Mínimo 5 atletas em quadra."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="cancelSportModal">Cancelar</button>
+          <button type="submit" class="btn btn-success">💾 Salvar Esporte</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Criar / Editar Modalidade / Competição -->
+  <div class="modal-backdrop" id="competitionModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="competitionModalTitle">Nova Modalidade / Competição</h3>
+        <button type="button" class="btn btn-sm btn-outline" id="closeCompetitionModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+      </div>
+      <form id="competitionForm">
+        <div class="modal-body">
+          <input type="hidden" id="cOriginalId">
+          <div class="field mb-2">
+            <label for="cLabel">Nome da Modalidade / Competição</label>
+            <input id="cLabel" class="input" required placeholder="Ex.: Futsal Feminino, Xadrez Relâmpago">
+          </div>
+          <div class="field mb-2">
+            <label for="cModality">Esporte Base</label>
+            <select id="cModality" class="select" required></select>
+          </div>
+          <div class="field">
+            <label for="cGender">Formato / Gênero</label>
+            <select id="cGender" class="select">
+              <option value="Misto (Fem/Masc)">Misto (Fem/Masc)</option>
+              <option value="Masculino">Masculino</option>
+              <option value="Feminino">Feminino</option>
+              <option value="Misto">Misto</option>
+              <option value="Duplas">Duplas</option>
+              <option value="Individual">Individual</option>
+              <option value="Equipe">Equipe</option>
+              <option value="Cultural">Cultural</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="cancelCompetitionModal">Cancelar</button>
+          <button type="submit" class="btn btn-success">💾 Salvar Modalidade</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./js/rules.js"></script>
+  <script src="./js/seed.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/pages/sala-de-vidro.js"></script>
+</body>
+</html>

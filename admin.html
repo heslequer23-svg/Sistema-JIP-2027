@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B2545">
+  <title>Área Administrativa (Master) — Sistema JIP 2027</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div id="jip-topbar"></div>
+
+  <main class="container">
+    <div class="page-header" style="margin-bottom:1rem;">
+      <div>
+        <h1 class="page-title">Área Administrativa &amp; Segurança (Master)</h1>
+        <p class="page-subtitle">Gestão operacional de suspensões, contas RBAC, intervenção em partidas, auditoria e manutenção da base</p>
+      </div>
+    </div>
+
+    <!-- Navegação por Abas do Admin -->
+    <div class="tabs" id="adminTabs" role="tablist" aria-label="Seções da Área Administrativa">
+      <button type="button" class="tab-btn active" role="tab" id="tabBtnOperacao" aria-selected="true" aria-controls="panelOperacao" data-admin-tab="operacao">
+        ⚡ Operação
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnAuditoria" aria-selected="false" aria-controls="panelAuditoria" data-admin-tab="auditoria">
+        📜 Logs de Auditoria <span class="tab-badge" id="auditTabBadge">0</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnManutencao" aria-selected="false" aria-controls="panelManutencao" data-admin-tab="manutencao">
+        💾 Backup &amp; Manutenção
+      </button>
+    </div>
+
+    <!-- Aba 1: Operação (Suspensões, Contas RBAC e Intervenção em Partidas) -->
+    <div id="panelOperacao" role="tabpanel" aria-labelledby="tabBtnOperacao" data-admin-panel="operacao">
+      <!-- Controle de Suspensões e Usuários RBAC -->
+      <section class="admin-split mb-2">
+        <div class="card card-compact">
+          <div class="card-header" style="margin-bottom:0.75rem;">
+            <h2 class="card-title" style="font-size:0.96rem;">⛔ Controle de Suspensões</h2>
+            <button type="button" class="btn btn-xs btn-warning" id="btnAddSuspension">+ Suspender</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table-compact">
+              <thead><tr><th>Atleta / Turma</th><th>Motivo</th><th style="width:74px;text-align:right;">Ação</th></tr></thead>
+              <tbody id="suspensionsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card card-compact">
+          <div class="card-header" style="margin-bottom:0.75rem;">
+            <h2 class="card-title" style="font-size:0.96rem;">🔐 Contas RBAC (Comissão &amp; Arbitragem)</h2>
+            <button type="button" class="btn btn-xs btn-primary" id="btnAddUser">+ Novo Operador</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table-compact">
+              <thead>
+                <tr>
+                  <th>Operador / E-mail</th>
+                  <th style="width:185px;">Perfil / Acessos</th>
+                  <th style="width:120px;text-align:right;">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filtros e Auditoria de Partidas -->
+      <section class="card card-compact">
+        <div class="card-header" style="margin-bottom:0.75rem;">
+          <div>
+            <h2 class="card-title" style="font-size:0.98rem;">Intervenção Gerencial &amp; Auditoria de Partidas</h2>
+            <div class="text-muted" style="font-size:0.78rem;">Reabra súmulas, reatribua árbitros ou remova jogos duplicados</div>
+          </div>
+          <div class="flex-row">
+            <input id="adminMatchSearch" class="input" type="search" placeholder="Filtrar ID, turma ou esporte..." style="min-height:34px;font-size:0.82rem;width:210px;">
+            <select id="adminMatchStatus" class="select" style="min-height:34px;font-size:0.82rem;width:auto;">
+              <option value="all">Todos os status</option>
+              <option value="ao_vivo">Ao Vivo</option>
+              <option value="agendada">Agendada</option>
+              <option value="finalizada">Finalizada</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table-compact">
+            <thead>
+              <tr>
+                <th style="width:72px;">ID</th>
+                <th>Modalidade / Fase</th>
+                <th>Confronto</th>
+                <th style="width:68px;">Placar</th>
+                <th>Árbitro</th>
+                <th style="width:86px;">Status</th>
+                <th style="width:170px;text-align:right;">Intervenções</th>
+              </tr>
+            </thead>
+            <tbody id="adminMatchesBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Aba 2: Logs de Auditoria -->
+    <div id="panelAuditoria" role="tabpanel" aria-labelledby="tabBtnAuditoria" data-admin-panel="auditoria" hidden>
+      <section class="card card-compact">
+        <div class="card-header" style="margin-bottom:0.75rem;">
+          <div>
+            <h2 class="card-title" style="font-size:0.98rem;">📜 Trilha de Logs de Auditoria</h2>
+            <div class="text-muted" style="font-size:0.78rem;">Histórico das ações administrativas, intervenções em partidas e eventos de segurança</div>
+          </div>
+          <span class="chip" id="auditCountChip">0 registros</span>
+        </div>
+        <div class="table-wrap" style="max-height:62vh;overflow-y:auto;">
+          <table class="table-compact">
+            <thead><tr><th style="width:128px;">Data / Hora</th><th style="width:165px;">Operador</th><th style="width:72px;">Perfil</th><th style="width:120px;">Ação</th><th>Detalhes</th></tr></thead>
+            <tbody id="auditLogsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Aba 3: Backup & Manutenção -->
+    <div id="panelManutencao" role="tabpanel" aria-labelledby="tabBtnManutencao" data-admin-panel="manutencao" hidden>
+      <div class="alert alert-info" style="font-size:0.84rem;">
+        🛡️ <strong>Área de Manutenção e Contingência (Exclusivo Master):</strong> utilize as ferramentas abaixo para gerar cópias de segurança, restaurar estados anteriores ou redefinir resultados do torneio. Todas as ações são registradas nos Logs de Auditoria.
+      </div>
+
+      <section class="grid-3">
+        <div class="card">
+          <h2 class="card-title mb-2">💾 Backup Completo (JSON)</h2>
+          <p class="text-muted" style="font-size:0.84rem;">Exporta toda a base do torneio: 19 turmas, atletas, partidas, súmulas, Gincana, usuários e logs.</p>
+          <button type="button" class="btn btn-primary" id="btnDownloadBackup" style="width:100%;">⬇️ Baixar Backup Completo</button>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title mb-2">📤 Restaurar Backup</h2>
+          <p class="text-muted" style="font-size:0.84rem;">Carregue um arquivo <code>.json</code> gerado anteriormente para restaurar o estado completo do JIP 2027.</p>
+          <input type="file" id="restoreBackupInput" accept=".json,application/json" class="input mb-2" style="padding-top:0.5rem;">
+          <button type="button" class="btn btn-cyan" id="btnRestoreBackup" style="width:100%;">♻️ Restaurar Arquivo</button>
+        </div>
+
+        <div class="card" style="border-color:#FCA5A5;">
+          <h2 class="card-title mb-2" style="color:#B91C1C;">⚠️ Reset de Resultados</h2>
+          <p class="text-muted" style="font-size:0.84rem;">Zera todos os placares, súmulas e pódios para iniciar o torneio limpo, <strong>mantendo turmas e atletas intactos</strong>.</p>
+          <button type="button" class="btn btn-danger mb-2" id="btnResetResults" style="width:100%;">🧹 Zerar Placares e Súmulas</button>
+          <button type="button" class="btn btn-outline" id="btnReloadSimulation" style="width:100%;">🔄 Restaurar Base Completa de Simulação</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal Criar / Editar Operador e Categorias de Acesso RBAC -->
+  <div class="modal-backdrop" id="rbacUserModal">
+    <div class="modal" style="max-width:740px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="rbacModalTitle">Editar Acessos do Operador</h3>
+          <div style="font-size:0.78rem;color:#93C5FD;">Escolha um perfil predefinido ou marque diretamente as categorias de acesso</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" id="closeRbacModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+      </div>
+      <form id="rbacUserForm">
+        <div class="modal-body">
+          <input type="hidden" id="uId">
+          <div class="grid-3 mb-2">
+            <div class="field">
+              <label for="uName">Nome do Operador</label>
+              <input id="uName" class="input" required placeholder="Ex: Prof. Heitor">
+            </div>
+            <div class="field">
+              <label for="uEmail">E-mail Institucional</label>
+              <input id="uEmail" class="input" type="email" required placeholder="nome@sistemapoliedro.com.br">
+            </div>
+            <div class="field">
+              <label for="uPass" id="uPassLabel">Senha Provisória (1º Acesso)</label>
+              <div style="display:flex;gap:0.35rem;">
+                <input id="uPass" class="input" type="text" autocomplete="off" placeholder="Mín. 6 caracteres">
+                <button type="button" class="btn btn-sm btn-outline" id="btnGenProvPass" title="Gerar senha provisória aleatória">🎲</button>
+              </div>
+              <small style="font-size:0.7rem;color:var(--text-muted);margin-top:0.2rem;display:block;">O usuário será obrigado a criar sua senha pessoal no 1º login.</small>
+            </div>
+          </div>
+
+          <div class="mb-2">
+            <label style="display:block;font-size:0.74rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);margin-bottom:0.45rem;">
+              1. Perfil Predefinido (Aplica Seleção Automática)
+            </label>
+            <div class="grid-3" id="rolePresetCards">
+              <button type="button" class="btn btn-outline" data-role-preset="master" style="flex-direction:column;height:auto;padding:0.75rem;text-align:center;">
+                <span style="font-size:1.15rem;">👑 Administrador Master</span>
+                <small style="font-weight:500;opacity:0.85;">Acesso total (9/9 categorias)</small>
+              </button>
+              <button type="button" class="btn btn-outline" data-role-preset="coord" style="flex-direction:column;height:auto;padding:0.75rem;text-align:center;">
+                <span style="font-size:1.15rem;">📋 Coordenador / Mesário</span>
+                <small style="font-weight:500;opacity:0.85;">Sala de Vidro (8/9 categorias)</small>
+              </button>
+              <button type="button" class="btn btn-outline" data-role-preset="arbitro" style="flex-direction:column;height:auto;padding:0.75rem;text-align:center;">
+                <span style="font-size:1.15rem;">⚽ Árbitro / Anotador</span>
+                <small style="font-weight:500;opacity:0.85;">Quadra e Telão (2/9 categorias)</small>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex-between" style="margin-bottom:0.45rem;">
+              <label style="font-size:0.74rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);">
+                2. Categorias de Acesso (Seleção Direta)
+              </label>
+              <span class="chip chip-sport" id="selectedCatsCounter">0 categorias selecionadas</span>
+            </div>
+            <div id="rbacCategoriesGrid" class="grid-2" style="gap:0.65rem;"></div>
+          </div>
+
+          <div id="rbacMasterNotice" class="alert alert-warn mt-2" style="display:none;margin-bottom:0;font-size:0.82rem;">
+            🛡️ Esta é a única conta com acesso de Administração Master ativa; a categoria <strong>Admin Master &amp; Auditoria</strong> permanece protegida contra bloqueio acidental.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="cancelRbacModal">Cancelar</button>
+          <button type="submit" class="btn btn-success">💾 Salvar Operador &amp; Acessos</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./js/rules.js"></script>
+  <script src="./js/seed.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/pages/admin.js"></script>
+</body>
+</html>

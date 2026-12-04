@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B2545">
+  <title>Súmulas Oficiais — Sistema JIP 2027</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div id="jip-topbar"></div>
+
+  <main class="container no-print">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Súmulas Oficiais &amp; Arquivo Histórico</h1>
+        <p class="page-subtitle">Visualizador completo em 7 abas, histórico disciplinar, assinaturas digitais e impressão A4 em folha única</p>
+      </div>
+    </div>
+
+    <!-- Indicadores de Desempenho -->
+    <section class="kpi-grid" id="sumulasKpis"></section>
+
+    <!-- Filtros Avançados -->
+    <section class="filter-bar">
+      <div class="field" style="flex:1.4;">
+        <label for="sSearch">Busca Textual (Atleta, Turma ou ID)</label>
+        <input id="sSearch" class="input" type="search" placeholder="Ex: 6º A, Pietra, JIP-001...">
+      </div>
+      <div class="field">
+        <label for="sSport">Esporte</label>
+        <select id="sSport" class="select"></select>
+      </div>
+      <div class="field">
+        <label for="sGender">Gênero</label>
+        <select id="sGender" class="select">
+          <option value="all">Todos</option>
+          <option value="Misto (Fem/Masc)">Misto (Fem/Masc)</option>
+          <option value="Feminino">Feminino</option>
+          <option value="Masculino">Masculino</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="sPhase">Fase</label>
+        <select id="sPhase" class="select">
+          <option value="all">Todas as Fases</option>
+          <option value="Fase de Grupos">Fase de Grupos</option>
+          <option value="Semifinal">Semifinal</option>
+          <option value="Disputa de Bronze">Disputa de Bronze</option>
+          <option value="Final">Final</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="sVenue">Local / Arena</label>
+        <select id="sVenue" class="select"></select>
+      </div>
+    </section>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Data / Hora</th>
+            <th>Modalidade</th>
+            <th>Fase</th>
+            <th>Confronto</th>
+            <th>Placar</th>
+            <th>Local</th>
+            <th>Status</th>
+            <th style="text-align:right;">Súmula</th>
+          </tr>
+        </thead>
+        <tbody id="sumulasTableBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- Modal Completo de Súmula com 7 Abas -->
+  <div class="modal-backdrop no-print" id="sumulaModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3 id="sumulaModalTitle">Súmula Oficial</h3>
+          <div id="sumulaModalSub" style="font-size:0.78rem;color:#93C5FD;"></div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" id="closeSumulaModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="tabs" id="sumulaTabs">
+          <button type="button" class="tab-btn active" data-tab="resumo">1. Resumo</button>
+          <button type="button" class="tab-btn" data-tab="elencos">2. Elencos</button>
+          <button type="button" class="tab-btn" data-tab="acontecimentos">3. Acontecimentos</button>
+          <button type="button" class="tab-btn" data-tab="cartoes">4. Cartões e Penalidades</button>
+          <button type="button" class="tab-btn" data-tab="periodos">5. Placar por Período</button>
+          <button type="button" class="tab-btn" data-tab="arbitragem">6. Arbitragem</button>
+          <button type="button" class="tab-btn" data-tab="observacoes">7. Observações</button>
+        </div>
+        <div id="sumulaTabContent"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-warning" id="btnRectifySumula" style="margin-right:auto;display:none;">🛠️ Retificar Súmula (Master)</button>
+        <button type="button" class="btn btn-primary" id="btnPrintA4">🖨️ Imprimir Folha A4 Oficial</button>
+        <button type="button" class="btn btn-outline" id="btnCloseSumulaFooter">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Área Dedicada para Impressão A4 Folha Única -->
+  <section id="a4PrintSheet" class="print-only"></section>
+
+  <script src="./js/rules.js"></script>
+  <script src="./js/seed.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/pages/sumulas.js"></script>
+</body>
+</html>

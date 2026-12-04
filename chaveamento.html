@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B2545">
+  <title>Chaveamento Automático — Sistema JIP 2027</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div id="jip-topbar"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Chaveamento Automático (Art. 13º)</h1>
+        <p class="page-subtitle">Motor das 16 competições • Fase de Grupos (V=3, E=1, D=0, W.O.=-3) • Cruzamento Olímpico 6º/7º e 8º/9º</p>
+      </div>
+      <div class="flex-row">
+        <button type="button" class="btn btn-outline" id="btnGenerateGroup">⚙️ Gerar Jogos da Série</button>
+        <button type="button" class="btn btn-primary" id="btnSyncKnockout">⚡ Atualizar Cruzamento Olímpico</button>
+      </div>
+    </div>
+
+    <!-- Seletor das 16 Competições + Seletor de Série -->
+    <section class="filter-bar">
+      <div class="field" style="flex:1.5;">
+        <label for="brCompetition">Competição Oficial (16 Competições)</label>
+        <select id="brCompetition" class="select"></select>
+      </div>
+      <div class="field">
+        <label>Série / Categoria (Art. 13º)</label>
+        <div class="flex-row" id="gradePills" style="gap:0.4rem;">
+          <button type="button" class="btn btn-sm btn-primary" data-grade="6º Ano">6º Ano</button>
+          <button type="button" class="btn btn-sm btn-outline" data-grade="7º Ano">7º Ano</button>
+          <button type="button" class="btn btn-sm btn-outline" data-grade="8º Ano">8º Ano</button>
+          <button type="button" class="btn btn-sm btn-outline" data-grade="9º Ano">9º Ano</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="alert alert-info" id="art13Banner"></div>
+
+    <!-- Fase de Grupos -->
+    <section class="card mb-2">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="groupTitle">Fase de Grupos — Pontos Corridos</h2>
+          <div class="text-muted" id="groupSubtitle" style="font-size:0.8rem;">Os 2 primeiros colocados avançam automaticamente para as Semifinais do Cruzamento Olímpico</div>
+        </div>
+      </div>
+      <div id="groupStandingsWrap" class="mb-2"></div>
+
+      <h3 style="font-size:0.95rem;color:var(--navy-900);margin:1rem 0 0.65rem;">Confrontos da Fase de Grupos</h3>
+      <div class="match-list" id="groupMatchesList"></div>
+    </section>
+
+    <!-- Cruzamento Olímpico / Semifinais / Final / 3º Lugar (Art. 21º) -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="knockoutTitle">Fase Eliminatória — Cruzamento Olímpico</h2>
+          <div class="text-muted" style="font-size:0.8rem;">Vencedores avançam à Grande Final (Ouro/Prata) • 3º e 4º lugar definidos automaticamente pela média de pontuação (Art. 21º)</div>
+        </div>
+      </div>
+      <div class="bracket-grid" id="knockoutGrid"></div>
+    </section>
+  </main>
+
+  <!-- Modal de Registro Rápido de Placar -->
+  <div class="modal-backdrop" id="quickScoreModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Registro Rápido de Placar</h3>
+        <button type="button" class="btn btn-sm btn-outline" id="closeQuickModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+      </div>
+      <form id="quickScoreForm">
+        <div class="modal-body">
+          <input type="hidden" id="qsMatchId">
+          <div id="qsHeaderInfo" class="alert alert-info" style="font-size:0.84rem;"></div>
+          <div class="grid-2 mb-2">
+            <div class="field">
+              <label id="qsLabelA" for="qsScoreA">Equipe A</label>
+              <input id="qsScoreA" class="input text-mono" type="number" min="0" required style="font-size:1.4rem;font-weight:900;text-align:center;">
+            </div>
+            <div class="field">
+              <label id="qsLabelB" for="qsScoreB">Equipe B</label>
+              <input id="qsScoreB" class="input text-mono" type="number" min="0" required style="font-size:1.4rem;font-weight:900;text-align:center;">
+            </div>
+          </div>
+          <div class="field mb-2">
+            <label for="qsWo">Decretar W.O. (Art. 17º: -3 pts ao ausente)</label>
+            <select id="qsWo" class="select">
+              <option value="">Partida Normal (Sem W.O.)</option>
+              <option value="A">Vitória por W.O. da Equipe A</option>
+              <option value="B">Vitória por W.O. da Equipe B</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="cancelQuickModal">Cancelar</button>
+          <button type="submit" class="btn btn-success">✓ Confirmar e Atualizar Chaves</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./js/rules.js"></script>
+  <script src="./js/seed.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/pages/chaveamento.js"></script>
+</body>
+</html>

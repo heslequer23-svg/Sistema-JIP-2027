@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B2545">
+  <title>Acesso Operacional — Sistema JIP 2027 | Colégio Poliedro</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body class="login-body">
+  <main class="login-shell">
+    <section class="login-card" aria-label="Autenticação Sistema JIP 2027">
+      <header class="login-hero">
+        <img src="./assets/icon.svg" alt="JIP 2027" class="login-logo">
+        <div>
+          <div class="login-kicker">COLÉGIO POLIEDRO • EFAF 6º AO 9º ANO</div>
+          <h1 class="login-title">Sistema JIP 2027</h1>
+          <p class="login-sub">Acesso restrito à Comissão Organizadora, Professores e Arbitragem</p>
+        </div>
+      </header>
+
+      <!-- ETAPA 1: LOGIN INSTITUCIONAL -->
+      <div id="loginStepPanel" class="login-body-pad">
+        <div class="alert alert-info" style="font-size:0.82rem;margin-bottom:1rem;">
+          🔒 <strong>Acesso pessoal e intransferível.</strong> No 1º acesso, entre com a <strong>senha provisória</strong> entregue pela coordenação para cadastrar sua própria senha.
+        </div>
+
+        <form id="loginPageForm" autocomplete="on">
+          <div class="field mb-2">
+            <label for="lpEmail">E-mail Institucional</label>
+            <input id="lpEmail" class="input" type="email" required autocomplete="username" placeholder="nome@poliedro.com">
+          </div>
+
+          <div class="field mb-2">
+            <label for="lpPass">Senha</label>
+            <div class="pass-input-wrap">
+              <input id="lpPass" class="input" type="password" required autocomplete="current-password" placeholder="Digite sua senha">
+              <button type="button" class="pass-toggle-btn" data-toggle-pass="lpPass" aria-label="Mostrar ou ocultar senha">👁️</button>
+            </div>
+          </div>
+
+          <div id="lpError" class="alert alert-danger" style="display:none;font-size:0.83rem;padding:0.6rem 0.8rem;"></div>
+
+          <button type="submit" id="btnLpSubmit" class="btn btn-primary btn-lg" style="width:100%;margin-top:0.35rem;">
+            🔐 Entrar no Sistema
+          </button>
+        </form>
+
+        <div class="login-footer-links">
+          <span class="text-muted" style="font-size:0.76rem;">Esqueceu sua senha? Solicite uma nova senha provisória ao Administrador Master.</span>
+          <a href="telao.html" target="_blank" class="btn btn-sm btn-outline" style="margin-top:0.65rem;width:100%;">
+            📺 Abrir Modo Telão (Projetor • Somente Leitura)
+          </a>
+        </div>
+      </div>
+
+      <!-- ETAPA 2: TROCA OBRIGATÓRIA DE SENHA NO 1º LOGIN -->
+      <div id="forcePasswordPanel" class="login-body-pad" hidden>
+        <div class="alert alert-warn" style="font-size:0.83rem;margin-bottom:1rem;">
+          🔑 <strong>Primeiro Acesso Detectado!</strong><br>
+          Olá, <strong id="fpUserName">Operador</strong>. Por segurança, substitua agora sua senha provisória por uma <strong>senha pessoal</strong>. Ela é criptografada no servidor e ninguém — nem o Administrador — consegue visualizá-la.
+        </div>
+
+        <form id="forcePasswordForm" autocomplete="off">
+          <div class="field mb-2">
+            <label for="fpNewPass">Nova Senha Pessoal (mínimo 6 caracteres)</label>
+            <div class="pass-input-wrap">
+              <input id="fpNewPass" class="input" type="password" required minlength="6" autocomplete="new-password" placeholder="Crie uma senha só sua">
+              <button type="button" class="pass-toggle-btn" data-toggle-pass="fpNewPass" aria-label="Mostrar ou ocultar senha">👁️</button>
+            </div>
+            <div class="pass-strength-track">
+              <div id="fpStrengthBar" class="pass-strength-bar"></div>
+            </div>
+            <div id="fpStrengthLabel" class="text-muted" style="font-size:0.74rem;margin-top:0.2rem;">Força da senha: —</div>
+          </div>
+
+          <div class="field mb-2">
+            <label for="fpConfirmPass">Confirmar Nova Senha Pessoal</label>
+            <div class="pass-input-wrap">
+              <input id="fpConfirmPass" class="input" type="password" required minlength="6" autocomplete="new-password" placeholder="Repita sua nova senha">
+              <button type="button" class="pass-toggle-btn" data-toggle-pass="fpConfirmPass" aria-label="Mostrar ou ocultar senha">👁️</button>
+            </div>
+          </div>
+
+          <div id="fpError" class="alert alert-danger" style="display:none;font-size:0.83rem;padding:0.6rem 0.8rem;"></div>
+
+          <button type="submit" id="btnFpSubmit" class="btn btn-success btn-lg" style="width:100%;margin-top:0.35rem;">
+            🔒 Salvar Minha Senha Pessoal e Entrar
+          </button>
+          <button type="button" id="btnFpLogout" class="btn btn-outline" style="width:100%;margin-top:0.55rem;">
+            🚪 Cancelar e Sair
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script src="./js/rules.js"></script>
+  <script src="./js/seed.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/pages/login.js"></script>
+</body>
+</html>

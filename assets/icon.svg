@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B2545"/>
+      <stop offset="60%" stop-color="#134074"/>
+      <stop offset="100%" stop-color="#00A8E8"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="28" y1="20" x2="100" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <polygon points="64,14 108,39 108,89 64,114 20,89 20,39" stroke="url(#gold)" stroke-width="5" fill="rgba(255,255,255,0.06)"/>
+  <polygon points="64,26 96,44 96,84 64,102 32,84 32,44" stroke="rgba(255,255,255,0.22)" stroke-width="2" fill="none"/>
+  <text x="64" y="64" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-weight="900" font-size="30" letter-spacing="1">JIP</text>
+  <text x="64" y="88" text-anchor="middle" fill="#FDE047" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="18" letter-spacing="2">2027</text>
+</svg>

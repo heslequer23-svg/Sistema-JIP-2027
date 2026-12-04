@@ -1,0 +1,789 @@
+﻿<#
+  SISTEMA JIP 2027 — SERVIDOR LOCAL POWERSHELL (SEGURO • ZERO DEPENDÊNCIAS)
+  - Autenticação real no servidor (/api/login, /api/me, /api/logout, /api/change-password)
+  - Senhas com hash SHA-256 iterado (5000x) + salt aleatório em data/jip2027-auth.json (nunca expostas)
+  - Troca obrigatória de senha provisória no 1º login (mustChangePassword)
+  - Gestão RBAC protegida para Master (/api/users/save, /api/users/reset-password, /api/users/delete)
+  - Endpoint público somente-leitura para Modo Telão (/api/public-live)
+  - Proteção contra brute-force, path traversal, leitura de /data/ e CORS irrestrito
+#>
+param(
+  [int]$Port = 8086
+)
+
+$ErrorActionPreference = "Stop"
+$Root = (Resolve-Path (Split-Path -Parent $MyInvocation.MyCommand.Path)).Path
+$RootWithSep = $Root.TrimEnd('\') + '\'
+$DataDir = Join-Path $Root "data"
+$StateFile = Join-Path $DataDir "jip2027-cloud-state.json"
+$AuthFile = Join-Path $DataDir "jip2027-auth.json"
+$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+$MaxBodyBytes = 15 * 1024 * 1024
+
+if (-not (Test-Path $DataDir)) {
+  New-Item -ItemType Directory -Path $DataDir | Out-Null
+}
+
+function Write-Utf8File([string]$FilePath, [string]$Text) {
+  [System.IO.File]::WriteAllText($FilePath, $Text, $Utf8NoBom)
+}
+
+function New-RandomHex([int]$NumBytes = 16) {
+  $bytes = New-Object byte[] $NumBytes
+  $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+  $rng.GetBytes($bytes)
+  $rng.Dispose()
+  return ([System.BitConverter]::ToString($bytes).Replace("-", "").ToLower())
+}
+
+function Hash-Password([string]$Password, [string]$Salt = "", [int]$Iters = 5000) {
+  if (-not $Salt) { $Salt = New-RandomHex 16 }
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try {
+    $buf = [System.Text.Encoding]::UTF8.GetBytes("jip2027:" + $Salt + ":" + $Password)
+    $hash = $sha.ComputeHash($buf)
+    for ($i = 1; $i -lt $Iters; $i++) {
+      $hash = $sha.ComputeHash($hash)
+    }
+    $hex = [System.BitConverter]::ToString($hash).Replace("-", "").ToLower()
+    return "sha256i`$$Iters`$$Salt`$$hex"
+  } finally {
+    $sha.Dispose()
+  }
+}
+
+function Test-Password([string]$Password, [string]$StoredHash) {
+  if (-not $StoredHash) { return $false }
+  $parts = $StoredHash.Split('$')
+  if ($parts.Length -ne 4 -or $parts[0] -ne "sha256i") { return $false }
+  $iters = [int]$parts[1]
+  $salt = $parts[2]
+  $expected = Hash-Password $Password $salt $iters
+  if ($expected.Length -ne $StoredHash.Length) { return $false }
+  $diff = 0
+  for ($i = 0; $i -lt $expected.Length; $i++) {
+    $diff = $diff -bor ([int][char]$expected[$i] -bxor [int][char]$StoredHash[$i])
+  }
+  return ($diff -eq 0)
+}
+
+function Get-DefaultCategories([string]$Role) {
+  switch ($Role) {
+    "master" { return @("hub_consulta","times","calendario","chaveamento","classificacao","arbitragem","inscricoes","sala_vidro","administracao") }
+    "coord"  { return @("hub_consulta","times","calendario","chaveamento","classificacao","arbitragem","inscricoes","sala_vidro") }
+    default  { return @("hub_consulta","arbitragem") }
+  }
+}
+
+function Get-UserCategories($UserObj) {
+  if ($null -ne $UserObj.categories -and $UserObj.categories.Count -gt 0) {
+    return @($UserObj.categories)
+  }
+  return Get-DefaultCategories ([string]$UserObj.role)
+}
+
+function Test-IsMaster($UserObj) {
+  if ($null -eq $UserObj) { return $false }
+  $cats = Get-UserCategories $UserObj
+  return ($cats -contains "administracao")
+}
+
+function To-SafeUser($UserObj) {
+  return [PSCustomObject]@{
+    id                 = [string]$UserObj.id
+    name               = [string]$UserObj.name
+    email              = [string]$UserObj.email
+    role               = [string]$UserObj.role
+    roleLabel          = [string]$UserObj.roleLabel
+    categories         = @(Get-UserCategories $UserObj)
+    mustChangePassword = [bool]$UserObj.mustChangePassword
+    passwordUpdatedAt  = $UserObj.passwordUpdatedAt
+  }
+}
+
+function Initialize-AuthStore {
+  if (-not (Test-Path $AuthFile)) {
+    $nowIso = (Get-Date).ToUniversalTime().ToString("o")
+    $seedList = @(
+      @{ id="usr_master"; name="Prof. Heitor (Admin Master)";       email="master@poliedro.com";   pass="jip2027";    role="master";  roleLabel="Administrador Master";  must=$false },
+      @{ id="usr_coord";  name="Coord. Ana Paula (Sala de Vidro)";  email="coord@poliedro.com";    pass="mesa2027";   role="coord";   roleLabel="Coordenador / Mesário"; must=$false },
+      @{ id="usr_coord2"; name="Coord. Carlos Eduardo (Mesário)";   email="carlos@poliedro.com";   pass="mesa2027";   role="coord";   roleLabel="Coordenador / Mesário"; must=$false },
+      @{ id="usr_arb1";   name="Prof. Marcelo Rocha";               email="arbitro@poliedro.com";  pass="quadra2027"; role="arbitro"; roleLabel="Árbitro / Anotador";    must=$false },
+      @{ id="usr_arb2";   name="Profa. Fernanda Costa";             email="fernanda@poliedro.com"; pass="quadra2027"; role="arbitro"; roleLabel="Árbitro / Anotador";    must=$true  },
+      @{ id="usr_arb3";   name="Prof. Ricardo Mendes";              email="ricardo@poliedro.com";  pass="quadra2027"; role="arbitro"; roleLabel="Árbitro / Anotador";    must=$false },
+      @{ id="usr_arb4";   name="Profa. Beatriz Lima";               email="beatriz@poliedro.com";  pass="quadra2027"; role="arbitro"; roleLabel="Árbitro / Anotador";    must=$false },
+      @{ id="usr_arb5";   name="Prof. Thiago Nogueira";             email="thiago@poliedro.com";   pass="quadra2027"; role="arbitro"; roleLabel="Árbitro / Anotador";    must=$false },
+      @{ id="usr_arb6";   name="Profa. Juliana Alves";              email="juliana@poliedro.com";  pass="quadra2027"; role="arbitro"; roleLabel="Árbitro / Anotador";    must=$false }
+    )
+    $usersOut = @()
+    foreach ($u in $seedList) {
+      $usersOut += [PSCustomObject]@{
+        id                 = $u.id
+        name               = $u.name
+        email              = $u.email
+        role               = $u.role
+        roleLabel          = $u.roleLabel
+        categories         = @(Get-DefaultCategories $u.role)
+        passHash           = Hash-Password $u.pass
+        mustChangePassword = [bool]$u.must
+        passwordUpdatedAt  = $nowIso
+      }
+    }
+    $store = [PSCustomObject]@{ users = $usersOut }
+    Write-Utf8File $AuthFile ($store | ConvertTo-Json -Depth 10)
+  }
+}
+
+function Load-AuthUsers {
+  Initialize-AuthStore
+  $raw = [System.IO.File]::ReadAllText($AuthFile, $Utf8NoBom)
+  $obj = $raw | ConvertFrom-Json
+  return @($obj.users)
+}
+
+function Save-AuthUsers($UsersArray) {
+  $store = [PSCustomObject]@{ users = @($UsersArray) }
+  Write-Utf8File $AuthFile ($store | ConvertTo-Json -Depth 10)
+}
+
+function Ensure-StateFile {
+  if (-not (Test-Path $StateFile)) {
+    Write-Utf8File $StateFile '{"version":0,"updatedAt":null,"snapshot":null,"liveState":null,"lastEvent":null}'
+  }
+}
+
+function Load-CloudState {
+  Ensure-StateFile
+  $raw = [System.IO.File]::ReadAllText($StateFile, $Utf8NoBom)
+  return ($raw | ConvertFrom-Json)
+}
+
+function Save-CloudState($StateObj) {
+  Write-Utf8File $StateFile ($StateObj | ConvertTo-Json -Depth 20 -Compress)
+}
+
+function Append-ServerAuditLog($StateObj, [string]$Actor, [string]$Role, [string]$Action, [string]$Details) {
+  if ($null -eq $StateObj.snapshot) { return }
+  $entry = [PSCustomObject]@{
+    id        = "log_" + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+    timestamp = (Get-Date).ToUniversalTime().ToString("o")
+    actor     = $Actor
+    role      = $Role
+    action    = $Action
+    details   = $Details
+  }
+  $existing = @()
+  if ($null -ne $StateObj.snapshot.auditLogs) { $existing = @($StateObj.snapshot.auditLogs) }
+  $combined = @($entry) + $existing
+  if ($combined.Count -gt 400) { $combined = $combined[0..399] }
+  $StateObj.snapshot | Add-Member -NotePropertyName "auditLogs" -NotePropertyValue $combined -Force
+}
+
+function Sync-SafeUsersIntoSnapshot($StateObj, $AuthUsers) {
+  if ($null -eq $StateObj.snapshot) { return }
+  $safeUsers = @($AuthUsers | ForEach-Object { To-SafeUser $_ })
+  $StateObj.snapshot | Add-Member -NotePropertyName "users" -NotePropertyValue $safeUsers -Force
+}
+
+# Sessões em memória + Rate Limit por e-mail
+$Sessions = @{}
+$LoginAttempts = @{}
+$IdleMinutes = 60
+$MaxSessionHours = 12
+
+function Get-BearerToken($Req) {
+  $authHeader = $Req.Headers["Authorization"]
+  if ($authHeader -and $authHeader.StartsWith("Bearer ", [System.StringComparison]::OrdinalIgnoreCase)) {
+    return $authHeader.Substring(7).Trim()
+  }
+  return ""
+}
+
+function Get-AuthenticatedSession($Req) {
+  $token = Get-BearerToken $Req
+  if (-not $token -or -not $Sessions.ContainsKey($token)) { return $null }
+  $s = $Sessions[$token]
+  $now = [DateTime]::UtcNow
+  if ($now -gt $s.expiresAt -or ($now - $s.lastActiveAt).TotalMinutes -gt $IdleMinutes) {
+    $Sessions.Remove($token)
+    return $null
+  }
+  $authUsers = Load-AuthUsers
+  $user = $authUsers | Where-Object { $_.id -eq $s.userId } | Select-Object -First 1
+  if ($null -eq $user) {
+    $Sessions.Remove($token)
+    return $null
+  }
+  $s.lastActiveAt = $now
+  return @{ token = $token; user = $user; session = $s }
+}
+
+function Revoke-UserSessions([string]$UserId, [string]$KeepToken = "") {
+  $keys = @($Sessions.Keys)
+  foreach ($k in $keys) {
+    if ($Sessions[$k].userId -eq $UserId -and $k -ne $KeepToken) {
+      $Sessions.Remove($k)
+    }
+  }
+}
+
+function Apply-SecurityHeaders($Req, $Res) {
+  $Res.Headers.Add("X-Content-Type-Options", "nosniff")
+  $Res.Headers.Add("X-Frame-Options", "SAMEORIGIN")
+  $Res.Headers.Add("Referrer-Policy", "same-origin")
+  $origin = $Req.Headers["Origin"]
+  if ($origin) {
+    if ($origin -match '^https?://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$') {
+      $Res.Headers.Add("Access-Control-Allow-Origin", $origin)
+      $Res.Headers.Add("Vary", "Origin")
+    }
+  }
+  $Res.Headers.Add("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+  $Res.Headers.Add("Access-Control-Allow-Headers", "Content-Type, Authorization")
+}
+
+function Send-JsonResponse($Res, [int]$StatusCode, $PayloadObj) {
+  $json = if ($PayloadObj -is [string]) { $PayloadObj } else { $PayloadObj | ConvertTo-Json -Depth 20 -Compress }
+  $buf = [System.Text.Encoding]::UTF8.GetBytes($json)
+  $Res.StatusCode = $StatusCode
+  $Res.ContentType = "application/json; charset=utf-8"
+  $Res.Headers.Add("Cache-Control", "no-store")
+  $Res.ContentLength64 = $buf.Length
+  $Res.OutputStream.Write($buf, 0, $buf.Length)
+  $Res.Close()
+}
+
+function Read-JsonRequest($Req) {
+  if ($Req.ContentLength64 -gt $MaxBodyBytes) {
+    throw "Payload acima do limite permitido (15 MB)."
+  }
+  $reader = New-Object System.IO.StreamReader($Req.InputStream, [System.Text.Encoding]::UTF8)
+  $raw = $reader.ReadToEnd()
+  $reader.Close()
+  if ([System.Text.Encoding]::UTF8.GetByteCount($raw) -gt $MaxBodyBytes) {
+    throw "Payload acima do limite permitido (15 MB)."
+  }
+  if (-not $raw) { return @{} }
+  return ($raw | ConvertFrom-Json)
+}
+
+Initialize-AuthStore
+Ensure-StateFile
+
+$MimeMap = @{
+  ".html" = "text/html; charset=utf-8"
+  ".js"   = "application/javascript; charset=utf-8"
+  ".css"  = "text/css; charset=utf-8"
+  ".json" = "application/json; charset=utf-8"
+  ".svg"  = "image/svg+xml"
+  ".png"  = "image/png"
+  ".jpg"  = "image/jpeg"
+  ".webp" = "image/webp"
+  ".ico"  = "image/x-icon"
+  ".txt"  = "text/plain; charset=utf-8"
+  ".webmanifest" = "application/manifest+json; charset=utf-8"
+}
+
+$listener = New-Object System.Net.HttpListener
+$prefixLocal = "http://localhost:$Port/"
+$listener.Prefixes.Add($prefixLocal)
+
+try {
+  $listener.Start()
+} catch {
+  Write-Host "[ERRO] Não foi possível iniciar na porta $Port. Verifique se outra instância já está rodando." -ForegroundColor Red
+  exit 1
+}
+
+Write-Host "==============================================================" -ForegroundColor Cyan
+Write-Host "  SISTEMA JIP 2027 — SERVIDOR SEGURO (AUTH + RBAC + SYNC)" -ForegroundColor Yellow
+Write-Host "==============================================================" -ForegroundColor Cyan
+Write-Host "  Tela de Login:  http://localhost:$Port/login.html" -ForegroundColor Green
+Write-Host "  Hub Principal:  http://localhost:$Port/index.html" -ForegroundColor Green
+Write-Host "  Modo Telão:     http://localhost:$Port/telao.html (público)" -ForegroundColor Green
+Write-Host "  Pressione CTRL+C para encerrar." -ForegroundColor Gray
+Write-Host "==============================================================" -ForegroundColor Cyan
+
+try {
+  while ($listener.IsListening) {
+    $context = $listener.GetContext()
+    $req = $context.Request
+    $res = $context.Response
+    Apply-SecurityHeaders $req $res
+
+    if ($req.HttpMethod -eq "OPTIONS") {
+      $res.StatusCode = 204
+      $res.Close()
+      continue
+    }
+
+    $path = [System.Uri]::UnescapeDataString($req.Url.AbsolutePath)
+
+    # 1. Health Check
+    if ($path -eq "/api/health" -and $req.HttpMethod -eq "GET") {
+      Send-JsonResponse $res 200 @{ ok=$true; app="Sistema JIP 2027"; mode="powershell-secure" }
+      continue
+    }
+
+    # 2. Login com Hash + Salt + Rate Limit
+    if ($path -eq "/api/login" -and $req.HttpMethod -eq "POST") {
+      try {
+        $body = Read-JsonRequest $req
+        $email = ([string]$body.email).Trim().ToLower()
+        $pass = [string]$body.password
+        if (-not $email -or -not $pass) {
+          Send-JsonResponse $res 400 @{ ok=$false; error="Informe e-mail institucional e senha." }
+          continue
+        }
+
+        $now = [DateTime]::UtcNow
+        if ($LoginAttempts.ContainsKey($email)) {
+          $att = $LoginAttempts[$email]
+          if ($att.lockedUntil -and $now -lt $att.lockedUntil) {
+            $waitSec = [Math]::Ceiling(($att.lockedUntil - $now).TotalSeconds)
+            Send-JsonResponse $res 429 @{ ok=$false; error="Muitas tentativas incorretas. Aguarde $waitSec segundos para tentar novamente." }
+            continue
+          }
+        }
+
+        $authUsers = Load-AuthUsers
+        $user = $authUsers | Where-Object { ([string]$_.email).ToLower() -eq $email } | Select-Object -First 1
+        $valid = ($null -ne $user) -and (Test-Password $pass ([string]$user.passHash))
+
+        if (-not $valid) {
+          $cur = if ($LoginAttempts.ContainsKey($email)) { $LoginAttempts[$email] } else { @{ count=0; lockedUntil=$null } }
+          $cur.count = [int]$cur.count + 1
+          if ($cur.count -ge 5) {
+            $cur.lockedUntil = $now.AddSeconds(30)
+            $cur.count = 0
+          }
+          $LoginAttempts[$email] = $cur
+          Send-JsonResponse $res 401 @{ ok=$false; error="E-mail ou senha inválidos." }
+          continue
+        }
+
+        $LoginAttempts.Remove($email)
+        $token = "jip_" + (New-RandomHex 32)
+        $Sessions[$token] = @{
+          userId       = [string]$user.id
+          createdAt    = $now
+          lastActiveAt = $now
+          expiresAt    = $now.AddHours($MaxSessionHours)
+        }
+
+        $st = Load-CloudState
+        if ($null -ne $st.snapshot) {
+          Append-ServerAuditLog $st ([string]$user.name) ([string]$user.role) "LOGIN" "Autenticação segura validada pelo servidor."
+          Sync-SafeUsersIntoSnapshot $st $authUsers
+          Save-CloudState $st
+        }
+
+        Send-JsonResponse $res 200 @{
+          ok                 = $true
+          token              = $token
+          user               = (To-SafeUser $user)
+          mustChangePassword = [bool]$user.mustChangePassword
+        }
+      } catch {
+        Send-JsonResponse $res 400 @{ ok=$false; error="Requisição de login inválida." }
+      }
+      continue
+    }
+
+    # 3. Verificar Sessão Atual (/api/me)
+    if ($path -eq "/api/me" -and $req.HttpMethod -eq "GET") {
+      $auth = Get-AuthenticatedSession $req
+      if ($null -eq $auth) {
+        Send-JsonResponse $res 401 @{ ok=$false; error="Sessão expirada ou não autenticada." }
+        continue
+      }
+      Send-JsonResponse $res 200 @{
+        ok                 = $true
+        user               = (To-SafeUser $auth.user)
+        mustChangePassword = [bool]$auth.user.mustChangePassword
+      }
+      continue
+    }
+
+    # 4. Logout (/api/logout)
+    if ($path -eq "/api/logout" -and $req.HttpMethod -eq "POST") {
+      $token = Get-BearerToken $req
+      if ($token -and $Sessions.ContainsKey($token)) {
+        $Sessions.Remove($token)
+      }
+      Send-JsonResponse $res 200 @{ ok=$true }
+      continue
+    }
+
+    # 5. Alterar Própria Senha (1º Acesso Obrigatório ou Minha Conta)
+    if ($path -eq "/api/change-password" -and $req.HttpMethod -eq "POST") {
+      $auth = Get-AuthenticatedSession $req
+      if ($null -eq $auth) {
+        Send-JsonResponse $res 401 @{ ok=$false; error="Sessão inválida. Faça login novamente." }
+        continue
+      }
+      try {
+        $body = Read-JsonRequest $req
+        $currentPass = [string]$body.currentPassword
+        $newPass = ([string]$body.newPassword).Trim()
+
+        if ($newPass.Length -lt 6) {
+          Send-JsonResponse $res 400 @{ ok=$false; error="A nova senha deve ter pelo menos 6 caracteres." }
+          continue
+        }
+
+        $authUsers = Load-AuthUsers
+        $target = $authUsers | Where-Object { $_.id -eq $auth.user.id } | Select-Object -First 1
+        if ($null -eq $target) {
+          Send-JsonResponse $res 404 @{ ok=$false; error="Usuário não encontrado." }
+          continue
+        }
+
+        if (-not [bool]$target.mustChangePassword) {
+          if (-not $currentPass -or -not (Test-Password $currentPass ([string]$target.passHash))) {
+            Send-JsonResponse $res 403 @{ ok=$false; error="Senha atual incorreta." }
+            continue
+          }
+        }
+
+        if (Test-Password $newPass ([string]$target.passHash)) {
+          Send-JsonResponse $res 400 @{ ok=$false; error="A nova senha pessoal deve ser diferente da senha anterior/provisória." }
+          continue
+        }
+
+        $target.passHash = Hash-Password $newPass
+        $target.mustChangePassword = $false
+        $target.passwordUpdatedAt = (Get-Date).ToUniversalTime().ToString("o")
+        Save-AuthUsers $authUsers
+        Revoke-UserSessions ([string]$target.id) $auth.token
+
+        $st = Load-CloudState
+        if ($null -ne $st.snapshot) {
+          Sync-SafeUsersIntoSnapshot $st $authUsers
+          Append-ServerAuditLog $st ([string]$target.name) ([string]$target.role) "CHANGE_PASSWORD" "Definiu/alterou a própria senha pessoal com criptografia."
+          $st.version = [int]$st.version + 1
+          $st.updatedAt = (Get-Date).ToUniversalTime().ToString("o")
+          Save-CloudState $st
+        }
+
+        Send-JsonResponse $res 200 @{ ok=$true; user=(To-SafeUser $target); mustChangePassword=$false }
+      } catch {
+        Send-JsonResponse $res 400 @{ ok=$false; error="Erro ao atualizar senha." }
+      }
+      continue
+    }
+
+    # 6. Gestão de Usuários RBAC — Exclusivo Master (/api/users/*)
+    if ($path -eq "/api/users/save" -and $req.HttpMethod -eq "POST") {
+      $auth = Get-AuthenticatedSession $req
+      if ($null -eq $auth -or -not (Test-IsMaster $auth.user) -or [bool]$auth.user.mustChangePassword) {
+        Send-JsonResponse $res 403 @{ ok=$false; error="Apenas Administrador Master autenticado pode gerenciar usuários." }
+        continue
+      }
+      try {
+        $body = Read-JsonRequest $req
+        $uid = ([string]$body.id).Trim()
+        $name = ([string]$body.name).Trim()
+        $email = ([string]$body.email).Trim().ToLower()
+        $role = ([string]$body.role).Trim()
+        $roleLabel = ([string]$body.roleLabel).Trim()
+        $provPass = ([string]$body.provisionalPassword).Trim()
+        $cats = @($body.categories)
+
+        if (-not $name -or -not $email -or $cats.Count -eq 0) {
+          Send-JsonResponse $res 400 @{ ok=$false; error="Preencha nome, e-mail e ao menos uma categoria." }
+          continue
+        }
+
+        $authUsers = Load-AuthUsers
+        $dup = $authUsers | Where-Object { ([string]$_.email).ToLower() -eq $email -and $_.id -ne $uid } | Select-Object -First 1
+        if ($null -ne $dup) {
+          Send-JsonResponse $res 409 @{ ok=$false; error="Já existe outro operador cadastrado com este e-mail." }
+          continue
+        }
+
+        $nowIso = (Get-Date).ToUniversalTime().ToString("o")
+        $savedUser = $null
+
+        if ($uid) {
+          $existing = $authUsers | Where-Object { $_.id -eq $uid } | Select-Object -First 1
+          if ($null -eq $existing) {
+            Send-JsonResponse $res 404 @{ ok=$false; error="Operador não encontrado." }
+            continue
+          }
+          $masterCount = @($authUsers | Where-Object { Test-IsMaster $_ }).Count
+          if ((Test-IsMaster $existing) -and -not ($cats -contains "administracao") -and $masterCount -le 1) {
+            Send-JsonResponse $res 400 @{ ok=$false; error="Não é possível remover acesso Master do único administrador ativo." }
+            continue
+          }
+          $existing.name = $name
+          $existing.email = $email
+          $existing.role = $role
+          $existing.roleLabel = $roleLabel
+          $existing.categories = $cats
+          if ($provPass) {
+            if ($provPass.Length -lt 6) {
+              Send-JsonResponse $res 400 @{ ok=$false; error="A senha provisória deve ter ao menos 6 caracteres." }
+              continue
+            }
+            $existing.passHash = Hash-Password $provPass
+            $existing.mustChangePassword = $true
+            $existing.passwordUpdatedAt = $nowIso
+            Revoke-UserSessions ([string]$existing.id)
+          }
+          $savedUser = $existing
+        } else {
+          if ($provPass.Length -lt 6) {
+            Send-JsonResponse $res 400 @{ ok=$false; error="Defina uma senha provisória de ao menos 6 caracteres para o 1º acesso." }
+            continue
+          }
+          $newU = [PSCustomObject]@{
+            id                 = "usr_" + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+            name               = $name
+            email              = $email
+            role               = $role
+            roleLabel          = $roleLabel
+            categories         = $cats
+            passHash           = Hash-Password $provPass
+            mustChangePassword = $true
+            passwordUpdatedAt  = $nowIso
+          }
+          $authUsers = @($authUsers) + @($newU)
+          $savedUser = $newU
+        }
+
+        Save-AuthUsers $authUsers
+        $st = Load-CloudState
+        if ($null -ne $st.snapshot) {
+          Sync-SafeUsersIntoSnapshot $st $authUsers
+          $act = if ($uid) { "EDIT_USER_RBAC" } else { "ADD_USER" }
+          Append-ServerAuditLog $st ([string]$auth.user.name) ([string]$auth.user.role) $act "Salvou operador $name ($roleLabel)."
+          $st.version = [int]$st.version + 1
+          $st.updatedAt = $nowIso
+          Save-CloudState $st
+        }
+
+        Send-JsonResponse $res 200 @{
+          ok    = $true
+          user  = (To-SafeUser $savedUser)
+          users = @($authUsers | ForEach-Object { To-SafeUser $_ })
+        }
+      } catch {
+        Send-JsonResponse $res 400 @{ ok=$false; error="Erro ao salvar operador." }
+      }
+      continue
+    }
+
+    if ($path -eq "/api/users/reset-password" -and $req.HttpMethod -eq "POST") {
+      $auth = Get-AuthenticatedSession $req
+      if ($null -eq $auth -or -not (Test-IsMaster $auth.user) -or [bool]$auth.user.mustChangePassword) {
+        Send-JsonResponse $res 403 @{ ok=$false; error="Apenas Administrador Master pode redefinir senhas provisórias." }
+        continue
+      }
+      try {
+        $body = Read-JsonRequest $req
+        $uid = ([string]$body.id).Trim()
+        $provPass = ([string]$body.provisionalPassword).Trim()
+        if (-not $uid -or $provPass.Length -lt 6) {
+          Send-JsonResponse $res 400 @{ ok=$false; error="Informe uma senha provisória de pelo menos 6 caracteres." }
+          continue
+        }
+        $authUsers = Load-AuthUsers
+        $target = $authUsers | Where-Object { $_.id -eq $uid } | Select-Object -First 1
+        if ($null -eq $target) {
+          Send-JsonResponse $res 404 @{ ok=$false; error="Usuário não encontrado." }
+          continue
+        }
+        $nowIso = (Get-Date).ToUniversalTime().ToString("o")
+        $target.passHash = Hash-Password $provPass
+        $target.mustChangePassword = $true
+        $target.passwordUpdatedAt = $nowIso
+        Save-AuthUsers $authUsers
+        Revoke-UserSessions ([string]$target.id)
+
+        $st = Load-CloudState
+        if ($null -ne $st.snapshot) {
+          Sync-SafeUsersIntoSnapshot $st $authUsers
+          Append-ServerAuditLog $st ([string]$auth.user.name) ([string]$auth.user.role) "RESET_PROVISIONAL_PASS" "Gerou senha provisória (troca obrigatória no 1º acesso) para $($target.name)."
+          $st.version = [int]$st.version + 1
+          $st.updatedAt = $nowIso
+          Save-CloudState $st
+        }
+
+        Send-JsonResponse $res 200 @{ ok=$true; users=@($authUsers | ForEach-Object { To-SafeUser $_ }) }
+      } catch {
+        Send-JsonResponse $res 400 @{ ok=$false; error="Erro ao redefinir senha provisória." }
+      }
+      continue
+    }
+
+    if ($path -eq "/api/users/delete" -and $req.HttpMethod -eq "POST") {
+      $auth = Get-AuthenticatedSession $req
+      if ($null -eq $auth -or -not (Test-IsMaster $auth.user) -or [bool]$auth.user.mustChangePassword) {
+        Send-JsonResponse $res 403 @{ ok=$false; error="Apenas Administrador Master pode remover usuários." }
+        continue
+      }
+      try {
+        $body = Read-JsonRequest $req
+        $uid = ([string]$body.id).Trim()
+        if ($uid -eq "usr_master" -or $uid -eq $auth.user.id) {
+          Send-JsonResponse $res 400 @{ ok=$false; error="Esta conta protegida não pode ser removida." }
+          continue
+        }
+        $authUsers = Load-AuthUsers
+        $target = $authUsers | Where-Object { $_.id -eq $uid } | Select-Object -First 1
+        if ($null -eq $target) {
+          Send-JsonResponse $res 404 @{ ok=$false; error="Usuário não encontrado." }
+          continue
+        }
+        $masterCount = @($authUsers | Where-Object { Test-IsMaster $_ }).Count
+        if ((Test-IsMaster $target) -and $masterCount -le 1) {
+          Send-JsonResponse $res 400 @{ ok=$false; error="Não é possível excluir o único Master ativo." }
+          continue
+        }
+        $remaining = @($authUsers | Where-Object { $_.id -ne $uid })
+        Save-AuthUsers $remaining
+        Revoke-UserSessions $uid
+
+        $st = Load-CloudState
+        if ($null -ne $st.snapshot) {
+          Sync-SafeUsersIntoSnapshot $st $remaining
+          Append-ServerAuditLog $st ([string]$auth.user.name) ([string]$auth.user.role) "DELETE_USER" "Removeu operador $($target.name) ($($target.email))."
+          $st.version = [int]$st.version + 1
+          $st.updatedAt = (Get-Date).ToUniversalTime().ToString("o")
+          Save-CloudState $st
+        }
+
+        Send-JsonResponse $res 200 @{ ok=$true; users=@($remaining | ForEach-Object { To-SafeUser $_ }) }
+      } catch {
+        Send-JsonResponse $res 400 @{ ok=$false; error="Erro ao excluir operador." }
+      }
+      continue
+    }
+
+    # 7. Endpoint Público Somente-Leitura para Modo Telão (/api/public-live)
+    if ($path -eq "/api/public-live" -and $req.HttpMethod -eq "GET") {
+      $st = Load-CloudState
+      $pubSnap = $null
+      if ($null -ne $st.snapshot) {
+        $pubSnap = [PSCustomObject]@{
+          meta         = $st.snapshot.meta
+          catalog      = $st.snapshot.catalog
+          teamProfiles = $st.snapshot.teamProfiles
+          matches      = $st.snapshot.matches
+          gincana      = $st.snapshot.gincana
+          podiums      = $st.snapshot.podiums
+        }
+      }
+      Send-JsonResponse $res 200 @{
+        version        = [int]$st.version
+        updatedAt      = $st.updatedAt
+        liveState      = $st.liveState
+        lastEvent      = $st.lastEvent
+        publicSnapshot = $pubSnap
+      }
+      continue
+    }
+
+    # 8. Estado Completo Autenticado (/api/state) — ZERO senhas/hashes
+    if ($path -eq "/api/state" -and $req.HttpMethod -eq "GET") {
+      $auth = Get-AuthenticatedSession $req
+      if ($null -eq $auth) {
+        Send-JsonResponse $res 401 @{ ok=$false; error="Autenticação obrigatória para acessar os dados do torneio." }
+        continue
+      }
+      $st = Load-CloudState
+      $authUsers = Load-AuthUsers
+      if ($null -ne $st.snapshot) {
+        Sync-SafeUsersIntoSnapshot $st $authUsers
+      }
+      Send-JsonResponse $res 200 $st
+      continue
+    }
+
+    # 9. Sincronização Autenticada com Proteção RBAC (/api/sync)
+    if ($path -eq "/api/sync" -and $req.HttpMethod -eq "POST") {
+      $auth = Get-AuthenticatedSession $req
+      if ($null -eq $auth) {
+        Send-JsonResponse $res 401 @{ ok=$false; error="Autenticação obrigatória para sincronizar alterações." }
+        continue
+      }
+      if ([bool]$auth.user.mustChangePassword) {
+        Send-JsonResponse $res 403 @{ ok=$false; error="Defina sua senha pessoal antes de operar o sistema." }
+        continue
+      }
+      try {
+        $incoming = Read-JsonRequest $req
+        $current = Load-CloudState
+        $authUsers = Load-AuthUsers
+        $ver = [int]($current.version) + 1
+
+        $nextSnapshot = if ($null -ne $incoming.snapshot) { $incoming.snapshot } else { $current.snapshot }
+        if ($null -ne $nextSnapshot) {
+          # Sempre preserva a lista oficial de usuários sanitizada do servidor (nunca aceita pass/passHash via sync)
+          $safeUsers = @($authUsers | ForEach-Object { To-SafeUser $_ })
+          $nextSnapshot | Add-Member -NotePropertyName "users" -NotePropertyValue $safeUsers -Force
+
+          # Não-Master não pode apagar ou reduzir logs de auditoria já registrados
+          if (-not (Test-IsMaster $auth.user) -and $null -ne $current.snapshot -and $null -ne $current.snapshot.auditLogs) {
+            $oldLogs = @($current.snapshot.auditLogs)
+            $newLogs = if ($null -ne $nextSnapshot.auditLogs) { @($nextSnapshot.auditLogs) } else { @() }
+            if ($newLogs.Count -lt $oldLogs.Count) {
+              $nextSnapshot | Add-Member -NotePropertyName "auditLogs" -NotePropertyValue $oldLogs -Force
+            }
+          }
+        }
+
+        $newState = [PSCustomObject]@{
+          version   = $ver
+          updatedAt = (Get-Date).ToUniversalTime().ToString("o")
+          snapshot  = $nextSnapshot
+          liveState = if ($null -ne $incoming.liveState) { $incoming.liveState } else { $current.liveState }
+          lastEvent = if ($null -ne $incoming.payload) { $incoming.payload } else { $current.lastEvent }
+        }
+        Save-CloudState $newState
+        Send-JsonResponse $res 200 @{ ok=$true; version=$ver }
+      } catch {
+        Send-JsonResponse $res 400 @{ ok=$false; error="Payload inválido ou acima do limite." }
+      }
+      continue
+    }
+
+    # 10. Arquivos Estáticos Protegidos (bloqueia /data/, scripts de servidor e dotfiles)
+    if ($path -eq "/") { $path = "/index.html" }
+    $normLower = $path.ToLower().Replace("\", "/")
+    if ($normLower.StartsWith("/data/") -or $normLower -eq "/data" -or
+        $normLower -match '/\.' -or
+        $normLower -match '\.(ps1|bat|cmd|log|env|bak)$' -or
+        $normLower -eq "/server.js" -or $normLower -eq "/package.json") {
+      $res.StatusCode = 403
+      $buf = [System.Text.Encoding]::UTF8.GetBytes("403 - Acesso negado")
+      $res.ContentType = "text/plain; charset=utf-8"
+      $res.OutputStream.Write($buf, 0, $buf.Length)
+      $res.Close()
+      continue
+    }
+
+    $rel = $path.TrimStart("/").Replace("/", "\")
+    $fullPath = [System.IO.Path]::GetFullPath((Join-Path $Root $rel))
+
+    if (-not $fullPath.StartsWith($RootWithSep, [System.StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path $fullPath -PathType Leaf)) {
+      $res.StatusCode = 404
+      $buf = [System.Text.Encoding]::UTF8.GetBytes("404 - Arquivo não encontrado")
+      $res.ContentType = "text/plain; charset=utf-8"
+      $res.OutputStream.Write($buf, 0, $buf.Length)
+      $res.Close()
+      continue
+    }
+
+    $ext = [System.IO.Path]::GetExtension($fullPath).ToLower()
+    $res.ContentType = if ($MimeMap.ContainsKey($ext)) { $MimeMap[$ext] } else { "application/octet-stream" }
+    $bytes = [System.IO.File]::ReadAllBytes($fullPath)
+    $res.ContentLength64 = $bytes.Length
+    $res.OutputStream.Write($bytes, 0, $bytes.Length)
+    $res.Close()
+  }
+} finally {
+  $listener.Stop()
+  $listener.Close()
+}

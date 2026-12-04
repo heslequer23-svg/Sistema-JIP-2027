@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B2545">
+  <title>Central de Times &amp; Alunos — Sistema JIP 2027</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div id="jip-topbar"></div>
+
+  <main class="container">
+    <div class="page-header no-print" style="margin-bottom:1rem;">
+      <div>
+        <h1 class="page-title">Central de Times &amp; Alunos</h1>
+        <p class="page-subtitle">Consulta de elencos por turma (6º A ao 9º E) e convocação rápida por modalidade conforme o Regulamento</p>
+      </div>
+      <div class="flex-row">
+        <a href="inscricoes.html" class="btn btn-primary">+ Novo Aluno</a>
+      </div>
+    </div>
+
+    <!-- Navegação por Abas -->
+    <div class="tabs no-print" id="timesTabs" role="tablist" aria-label="Seções de Times e Convocação">
+      <button type="button" class="tab-btn active" role="tab" id="tabBtnElencos" aria-selected="true" aria-controls="panelElencos" data-times-tab="elencos">
+        👥 Elencos &amp; Alunos
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnConvocacao" aria-selected="false" aria-controls="panelConvocacao" data-times-tab="convocacao">
+        📋 Convocação por Modalidade
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnIdentidade" aria-selected="false" aria-controls="panelIdentidade" data-times-tab="identidade">
+        👕 Identidade &amp; Camisas
+      </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ABA 1: ELENCOS & ALUNOS                                             -->
+    <!-- =================================================================== -->
+    <div id="panelElencos" class="no-print" role="tabpanel" aria-labelledby="tabBtnElencos" data-times-panel="elencos">
+      <section class="filter-bar">
+        <div class="field" style="flex:1.4;">
+          <label for="fSearch">Buscar Aluno ou Costas</label>
+          <input id="fSearch" class="input" type="search" placeholder="Nome, apelido/costas ou número...">
+        </div>
+        <div class="field">
+          <label for="fTurma">Turma (6º A até 9º E)</label>
+          <select id="fTurma" class="select"></select>
+        </div>
+        <div class="field">
+          <label for="fGenero">Gênero</label>
+          <select id="fGenero" class="select">
+            <option value="all">Todos</option>
+            <option value="Feminino">Feminino</option>
+            <option value="Masculino">Masculino</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fModalidade">Modalidade Esportiva</label>
+          <select id="fModalidade" class="select"></select>
+        </div>
+      </section>
+
+      <div class="flex-between mb-2">
+        <div id="rosterSummary" class="text-muted" style="font-size:0.88rem;font-weight:700;"></div>
+        <div class="text-muted" style="font-size:0.8rem;">Atletas suspensos aparecem sinalizados automaticamente na chamada</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nº</th>
+              <th>Nome do Aluno</th>
+              <th>Costas</th>
+              <th>Turma</th>
+              <th>Gênero</th>
+              <th>Modalidades Inscritas</th>
+              <th>Disciplina</th>
+              <th style="text-align:right;">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="rosterTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ABA 2: CONVOCAÇÃO POR MODALIDADE (REGULAMENTO JIP 2027)             -->
+    <!-- =================================================================== -->
+    <div id="panelConvocacao" class="no-print" role="tabpanel" aria-labelledby="tabBtnConvocacao" data-times-panel="convocacao" hidden>
+      <section class="filter-bar">
+        <div class="field">
+          <label for="convTurma">1. Turma</label>
+          <select id="convTurma" class="select"></select>
+        </div>
+        <div class="field" style="flex:1.3;">
+          <label for="convModalidade">2. Esporte / Modalidade</label>
+          <select id="convModalidade" class="select"></select>
+        </div>
+        <div class="field">
+          <label for="convGenero">Filtrar Gênero</label>
+          <select id="convGenero" class="select">
+            <option value="all">Todos (Fem + Masc)</option>
+            <option value="Feminino">Feminino</option>
+            <option value="Masculino">Masculino</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="convExtraFilter">Exibição</label>
+          <select id="convExtraFilter" class="select">
+            <option value="all">Todos os alunos da sala</option>
+            <option value="selected">Somente convocados</option>
+            <option value="unselected">Somente não convocados</option>
+            <option value="zero">⏳ Sem nenhuma modalidade (0)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="convSearch">Buscar na sala</label>
+          <input id="convSearch" class="input" type="search" placeholder="Nome ou nº...">
+        </div>
+      </section>
+
+      <!-- Painel de Conformidade com o Regulamento + Equilíbrio da Turma -->
+      <section class="card card-compact mb-2" id="convComplianceCard">
+        <div class="conv-summary-strip" id="convStatsStrip"></div>
+        <div id="convRuleAlerts"></div>
+      </section>
+
+      <!-- Barra de Ações da Convocação -->
+      <section class="card card-compact">
+        <div class="card-header" style="margin-bottom:0.85rem;">
+          <div>
+            <h2 class="card-title" id="convGridTitle">Escalação da Turma</h2>
+            <div class="text-muted" style="font-size:0.78rem;" id="convGridSub">Clique nos alunos para convocar ou remover desta modalidade e salve ao final</div>
+          </div>
+          <div class="flex-row">
+            <button type="button" class="btn btn-xs btn-outline" id="btnConvSelectVisible">✓ Marcar visíveis</button>
+            <button type="button" class="btn btn-xs btn-outline" id="btnConvClearVisible">✕ Desmarcar visíveis</button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnConvPrint">🖨️ Imprimir Lista</button>
+            <button type="button" class="btn btn-sm btn-success" id="btnConvSave">💾 Salvar Convocação</button>
+          </div>
+        </div>
+
+        <div class="conv-grid" id="convStudentsGrid"></div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ABA 3: IDENTIDADE & CAMISAS DAS EQUIPES                             -->
+    <!-- =================================================================== -->
+    <div id="panelIdentidade" class="no-print" role="tabpanel" aria-labelledby="tabBtnIdentidade" data-times-panel="identidade" hidden>
+      <section class="card card-compact mb-2">
+        <div class="flex-between" style="flex-wrap:wrap;gap:0.75rem;">
+          <div>
+            <h2 class="card-title" style="margin-bottom:0.15rem;">👕 Identidade Visual &amp; Camisas das 19 Turmas</h2>
+            <div class="text-muted" style="font-size:0.82rem;" id="teamThemeSubtitle">
+              Tema Oficial: <strong>Países / Seleções Olímpicas</strong> • A camisa e o nome do time aparecem no Painel do Árbitro, Telão, Classificação e Súmulas.
+            </div>
+          </div>
+          <div class="flex-row">
+            <select id="idGradeFilter" class="select" style="width:auto;min-height:36px;">
+              <option value="all">Todas as Séries (19 turmas)</option>
+              <option value="6º Ano">6º Ano (4 turmas)</option>
+              <option value="7º Ano">7º Ano (5 turmas)</option>
+              <option value="8º Ano">8º Ano (5 turmas)</option>
+              <option value="9º Ano">9º Ano (5 turmas)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <div class="team-identity-grid" id="teamIdentityGrid"></div>
+    </div>
+
+    <!-- Folha de Impressão A4 da Convocação -->
+    <div id="convPrintSheet" class="print-only"></div>
+  </main>
+
+  <!-- Modal Identidade & Camisa da Turma -->
+  <div class="modal-backdrop" id="editTeamModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="editTeamModalTitle">Identidade &amp; Camisa da Turma</h3>
+        <button type="button" class="btn btn-sm btn-outline" id="closeTeamModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+      </div>
+      <form id="editTeamForm">
+        <div class="modal-body">
+          <input type="hidden" id="teamClassKey">
+
+          <div class="jersey-preview-box mb-2">
+            <img id="teamJerseyPreview" src="" alt="Prévia da camisa">
+            <div style="flex:1;min-width:0;">
+              <div id="teamPreviewTitle" style="font-weight:900;color:var(--navy-900);font-size:1rem;">6º A • Brasil</div>
+              <div id="teamPreviewHint" class="text-muted" style="font-size:0.76rem;margin:0.2rem 0 0.55rem;">Camisa ilustrada padrão</div>
+              <div class="flex-row" style="gap:0.4rem;">
+                <label class="btn btn-xs btn-cyan" style="cursor:pointer;">
+                  📷 Enviar Foto da Camisa
+                  <input type="file" id="teamJerseyFile" accept="image/*" style="display:none;">
+                </label>
+                <button type="button" class="btn btn-xs btn-outline" id="btnResetJerseySvg">🔄 Usar Camisa Ilustrada</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2 mb-2">
+            <div class="field">
+              <label for="teamNameInput">Nome do Time / Seleção</label>
+              <input id="teamNameInput" class="input" maxlength="28" placeholder="Ex.: Brasil, Japão, Itália...">
+            </div>
+            <div class="field">
+              <label for="teamCodeInput">Sigla na Camisa (até 4 letras)</label>
+              <input id="teamCodeInput" class="input" maxlength="4" placeholder="Ex.: BRA">
+            </div>
+          </div>
+
+          <div class="grid-3 mb-2">
+            <div class="field">
+              <label for="teamPrimaryColor">Cor Principal</label>
+              <input id="teamPrimaryColor" class="input" type="color" value="#1D4ED8" style="height:40px;padding:4px;">
+            </div>
+            <div class="field">
+              <label for="teamAccentColor">Cor Detalhe</label>
+              <input id="teamAccentColor" class="input" type="color" value="#FFFFFF" style="height:40px;padding:4px;">
+            </div>
+            <div class="field">
+              <label for="teamPatternSelect">Modelo Ilustrado</label>
+              <select id="teamPatternSelect" class="select">
+                <option value="chest_band">Faixa no Peito</option>
+                <option value="stripes">Listras Verticais</option>
+                <option value="sash">Faixa Diagonal</option>
+                <option value="v_chevron">Chevron V</option>
+                <option value="checker">Xadrez</option>
+                <option value="sun">Círculo Central</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="text-muted" style="font-size:0.74rem;line-height:1.4;">
+            💡 Fotos enviadas são redimensionadas automaticamente (~20 KB) para manter o funcionamento 100% offline e sincronização rápida com o Painel do Árbitro e Telão.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="cancelTeamModal">Cancelar</button>
+          <button type="submit" class="btn btn-success">💾 Salvar Identidade</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Edição Rápida de Aluno -->
+  <div class="modal-backdrop" id="editAthleteModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Editar Cadastro do Atleta</h3>
+        <button type="button" class="btn btn-sm btn-outline" id="closeEditModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+      </div>
+      <form id="editAthleteForm">
+        <div class="modal-body">
+          <input type="hidden" id="editAthId">
+          <div class="field mb-2">
+            <label for="editFullName">Nome Completo</label>
+            <input id="editFullName" class="input" required>
+          </div>
+          <div class="grid-2 mb-2">
+            <div class="field">
+              <label for="editBackName">Nome nas Costas</label>
+              <input id="editBackName" class="input" required>
+            </div>
+            <div class="field">
+              <label for="editNumber">Nº Camisa</label>
+              <input id="editNumber" class="input" type="number" min="1" max="99" required>
+            </div>
+          </div>
+          <div class="grid-2 mb-2">
+            <div class="field">
+              <label for="editClass">Turma</label>
+              <select id="editClass" class="select" required></select>
+            </div>
+            <div class="field">
+              <label for="editGender">Gênero</label>
+              <select id="editGender" class="select" required>
+                <option value="Feminino">Feminino</option>
+                <option value="Masculino">Masculino</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Modalidades Inscritas</label>
+            <div id="editModsChecks" class="flex-row" style="gap:0.45rem;margin-top:0.35rem;"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="cancelEditModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./js/rules.js"></script>
+  <script src="./js/seed.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/pages/times.js"></script>
+</body>
+</html>

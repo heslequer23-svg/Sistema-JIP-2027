@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B2545">
+  <title>Regulamento Oficial — Sistema JIP 2027</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div id="jip-topbar"></div>
+
+  <main class="container">
+    <!-- Cabeçalho exclusivo para impressão A4 -->
+    <div class="print-only" style="border-bottom:2px solid #0B2545;padding-bottom:8px;margin-bottom:14px;">
+      <div style="font-size:14pt;font-weight:900;color:#0B2545;">JOGOS INTERNOS POLIEDRO — JIP 2027</div>
+      <div style="font-size:9.5pt;color:#475569;" id="regPrintSubtitle">Regulamento Geral e Modalidades • Colégio Poliedro (6º ao 9º Ano)</div>
+    </div>
+
+    <div class="page-header no-print" style="margin-bottom:1rem;">
+      <div>
+        <h1 class="page-title">📖 Regulamento Oficial — JIP 2027</h1>
+        <p class="page-subtitle">Texto oficial completo (Artigos 1º ao 158º) com filtro por modalidade, busca por artigo e acesso 100% offline</p>
+      </div>
+      <div class="flex-row">
+        <button type="button" class="btn btn-sm btn-outline" id="btnRegReset">↺ Ver Completo</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnRegPrint">🖨️ Imprimir (A4)</button>
+      </div>
+    </div>
+
+    <!-- Barra de Busca e Filtros por Modalidade -->
+    <section class="card card-compact mb-2 no-print">
+      <div class="grid-3 mb-2" style="align-items:end;">
+        <div class="field" style="grid-column:span 2;">
+          <label for="regSearch">Pesquisar no Regulamento (artigo ou palavra-chave)</label>
+          <div class="flex-row" style="gap:0.45rem;flex-wrap:nowrap;">
+            <input id="regSearch" class="input" type="search" placeholder="Ex.: Art. 13, cartão azul, quórum, W.O., empate, chuteira, morte súbita..." style="flex:1;">
+            <button type="button" class="btn btn-sm btn-outline" id="btnRegClearSearch" title="Limpar busca" style="display:none;">✕</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="regFilterSelect">Filtrar por Seção / Modalidade</label>
+          <select id="regFilterSelect" class="select"></select>
+        </div>
+      </div>
+
+      <!-- Pills Rápidas por Modalidade -->
+      <div class="reg-pills" id="regPills" role="group" aria-label="Filtros rápidos de modalidades"></div>
+
+      <div class="flex-between mt-1" style="padding-top:0.55rem;border-top:1px solid var(--border);">
+        <label class="flex-row" id="regIncludeGeneralWrap" style="font-size:0.8rem;font-weight:600;color:var(--text-muted);cursor:pointer;">
+          <input type="checkbox" id="regIncludeGeneral">
+          Incluir Regras Gerais (Arts. 1º–34º) ao filtrar uma modalidade
+        </label>
+        <span class="chip chip-sport" id="regResultsCounter">Carregando...</span>
+      </div>
+    </section>
+
+    <!-- Card de Resumo Rápido da Modalidade Filtrada -->
+    <section id="regQuickSummaryHost" class="mb-2"></section>
+
+    <!-- Conteúdo do Regulamento -->
+    <div id="regContentHost"></div>
+  </main>
+
+  <script src="./js/rules.js"></script>
+  <script src="./js/seed.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/regulamento-data.js"></script>
+  <script src="./js/pages/regulamento.js"></script>
+</body>
+</html>

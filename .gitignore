@@ -1,0 +1,7 @@
+# Dados locais sensíveis (senhas criptografadas e estado da rede local) — NUNCA enviar ao GitHub!
+data/
+*.tmp
+*.log
+*.bak
+.DS_Store
+Thumbs.db

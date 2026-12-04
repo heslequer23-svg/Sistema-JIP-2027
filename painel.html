@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0B2545">
+  <title>Painel do Árbitro / Súmula Digital — Sistema JIP 2027</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div id="jip-topbar"></div>
+
+  <main class="container">
+    <div class="page-header" style="margin-bottom:0.75rem;">
+      <div>
+        <h1 class="page-title" style="font-size:1.35rem;">Painel do Árbitro</h1>
+      </div>
+      <div class="flex-row">
+        <a id="btnOpenTelao" href="telao.html" target="_blank" class="btn btn-sm btn-cyan">📺 Abrir Telão</a>
+      </div>
+    </div>
+
+    <!-- Aviso de Escopo para Árbitro Designado -->
+    <div id="refScopeBanner" class="alert alert-info" style="display:none;font-size:0.8rem;padding:0.45rem 0.75rem;margin-bottom:0.65rem;"></div>
+
+    <!-- Seletor de Partidas -->
+    <section class="filter-bar" style="padding:0.7rem 0.9rem;margin-bottom:0.85rem;">
+      <div class="field" id="pVenueWrap">
+        <label for="pVenue">Local / Arena</label>
+        <select id="pVenue" class="select"></select>
+      </div>
+      <div class="field" id="pModWrap">
+        <label for="pModality">Modalidade</label>
+        <select id="pModality" class="select"></select>
+      </div>
+      <div class="field" style="flex:2;">
+        <label for="pMatchSelect">Partida em Operação</label>
+        <select id="pMatchSelect" class="select"></select>
+      </div>
+    </section>
+
+    <div id="panelWorkspace"></div>
+  </main>
+
+  <!-- Lightbox de Confirmação da Camisa do Time -->
+  <div class="jersey-lightbox" id="jerseyLightbox" role="dialog" aria-modal="true" aria-label="Visualização da camisa da equipe">
+    <div class="jersey-lightbox-card">
+      <div class="flex-between">
+        <strong id="jerseyLightboxTitle" style="font-size:1.05rem;">Camisa da Equipe</strong>
+        <button type="button" class="btn btn-xs btn-outline" id="closeJerseyLightbox">✕ Fechar</button>
+      </div>
+      <img id="jerseyLightboxImg" src="" alt="Camisa ampliada">
+      <div id="jerseyLightboxMeta" class="text-muted" style="font-size:0.82rem;"></div>
+    </div>
+  </div>
+
+  <script src="./js/rules.js"></script>
+  <script src="./js/seed.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/pages/painel.js"></script>
+</body>
+</html>

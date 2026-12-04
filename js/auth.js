@@ -1,0 +1,910 @@
+/**
+ * ============================================================================
+ * SISTEMA JIP 2027 — AUTENTICAÇÃO SEGURA, RBAC (3 NÍVEIS) E MINHA CONTA
+ * ============================================================================
+ * - Sessão autenticada via token emitido pelo servidor (armazenado em sessionStorage)
+ * - Troca obrigatória de senha provisória no 1º login (login.html)
+ * - Modal "Minha Conta" na barra superior para o próprio operador alterar senha e sair
+ * - Timeout automático de inatividade (60 min) para tablets compartilhados
+ * - Zero senhas expostas no cliente e zero botões de login de demonstração
+ */
+(function (window) {
+  'use strict';
+
+  const SESSION_KEY = 'jip2027_session_v2';
+  const TOKEN_KEY = 'jip2027_token_v1';
+  const LAST_ACTIVE_KEY = 'jip2027_last_active_v1';
+  const STATIC_AUTH_KEY = 'jip2027_static_auth_v1';
+  const IDLE_LIMIT_MS = 60 * 60 * 1000; // 60 minutos
+
+  // Hashes SHA-256 com salt para modo estático (GitHub Pages HTTPS — zero senhas em texto puro)
+  const STATIC_DEFAULT_HASHES = {
+    master: 'ghp$m7a9c2e4$2cf5d23642ad9933ca2bebb60c2f620a6b918395a0021658b77cd16cb309c823',
+    coord: 'ghp$c3b8d1f5$e76106464946a80b73326af0c43e43065058a34fe3738b3e59d08abe80618bc7',
+    arbitro: 'ghp$a5e2f9b1$7f6ae5752e74de3cd809eb1b6948f72848c8a0961ca5dc72965c680235c14a59'
+  };
+
+  let backendModePromise = null;
+  const staticLoginAttempts = new Map();
+
+  async function hasBackendServer() {
+    if (window.location.protocol === 'file:') return false;
+    if (!backendModePromise) {
+      backendModePromise = fetch('/api/health', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => Boolean(d && d.ok))
+        .catch(() => false);
+    }
+    return backendModePromise;
+  }
+
+  function randomHex(numBytes = 8) {
+    const arr = new Uint8Array(numBytes);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(arr);
+    } else {
+      for (let i = 0; i < numBytes; i++) arr[i] = Math.floor(Math.random() * 256);
+    }
+    return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function hashStaticPassword(password, salt = '') {
+    const s = salt || randomHex(8);
+    const input = `jip2027-ghp:${s}:${password}`;
+    if (window.crypto && window.crypto.subtle) {
+      const enc = new TextEncoder().encode(input);
+      const buf = await window.crypto.subtle.digest('SHA-256', enc);
+      const hex = Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+      return `ghp$${s}$${hex}`;
+    }
+    // Fallback determinístico caso crypto.subtle não exista em contexto não-HTTPS
+    let h1 = 0xdeadbeef ^ s.length;
+    let h2 = 0x41c6ce57 ^ input.length;
+    for (let i = 0; i < input.length; i++) {
+      const ch = input.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return `ghpfb$${s}$${(h2 >>> 0).toString(16).padStart(8, '0')}${(h1 >>> 0).toString(16).padStart(8, '0')}`;
+  }
+
+  async function verifyStaticPassword(password, storedHash) {
+    if (!storedHash || typeof storedHash !== 'string') return false;
+    const parts = storedHash.split('$');
+    if (parts.length !== 3) return false;
+    const expected = await hashStaticPassword(password, parts[1]);
+    return expected === storedHash;
+  }
+
+  function loadStaticAuthUsers() {
+    try {
+      const raw = localStorage.getItem(STATIC_AUTH_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (_) {}
+
+    const base = window.JIPSeed ? window.JIPSeed.createInitialDataset().users : [];
+    const seeded = base.map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      role: u.role,
+      roleLabel: u.roleLabel,
+      categories: getUserCategories(u),
+      mustChangePassword: Boolean(u.mustChangePassword),
+      passHash: STATIC_DEFAULT_HASHES[u.role] || STATIC_DEFAULT_HASHES.arbitro
+    }));
+    try { localStorage.setItem(STATIC_AUTH_KEY, JSON.stringify(seeded)); } catch (_) {}
+    return seeded;
+  }
+
+  function saveStaticAuthUsers(list) {
+    try { localStorage.setItem(STATIC_AUTH_KEY, JSON.stringify(list)); } catch (_) {}
+    const st = window.JIPDB && window.JIPDB.getState ? window.JIPDB.getState() : null;
+    if (st) {
+      st.users = list.map((u) => {
+        const clean = { ...u };
+        delete clean.passHash;
+        return clean;
+      });
+      if (window.JIPDB.saveState) window.JIPDB.saveState('STATIC_USERS_SYNC');
+    }
+  }
+
+  function toSafeStaticUser(u) {
+    return {
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      role: u.role,
+      roleLabel: u.roleLabel,
+      categories: getUserCategories(u),
+      mustChangePassword: Boolean(u.mustChangePassword)
+    };
+  }
+
+  // Remove chaves legadas de sessão em localStorage (migração de segurança)
+  try {
+    localStorage.removeItem('jip2027_session_v1');
+    localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+  } catch (_) {}
+
+  const ACCESS_CATEGORIES = [
+    {
+      id: 'hub_consulta',
+      icon: '🏠',
+      label: 'Início, Súmulas, Regulamento & Telão',
+      desc: 'Hub operacional, regulamento oficial completo, súmulas A4 e Modo Telão',
+      perms: ['view_hub', 'view_sumulas', 'view_telao']
+    },
+    {
+      id: 'times',
+      icon: '👥',
+      label: 'Times, Camisas & Convocação',
+      desc: 'Consultar/editar elencos, identidade visual das 19 turmas e convocações',
+      perms: ['view_times', 'edit_times']
+    },
+    {
+      id: 'calendario',
+      icon: '🗓️',
+      label: 'Calendário & Quadras',
+      desc: 'Visualizar grade semanal e remanejar jogos arrastar/soltar',
+      perms: ['view_calendario', 'schedule_drag']
+    },
+    {
+      id: 'chaveamento',
+      icon: '🏆',
+      label: 'Chaveamento & Placares',
+      desc: 'Gerir competições, grupos, Art. 13º, Art. 21º e placar rápido',
+      perms: ['view_chaveamento', 'edit_brackets']
+    },
+    {
+      id: 'classificacao',
+      icon: '🥇',
+      label: 'Classificação & Gincana',
+      desc: 'Ranking geral, Gincana Solidária, pódios e boletim P+',
+      perms: ['view_classificacao', 'edit_gincana', 'export_boletim']
+    },
+    {
+      id: 'arbitragem',
+      icon: '⏱️',
+      label: 'Painel do Árbitro (Quadra)',
+      desc: 'Checklist pré-jogo, cronômetro, placar, cartões e assinaturas nas partidas convocadas',
+      perms: ['view_painel', 'referee_assigned']
+    },
+    {
+      id: 'inscricoes',
+      icon: '📥',
+      label: 'Inscrições & Planilha',
+      desc: 'Cadastro manual e importação/exportação em lote via planilha (Excel/CSV)',
+      perms: ['view_inscricoes', 'manage_json']
+    },
+    {
+      id: 'sala_vidro',
+      icon: '🏢',
+      label: 'Sala de Vidro (Esportes, Locais & Arbitragem)',
+      desc: 'Criar esportes, modalidades e locais, remanejar arenas e convocar arbitragem',
+      perms: ['view_sala_vidro', 'manage_catalog', 'relocate_venues', 'assign_referees', 'referee_all']
+    },
+    {
+      id: 'administracao',
+      icon: '🛡️',
+      label: 'Admin Master & Auditoria',
+      desc: 'Backups, reset, exclusões, retificação de súmulas e contas RBAC',
+      perms: ['view_admin', 'manage_backup', 'delete_records', 'rectify_sumula', 'referee_all']
+    }
+  ];
+
+  const ROLE_PRESETS = {
+    master: {
+      label: 'Administrador Master',
+      categories: ['hub_consulta', 'times', 'calendario', 'chaveamento', 'classificacao', 'arbitragem', 'inscricoes', 'sala_vidro', 'administracao']
+    },
+    coord: {
+      label: 'Coordenador / Mesário',
+      categories: ['hub_consulta', 'times', 'calendario', 'chaveamento', 'classificacao', 'arbitragem', 'inscricoes', 'sala_vidro']
+    },
+    arbitro: {
+      label: 'Árbitro / Anotador',
+      categories: ['hub_consulta', 'arbitragem']
+    }
+  };
+
+  const NAV_ITEMS = [
+    { href: 'index.html', label: 'Início', perm: 'view_hub' },
+    { href: 'times.html', label: 'Times', perm: 'view_times' },
+    { href: 'calendario.html', label: 'Calendário', perm: 'view_calendario' },
+    { href: 'chaveamento.html', label: 'Chaveamento', perm: 'view_chaveamento' },
+    { href: 'classificacao.html', label: 'Classificação', perm: 'view_classificacao' },
+    { href: 'sumulas.html', label: 'Súmulas', perm: 'view_sumulas' },
+    { href: 'painel.html', label: 'Painel Árbitro', perm: 'view_painel' },
+    { href: 'regulamento.html', label: 'Regulamento', perm: 'view_hub' },
+    { href: 'inscricoes.html', label: 'Inscrições', perm: 'view_inscricoes' },
+    { href: 'sala-de-vidro.html', label: 'Sala de Vidro', perm: 'view_sala_vidro' },
+    { href: 'admin.html', label: 'Admin', perm: 'view_admin' },
+    { href: 'telao.html', label: 'Telão', perm: 'view_telao', target: '_blank' }
+  ];
+
+  let verifiedUserCache = null;
+  let idleMonitorStarted = false;
+
+  function getUserCategories(user) {
+    if (!user) return [];
+    if (Array.isArray(user.categories) && user.categories.length > 0) {
+      return user.categories;
+    }
+    const preset = ROLE_PRESETS[user.role];
+    return preset ? [...preset.categories] : [];
+  }
+
+  function resolveUserPermissions(user) {
+    const cats = getUserCategories(user);
+    const permSet = new Set();
+    ACCESS_CATEGORIES.forEach((cat) => {
+      if (cats.includes(cat.id)) {
+        cat.perms.forEach((p) => permSet.add(p));
+      }
+    });
+    return Array.from(permSet);
+  }
+
+  function getToken() {
+    try {
+      return sessionStorage.getItem(TOKEN_KEY) || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function clearLocalSession() {
+    verifiedUserCache = null;
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(LAST_ACTIVE_KEY);
+    } catch (_) {}
+  }
+
+  function setSession(user, token = null) {
+    const clean = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      roleLabel: user.roleLabel,
+      categories: getUserCategories(user),
+      mustChangePassword: Boolean(user.mustChangePassword)
+    };
+    verifiedUserCache = clean;
+    try {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(clean));
+      if (token) sessionStorage.setItem(TOKEN_KEY, token);
+      sessionStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
+    } catch (_) {}
+    return clean;
+  }
+
+  function getSession() {
+    if (verifiedUserCache) return verifiedUserCache;
+    try {
+      const token = getToken();
+      const raw = sessionStorage.getItem(SESSION_KEY);
+      if (!token || !raw) return null;
+      const last = Number(sessionStorage.getItem(LAST_ACTIVE_KEY) || 0);
+      if (last > 0 && (Date.now() - last) > IDLE_LIMIT_MS) {
+        clearLocalSession();
+        return null;
+      }
+      const sess = JSON.parse(raw);
+      verifiedUserCache = sess;
+      return sess;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function touchActivity() {
+    try {
+      if (getToken()) sessionStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
+    } catch (_) {}
+  }
+
+  function startIdleMonitor() {
+    if (idleMonitorStarted) return;
+    idleMonitorStarted = true;
+    ['click', 'keydown', 'pointerdown'].forEach((evt) => {
+      window.addEventListener(evt, touchActivity, { passive: true });
+    });
+    setInterval(() => {
+      const last = Number(sessionStorage.getItem(LAST_ACTIVE_KEY) || 0);
+      if (getToken() && last > 0 && (Date.now() - last) > IDLE_LIMIT_MS) {
+        logout('Sessão encerrada automaticamente por inatividade (60 min).');
+      }
+    }, 30000);
+  }
+
+  async function handleStaticUserApi(url, options) {
+    const sess = getSession();
+    const isMaster = sess && getUserCategories(sess).includes('administracao') && !sess.mustChangePassword;
+    if (!isMaster) {
+      return { ok: false, status: 403, data: { ok: false, error: 'Apenas Administrador Master pode gerenciar operadores.' } };
+    }
+    const body = options && options.body ? JSON.parse(options.body) : {};
+    const list = loadStaticAuthUsers();
+
+    if (url === '/api/users/save') {
+      const uid = String(body.id || '').trim();
+      const name = String(body.name || '').trim();
+      const email = String(body.email || '').trim().toLowerCase();
+      const role = String(body.role || 'arbitro').trim();
+      const roleLabel = String(body.roleLabel || 'Árbitro / Anotador').trim();
+      const provPass = String(body.provisionalPassword || '').trim();
+      const cats = Array.isArray(body.categories) ? body.categories : [];
+      if (!name || !email || !cats.length) return { ok: false, status: 400, data: { ok: false, error: 'Preencha nome, e-mail e categorias.' } };
+      if (list.some((u) => u.email.toLowerCase() === email && u.id !== uid)) {
+        return { ok: false, status: 409, data: { ok: false, error: 'Já existe operador cadastrado com este e-mail.' } };
+      }
+      let saved;
+      if (uid) {
+        const ex = list.find((u) => u.id === uid);
+        if (!ex) return { ok: false, status: 404, data: { ok: false, error: 'Operador não encontrado.' } };
+        const masters = list.filter((u) => getUserCategories(u).includes('administracao')).length;
+        if (getUserCategories(ex).includes('administracao') && !cats.includes('administracao') && masters <= 1) {
+          return { ok: false, status: 400, data: { ok: false, error: 'Não é possível rebaixar o único Master ativo.' } };
+        }
+        ex.name = name;
+        ex.email = email;
+        ex.role = role;
+        ex.roleLabel = roleLabel;
+        ex.categories = cats;
+        if (provPass) {
+          ex.passHash = await hashStaticPassword(provPass);
+          ex.mustChangePassword = true;
+        }
+        saved = ex;
+      } else {
+        if (provPass.length < 6) return { ok: false, status: 400, data: { ok: false, error: 'Defina uma senha provisória de pelo menos 6 caracteres.' } };
+        saved = {
+          id: 'usr_' + Date.now(),
+          name,
+          email,
+          role,
+          roleLabel,
+          categories: cats,
+          passHash: await hashStaticPassword(provPass),
+          mustChangePassword: true
+        };
+        list.push(saved);
+      }
+      saveStaticAuthUsers(list);
+      if (window.JIPDB && window.JIPDB.addAuditLog) {
+        await window.JIPDB.addAuditLog(sess.name, sess.role, uid ? 'EDIT_USER_RBAC' : 'ADD_USER', `Salvou operador ${name} (${roleLabel}) [Modo Estático].`);
+      }
+      return { ok: true, status: 200, data: { ok: true, user: toSafeStaticUser(saved), users: list.map(toSafeStaticUser) } };
+    }
+
+    if (url === '/api/users/reset-password') {
+      const uid = String(body.id || '').trim();
+      const provPass = String(body.provisionalPassword || '').trim();
+      const target = list.find((u) => u.id === uid);
+      if (!target || provPass.length < 6) return { ok: false, status: 400, data: { ok: false, error: 'Dados inválidos.' } };
+      target.passHash = await hashStaticPassword(provPass);
+      target.mustChangePassword = true;
+      saveStaticAuthUsers(list);
+      if (window.JIPDB && window.JIPDB.addAuditLog) {
+        await window.JIPDB.addAuditLog(sess.name, sess.role, 'RESET_PROVISIONAL_PASS', `Redefiniu senha provisória de ${target.name}.`);
+      }
+      return { ok: true, status: 200, data: { ok: true, users: list.map(toSafeStaticUser) } };
+    }
+
+    if (url === '/api/users/delete') {
+      const uid = String(body.id || '').trim();
+      if (uid === 'usr_master' || uid === sess.id) return { ok: false, status: 400, data: { ok: false, error: 'Conta protegida.' } };
+      const target = list.find((u) => u.id === uid);
+      if (!target) return { ok: false, status: 404, data: { ok: false, error: 'Operador não encontrado.' } };
+      const next = list.filter((u) => u.id !== uid);
+      saveStaticAuthUsers(next);
+      if (window.JIPDB && window.JIPDB.addAuditLog) {
+        await window.JIPDB.addAuditLog(sess.name, sess.role, 'DELETE_USER', `Removeu operador ${target.name}.`);
+      }
+      return { ok: true, status: 200, data: { ok: true, users: next.map(toSafeStaticUser) } };
+    }
+
+    return { ok: false, status: 404, data: { ok: false, error: 'Endpoint indisponível no modo estático.' } };
+  }
+
+  async function apiFetch(url, options = {}) {
+    const serverUp = await hasBackendServer();
+    if (!serverUp && url.startsWith('/api/users/')) {
+      return handleStaticUserApi(url, options);
+    }
+    const token = getToken();
+    const headers = { ...(options.headers || {}) };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (options.body && !headers['Content-Type']) {
+      headers['Content-Type'] = 'application/json';
+    }
+    const res = await fetch(url, { ...options, headers, cache: 'no-store' });
+    let data = {};
+    try {
+      data = await res.json();
+    } catch (_) {}
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  async function loginWithPassword(email, password) {
+    const serverUp = await hasBackendServer();
+    if (serverUp) {
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+          cache: 'no-store'
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok || !data.token || !data.user) {
+          return { ok: false, error: data.error || 'E-mail ou senha inválidos.' };
+        }
+        const cleanUser = setSession({ ...data.user, mustChangePassword: Boolean(data.mustChangePassword) }, data.token);
+        return { ok: true, user: cleanUser, mustChangePassword: Boolean(data.mustChangePassword) };
+      } catch (_) {
+        return { ok: false, error: 'Erro de comunicação com o servidor local.' };
+      }
+    }
+
+    // Modo Estático / GitHub Pages (HTTPS + SHA-256 local via Web Crypto)
+    const normEmail = String(email || '').trim().toLowerCase();
+    const now = Date.now();
+    const att = staticLoginAttempts.get(normEmail);
+    if (att && att.lockedUntil && now < att.lockedUntil) {
+      return { ok: false, error: `Muitas tentativas incorretas. Aguarde ${Math.ceil((att.lockedUntil - now) / 1000)}s.` };
+    }
+
+    const list = loadStaticAuthUsers();
+    const user = list.find((u) => String(u.email || '').toLowerCase() === normEmail);
+    const valid = user ? await verifyStaticPassword(String(password || ''), user.passHash) : false;
+    if (!valid) {
+      const nextCount = (att ? att.count : 0) + 1;
+      staticLoginAttempts.set(normEmail, nextCount >= 5 ? { count: 0, lockedUntil: now + 30000 } : { count: nextCount, lockedUntil: 0 });
+      return { ok: false, error: 'E-mail ou senha inválidos.' };
+    }
+
+    staticLoginAttempts.delete(normEmail);
+    const token = 'ghp_' + randomHex(20);
+    const cleanUser = setSession(toSafeStaticUser(user), token);
+    return { ok: true, user: cleanUser, mustChangePassword: Boolean(user.mustChangePassword), staticMode: true };
+  }
+
+  async function verifyServerSession() {
+    const token = getToken();
+    if (!token) {
+      clearLocalSession();
+      return { ok: false };
+    }
+    const serverUp = await hasBackendServer();
+    if (!serverUp) {
+      const local = getSession();
+      if (!local) {
+        clearLocalSession();
+        return { ok: false };
+      }
+      const live = loadStaticAuthUsers().find((u) => u.id === local.id);
+      if (!live) {
+        clearLocalSession();
+        return { ok: false };
+      }
+      const cleanUser = setSession(toSafeStaticUser(live), token);
+      return { ok: true, user: cleanUser, mustChangePassword: Boolean(live.mustChangePassword), staticMode: true };
+    }
+
+    try {
+      const res = await apiFetch('/api/me', { method: 'GET' });
+      if (!res.ok || !res.data || !res.data.ok || !res.data.user) {
+        clearLocalSession();
+        return { ok: false };
+      }
+      const cleanUser = setSession({ ...res.data.user, mustChangePassword: Boolean(res.data.mustChangePassword) }, token);
+      return { ok: true, user: cleanUser, mustChangePassword: Boolean(res.data.mustChangePassword) };
+    } catch (_) {
+      const local = getSession();
+      if (local && token) {
+        return { ok: true, user: local, mustChangePassword: Boolean(local.mustChangePassword), offline: true };
+      }
+      clearLocalSession();
+      return { ok: false };
+    }
+  }
+
+  async function changeMyPassword(currentPassword, newPassword) {
+    const serverUp = await hasBackendServer();
+    if (!serverUp) {
+      const sess = getSession();
+      if (!sess) return { ok: false, error: 'Sessão inválida.' };
+      const cleanNew = String(newPassword || '').trim();
+      if (cleanNew.length < 6) return { ok: false, error: 'A nova senha deve ter pelo menos 6 caracteres.' };
+      const list = loadStaticAuthUsers();
+      const target = list.find((u) => u.id === sess.id);
+      if (!target) return { ok: false, error: 'Usuário não encontrado.' };
+      if (!target.mustChangePassword) {
+        const curOk = await verifyStaticPassword(String(currentPassword || ''), target.passHash);
+        if (!curOk) return { ok: false, error: 'Senha atual incorreta.' };
+      }
+      const sameAsOld = await verifyStaticPassword(cleanNew, target.passHash);
+      if (sameAsOld) return { ok: false, error: 'A nova senha pessoal deve ser diferente da senha anterior/provisória.' };
+
+      target.passHash = await hashStaticPassword(cleanNew);
+      target.mustChangePassword = false;
+      saveStaticAuthUsers(list);
+      const updated = setSession(toSafeStaticUser(target), getToken());
+      return { ok: true, user: updated };
+    }
+
+    try {
+      const res = await apiFetch('/api/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword, newPassword })
+      });
+      if (!res.ok || !res.data || !res.data.ok) {
+        return { ok: false, error: (res.data && res.data.error) || 'Não foi possível alterar a senha.' };
+      }
+      const updated = setSession({ ...res.data.user, mustChangePassword: false }, getToken());
+      return { ok: true, user: updated };
+    } catch (_) {
+      return { ok: false, error: 'Erro de conexão com o servidor ao alterar senha.' };
+    }
+  }
+
+  async function logout(reasonMsg = '') {
+    try {
+      const serverUp = await hasBackendServer();
+      if (serverUp && getToken()) {
+        await apiFetch('/api/logout', { method: 'POST' });
+      }
+    } catch (_) {}
+    clearLocalSession();
+    const qs = reasonMsg ? `?msg=${encodeURIComponent(reasonMsg)}` : '';
+    window.location.replace(`login.html${qs}`);
+  }
+
+  function can(permission) {
+    const sess = getSession();
+    if (!sess) return false;
+    const list = resolveUserPermissions(sess);
+    return list.includes(permission);
+  }
+
+  function canManageAllMatches(user) {
+    const u = user || getSession();
+    if (!u) return false;
+    const perms = resolveUserPermissions(u);
+    return perms.includes('view_admin') || perms.includes('view_sala_vidro') || perms.includes('edit_brackets');
+  }
+
+  function isMatchAssignedToUser(match, user) {
+    const u = user || getSession();
+    if (!match || !u) return false;
+    if (match.refereeId) {
+      return match.refereeId === u.id;
+    }
+    if (match.refereeEmail) {
+      return String(match.refereeEmail).toLowerCase() === String(u.email || '').toLowerCase();
+    }
+    if (match.referee && u.name) {
+      const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+      return norm(match.referee) === norm(u.name);
+    }
+    return false;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function toast(message, type = 'info') {
+    let container = document.getElementById('jip-toasts');
+    if (!container) {
+      container = document.createElement('div');
+      container.id = 'jip-toasts';
+      container.className = 'toast-container';
+      document.body.appendChild(container);
+    }
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = message;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.25s';
+      setTimeout(() => el.remove(), 260);
+    }, 3400);
+  }
+
+  function registerSW() {
+    if ('serviceWorker' in navigator && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  }
+
+  // Modal "Minha Conta" (Alterar Própria Senha + Sair com Segurança)
+  function renderAccountModal(openNow = true) {
+    const sess = getSession();
+    if (!sess) {
+      window.location.replace('login.html');
+      return;
+    }
+
+    let backdrop = document.getElementById('jip-account-modal');
+    if (!backdrop) {
+      backdrop = document.createElement('div');
+      backdrop.id = 'jip-account-modal';
+      backdrop.className = 'modal-backdrop';
+      backdrop.innerHTML = `
+        <div class="modal modal-sm" role="dialog" aria-modal="true" aria-label="Minha Conta e Segurança">
+          <div class="modal-header">
+            <div class="flex-row">
+              <img src="./assets/icon.svg" alt="JIP 2027" style="width:32px;height:32px;border-radius:8px;">
+              <div>
+                <h3 style="margin:0;">Minha Conta — Segurança</h3>
+                <div style="font-size:0.74rem;color:#93C5FD;">Senha pessoal criptografada • Sessão protegida</div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline" id="btnCloseAccountModal" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.25);">✕</button>
+          </div>
+          <div class="modal-body">
+            <div id="acctSummaryBox" style="background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:0.85rem;margin-bottom:1rem;"></div>
+
+            <form id="acctChangePassForm" autocomplete="off">
+              <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;color:var(--navy-900);margin-bottom:0.6rem;">
+                🔒 Alterar Minha Senha Pessoal
+              </div>
+              <div class="field mb-2">
+                <label for="acctCurPass">Senha Atual</label>
+                <input id="acctCurPass" class="input" type="password" required autocomplete="current-password" placeholder="Digite sua senha atual">
+              </div>
+              <div class="grid-2 mb-2">
+                <div class="field">
+                  <label for="acctNewPass">Nova Senha (mín. 6)</label>
+                  <input id="acctNewPass" class="input" type="password" required minlength="6" autocomplete="new-password" placeholder="Nova senha">
+                </div>
+                <div class="field">
+                  <label for="acctConfPass">Confirmar Nova</label>
+                  <input id="acctConfPass" class="input" type="password" required minlength="6" autocomplete="new-password" placeholder="Repita a nova senha">
+                </div>
+              </div>
+              <div id="acctPassError" class="alert alert-danger" style="display:none;padding:0.5rem 0.75rem;font-size:0.8rem;"></div>
+              <button type="submit" class="btn btn-primary" id="btnAcctSavePass" style="width:100%;">💾 Atualizar Minha Senha</button>
+            </form>
+
+            <div style="border-top:1px solid var(--border);margin-top:1rem;padding-top:0.85rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+              <span class="text-muted" style="font-size:0.74rem;">Encerre sempre ao deixar um tablet compartilhado.</span>
+              <button type="button" class="btn btn-sm btn-danger" id="btnAcctLogout">🚪 Sair da Conta</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+
+      backdrop.querySelector('#btnCloseAccountModal').addEventListener('click', () => backdrop.classList.remove('open'));
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.classList.remove('open');
+      });
+
+      backdrop.querySelector('#btnAcctLogout').addEventListener('click', () => logout());
+
+      backdrop.querySelector('#acctChangePassForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errBox = backdrop.querySelector('#acctPassError');
+        errBox.style.display = 'none';
+        const cur = backdrop.querySelector('#acctCurPass').value;
+        const next = backdrop.querySelector('#acctNewPass').value.trim();
+        const conf = backdrop.querySelector('#acctConfPass').value.trim();
+
+        if (next.length < 6) {
+          errBox.textContent = 'A nova senha deve ter pelo menos 6 caracteres.';
+          errBox.style.display = 'block';
+          return;
+        }
+        if (next !== conf) {
+          errBox.textContent = 'A confirmação não coincide com a nova senha.';
+          errBox.style.display = 'block';
+          return;
+        }
+
+        const btn = backdrop.querySelector('#btnAcctSavePass');
+        btn.disabled = true;
+        btn.textContent = '⏳ Salvando...';
+        const res = await changeMyPassword(cur, next);
+        btn.disabled = false;
+        btn.textContent = '💾 Atualizar Minha Senha';
+
+        if (!res.ok) {
+          errBox.textContent = res.error || 'Erro ao atualizar senha.';
+          errBox.style.display = 'block';
+          return;
+        }
+
+        backdrop.querySelector('#acctChangePassForm').reset();
+        backdrop.classList.remove('open');
+        toast('Sua senha pessoal foi atualizada com segurança!', 'success');
+      });
+    }
+
+    const cats = getUserCategories(sess);
+    backdrop.querySelector('#acctSummaryBox').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+        <div>
+          <div style="font-weight:900;color:var(--navy-900);">${escapeHtml(sess.name)}</div>
+          <div class="text-mono" style="font-size:0.76rem;color:var(--text-muted);">${escapeHtml(sess.email)}</div>
+        </div>
+        <span class="role-badge role-${escapeHtml(sess.role)}">${escapeHtml(sess.roleLabel)}</span>
+      </div>
+      <div style="font-size:0.74rem;color:var(--text-muted);margin-top:0.45rem;">
+        ✓ Sessão autenticada pelo servidor • ${cats.length}/${ACCESS_CATEGORIES.length} módulos liberados
+      </div>
+    `;
+
+    if (openNow) backdrop.classList.add('open');
+  }
+
+  function renderTopbar(activePage) {
+    const headerHost = document.getElementById('jip-topbar');
+    if (!headerHost) return;
+    const sess = getSession();
+    const roleClass = sess ? `role-${sess.role}` : 'role-coord';
+
+    const linksHtml = NAV_ITEMS.map((item) => {
+      const allowed = !sess || can(item.perm);
+      const active = activePage === item.href ? 'active' : '';
+      const locked = !allowed ? 'locked' : '';
+      const target = item.target ? `target="${item.target}"` : '';
+      const href = allowed ? item.href : '#';
+      const title = allowed ? item.label : 'Acesso restrito para o seu perfil RBAC';
+      return `<a class="nav-link ${active} ${locked}" href="${href}" ${target} title="${title}" ${!allowed ? 'data-locked="1"' : ''}>${item.label}</a>`;
+    }).join('');
+
+    headerHost.innerHTML = `
+      <header class="topbar no-print">
+        <div class="topbar-inner">
+          <a href="index.html" class="brand">
+            <img src="./assets/icon.svg" alt="Logo JIP 2027">
+            <div>
+              <div class="brand-title">SISTEMA JIP 2027</div>
+              <div class="brand-sub">Colégio Poliedro • 6º ao 9º Ano</div>
+            </div>
+          </a>
+
+          <nav class="nav-links" aria-label="Navegação Principal">
+            ${linksHtml}
+          </nav>
+
+          <div class="topbar-meta">
+            <div class="sync-pill" data-sync-indicator>
+              <span class="sync-dot"></span>
+              <span data-sync-text>Offline-First</span>
+            </div>
+            <button type="button" class="user-pill" id="btnUserSwitch" title="Minha Conta: alterar senha ou sair">
+              <span class="role-badge ${roleClass}">${sess ? escapeHtml(sess.role) : 'login'}</span>
+              <span>${sess ? escapeHtml(sess.name.split(' ')[0]) : 'Entrar'}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+    `;
+
+    headerHost.querySelectorAll('[data-locked="1"]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        toast('Acesso restrito: este módulo não está liberado para o perfil atual.', 'warn');
+      });
+    });
+
+    const userBtn = document.getElementById('btnUserSwitch');
+    if (userBtn) {
+      userBtn.addEventListener('click', () => renderAccountModal(true));
+    }
+  }
+
+  /**
+   * Inicializa a página: valida token no servidor, exige troca de senha no 1º acesso e checa RBAC.
+   */
+  async function bootPage({ pageFile, requiredPerm, skipAuth = false }) {
+    registerSW();
+
+    if (skipAuth) {
+      await window.JIPDB.init({ publicMode: true });
+      return { state: window.JIPDB.getState(), user: getSession(), allowed: true };
+    }
+
+    const verified = await verifyServerSession();
+    if (!verified.ok || !verified.user) {
+      const nextTarget = encodeURIComponent(`${pageFile}${window.location.search || ''}${window.location.hash || ''}`);
+      window.location.replace(`login.html?next=${nextTarget}`);
+      return { state: null, user: null, allowed: false };
+    }
+
+    if (verified.mustChangePassword) {
+      window.location.replace('login.html?forcePassword=1');
+      return { state: null, user: verified.user, allowed: false };
+    }
+
+    startIdleMonitor();
+    await window.JIPDB.init();
+    const sess = verified.user;
+    renderTopbar(pageFile);
+
+    if (requiredPerm && !can(requiredPerm)) {
+      const main = document.querySelector('main.container') || document.body;
+      main.innerHTML = `
+        <div class="card" style="max-width:620px;margin:3rem auto;text-align:center;padding:2.25rem;">
+          <div style="font-size:2.8rem;margin-bottom:0.5rem;">🛡️</div>
+          <h2 style="margin:0;color:var(--navy-900);">Acesso Restrito pelo Controle RBAC</h2>
+          <p class="text-muted" style="margin:0.75rem 0 1.4rem;">
+            Seu perfil atual (<strong>${escapeHtml(sess.roleLabel)}</strong>) não tem permissão para acessar esta tela.
+            ${sess.role === 'arbitro' ? 'Árbitros possuem acesso dedicado ao Painel do Árbitro em quadra.' : 'Solicite ao Administrador Master caso precise elevar privilégios.'}
+          </p>
+          <div class="flex-row" style="justify-content:center;">
+            <a href="${sess.role === 'arbitro' ? 'painel.html' : 'index.html'}" class="btn btn-primary">
+              ${sess.role === 'arbitro' ? 'Ir para Painel do Árbitro' : 'Voltar ao Início'}
+            </a>
+            <button type="button" class="btn btn-outline" id="btnLogoutDenied">🚪 Sair / Trocar Conta</button>
+          </div>
+        </div>
+      `;
+      const btn = document.getElementById('btnLogoutDenied');
+      if (btn) btn.addEventListener('click', () => logout());
+      return { state: window.JIPDB.getState(), user: sess, allowed: false };
+    }
+
+    return { state: window.JIPDB.getState(), user: sess, allowed: true };
+  }
+
+  function downloadFile(filename, content, mime = 'application/json;charset=utf-8') {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+      a.remove();
+    }, 100);
+  }
+
+  window.JIPAuth = {
+    ACCESS_CATEGORIES,
+    ROLE_PRESETS,
+    getUserCategories,
+    resolveUserPermissions,
+    getToken,
+    getSession,
+    setSession,
+    apiFetch,
+    loginWithPassword,
+    verifyServerSession,
+    changeMyPassword,
+    logout,
+    can,
+    canManageAllMatches,
+    isMatchAssignedToUser,
+    escapeHtml,
+    toast,
+    bootPage,
+    renderAccountModal,
+    renderLoginModal: renderAccountModal,
+    renderTopbar,
+    downloadFile
+  };
+})(window);

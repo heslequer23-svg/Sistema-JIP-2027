@@ -1,0 +1,895 @@
+/**
+ * Tela 2: Central de Times & Alunos + Aba Convocação por Modalidade (times.html)
+ */
+(async function () {
+  'use strict';
+
+  const boot = await window.JIPAuth.bootPage({ pageFile: 'times.html', requiredPerm: 'view_times' });
+  if (!boot.allowed) return;
+
+  const { escapeHtml, can, toast } = window.JIPAuth;
+  const {
+    TURMAS, MODALIDADES, getAthleteSuspensionStatus, getModalityConfig, getTurmaInfo,
+    getTeamProfile, formatTeamLabel, renderTeamInlineHtml, makeJerseySvgDataUrl, compressTeamImageFile
+  } = window.JIPRules;
+
+  const VALID_TABS = ['elencos', 'convocacao', 'identidade'];
+  const canEdit = can('edit_times');
+
+  // Estado da Aba Convocação
+  let convDraftIds = new Set();
+  let convDirty = false;
+  let lastConvKey = '';
+
+  // Estado do Modal Identidade & Camisa
+  let draftCustomPhoto = '';
+  let draftIsCustomPhoto = false;
+
+  // ---- Navegação por Abas ----
+  function setActiveTab(tabId, updateHash = true) {
+    const target = VALID_TABS.includes(tabId) ? tabId : 'elencos';
+    document.querySelectorAll('#timesTabs [data-times-tab]').forEach((btn) => {
+      const isActive = btn.getAttribute('data-times-tab') === target;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-times-panel]').forEach((panel) => {
+      panel.hidden = panel.getAttribute('data-times-panel') !== target;
+    });
+    if (updateHash && window.history && window.history.replaceState) {
+      const newHash = target === 'elencos' ? '' : `#${target}`;
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${newHash}`);
+    }
+    if (target === 'convocacao') {
+      ensureConvDraftLoaded(false);
+      renderConvocacao();
+    } else if (target === 'identidade') {
+      renderIdentidade();
+    }
+  }
+
+  document.querySelectorAll('#timesTabs [data-times-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => setActiveTab(btn.getAttribute('data-times-tab')));
+  });
+
+  // ---- Popula filtros ----
+  const fTurma = document.getElementById('fTurma');
+  const convTurma = document.getElementById('convTurma');
+  const editClassSel = document.getElementById('editClass');
+
+  function refreshTurmaSelects() {
+    const state = window.JIPDB.getState();
+    const prevFT = fTurma.value || 'all';
+    const prevCT = convTurma.value || TURMAS[0].name;
+    const prevEC = editClassSel.value || TURMAS[0].name;
+
+    fTurma.innerHTML = '<option value="all">Todas as 19 Turmas</option>' +
+      TURMAS.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(formatTeamLabel(state, t.name))} (${escapeHtml(t.grade)})</option>`).join('');
+    fTurma.value = (prevFT === 'all' || TURMAS.some((t) => t.name === prevFT)) ? prevFT : 'all';
+
+    convTurma.innerHTML = TURMAS.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(formatTeamLabel(state, t.name))} (${escapeHtml(t.grade)})</option>`).join('');
+    convTurma.value = TURMAS.some((t) => t.name === prevCT) ? prevCT : TURMAS[0].name;
+
+    editClassSel.innerHTML = TURMAS.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(formatTeamLabel(state, t.name))}</option>`).join('');
+    editClassSel.value = TURMAS.some((t) => t.name === prevEC) ? prevEC : TURMAS[0].name;
+  }
+  refreshTurmaSelects();
+
+  const fMod = document.getElementById('fModalidade');
+  const convMod = document.getElementById('convModalidade');
+
+  function refreshModalitySelects() {
+    const prev = fMod.value || 'all';
+    fMod.innerHTML = `<option value="all">Todas as ${MODALIDADES.length} Modalidades</option>` +
+      '<option value="__none__">⏳ Sem modalidade definida</option>' +
+      MODALIDADES.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)} (${escapeHtml(m.type)})</option>`).join('');
+    fMod.value = (prev === 'all' || prev === '__none__' || MODALIDADES.some((m) => m.id === prev)) ? prev : 'all';
+
+    const prevConv = convMod.value;
+    convMod.innerHTML = MODALIDADES.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)} (${escapeHtml(m.type)})</option>`).join('');
+    if (prevConv && MODALIDADES.some((m) => m.id === prevConv)) {
+      convMod.value = prevConv;
+    }
+  }
+  refreshModalitySelects();
+
+  if (!canEdit) {
+    document.getElementById('btnConvSelectVisible').style.display = 'none';
+    document.getElementById('btnConvClearVisible').style.display = 'none';
+    document.getElementById('btnConvSave').style.display = 'none';
+  }
+
+  // ============================================================================
+  // ABA 1: ELENCOS & ALUNOS
+  // ============================================================================
+  function renderTable() {
+    const state = window.JIPDB.getState();
+    const q = document.getElementById('fSearch').value.trim().toLowerCase();
+    const turma = fTurma.value;
+    const gender = document.getElementById('fGenero').value;
+    const mod = fMod.value;
+
+    const list = (state.athletes || []).filter((a) => {
+      if (turma !== 'all' && a.className !== turma) return false;
+      if (gender !== 'all' && a.gender !== gender) return false;
+      if (mod === '__none__') {
+        if ((a.modalities || []).length > 0) return false;
+      } else if (mod !== 'all' && !(a.modalities || []).includes(mod)) {
+        return false;
+      }
+      if (q) {
+        const tp = getTeamProfile(state, a.className);
+        const hay = `${a.fullName} ${a.backName} ${a.number} ${a.className} ${tp ? tp.teamName : ''} ${tp ? tp.code : ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).sort((a, b) =>
+      a.className.localeCompare(b.className, 'pt-BR', { numeric: true }) ||
+      Number(a.number) - Number(b.number)
+    );
+
+    document.getElementById('rosterSummary').textContent =
+      `Exibindo ${list.length} de ${(state.athletes || []).length} atletas cadastrados`;
+
+    const tbody = document.getElementById('rosterTableBody');
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--text-muted);">Nenhum atleta encontrado com os filtros atuais.</td></tr>`;
+      return;
+    }
+
+    const canDel = can('delete_records');
+
+    tbody.innerHTML = list.map((a) => {
+      const susp = getAthleteSuspensionStatus(a, state.matches, state.suspensions);
+      const chips = (a.modalities || []).map((m) => `<span class="chip chip-sport">${escapeHtml(m)}</span>`).join('');
+      const discHtml = susp.suspended
+        ? `<span class="chip chip-susp" title="${escapeHtml(susp.reason)}">⛔ Suspenso</span>`
+        : susp.yellowCount > 0
+          ? `<span class="chip chip-sched">🟨 ${susp.yellowCount} Amarelo</span>`
+          : `<span class="chip chip-done">✓ Regular</span>`;
+
+      return `
+        <tr>
+          <td class="text-mono"><strong>#${escapeHtml(a.number)}</strong></td>
+          <td><strong>${escapeHtml(a.fullName)}</strong></td>
+          <td class="text-mono">${escapeHtml(a.backName)}</td>
+          <td>${renderTeamInlineHtml(state, a.className, { size: 'xs' })}</td>
+          <td>${escapeHtml(a.gender)}</td>
+          <td>${chips || '<span class="text-muted">—</span>'}</td>
+          <td>${discHtml}</td>
+          <td style="text-align:right;white-space:nowrap;">
+            ${canEdit ? `<button type="button" class="btn btn-sm btn-outline" data-edit="${escapeHtml(a.id)}">✏️ Editar</button>` : ''}
+            ${canDel ? `<button type="button" class="btn btn-sm btn-danger" data-del="${escapeHtml(a.id)}">🗑️</button>` : ''}
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    tbody.querySelectorAll('[data-edit]').forEach((btn) => {
+      btn.addEventListener('click', () => openEditModal(btn.getAttribute('data-edit')));
+    });
+    tbody.querySelectorAll('[data-del]').forEach((btn) => {
+      btn.addEventListener('click', () => deleteAthlete(btn.getAttribute('data-del')));
+    });
+  }
+
+  function openEditModal(id) {
+    const state = window.JIPDB.getState();
+    const ath = (state.athletes || []).find((a) => a.id === id);
+    if (!ath) return;
+
+    document.getElementById('editAthId').value = ath.id;
+    document.getElementById('editFullName').value = ath.fullName;
+    document.getElementById('editBackName').value = ath.backName;
+    document.getElementById('editNumber').value = ath.number;
+    document.getElementById('editClass').value = ath.className;
+    document.getElementById('editGender').value = ath.gender;
+
+    document.getElementById('editModsChecks').innerHTML = MODALIDADES.map((m) => {
+      const checked = (ath.modalities || []).includes(m.id) ? 'checked' : '';
+      return `
+        <label class="chip" style="cursor:pointer;padding:0.35rem 0.65rem;">
+          <input type="checkbox" value="${escapeHtml(m.id)}" ${checked}>
+          ${escapeHtml(m.name)}
+        </label>
+      `;
+    }).join('');
+
+    document.getElementById('editAthleteModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('editAthleteModal').classList.remove('open');
+  }
+
+  document.getElementById('closeEditModal').addEventListener('click', closeModal);
+  document.getElementById('cancelEditModal').addEventListener('click', closeModal);
+
+  document.getElementById('editAthleteForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!can('edit_times')) return toast('Sem permissão para editar atletas.', 'error');
+
+    const state = window.JIPDB.getState();
+    const id = document.getElementById('editAthId').value;
+    const ath = state.athletes.find((a) => a.id === id);
+    if (!ath) return;
+
+    const cls = document.getElementById('editClass').value;
+    const info = getTurmaInfo(cls);
+    const checkedMods = Array.from(document.querySelectorAll('#editModsChecks input:checked')).map((i) => i.value);
+
+    ath.fullName = document.getElementById('editFullName').value.trim();
+    ath.backName = document.getElementById('editBackName').value.trim().toUpperCase();
+    ath.number = String(document.getElementById('editNumber').value).trim();
+    ath.className = cls;
+    ath.grade = info.grade;
+    ath.category = info.category;
+    ath.gender = document.getElementById('editGender').value;
+    ath.modalities = checkedMods;
+
+    const sess = window.JIPAuth.getSession();
+    await window.JIPDB.addAuditLog(sess.name, sess.role, 'EDIT_ATHLETE', `Editou atleta ${ath.fullName} (${ath.className}).`);
+    closeModal();
+    toast('Cadastro atualizado com sucesso!', 'success');
+    renderTable();
+  });
+
+  async function deleteAthlete(id) {
+    if (!can('delete_records')) {
+      return toast('Apenas o Administrador Master pode excluir cadastros.', 'error');
+    }
+    const state = window.JIPDB.getState();
+    const ath = state.athletes.find((a) => a.id === id);
+    if (!ath) return;
+    if (!confirm(`Confirmar exclusão definitiva de ${ath.fullName} (${ath.className})?`)) return;
+
+    state.athletes = state.athletes.filter((a) => a.id !== id);
+    const sess = window.JIPAuth.getSession();
+    await window.JIPDB.addAuditLog(sess.name, sess.role, 'DELETE_ATHLETE', `Excluiu atleta ${ath.fullName} (${ath.className}).`);
+    toast('Atleta excluído da base.', 'warn');
+    renderTable();
+  }
+
+  // ============================================================================
+  // ABA 2: CONVOCAÇÃO POR MODALIDADE (REGRAS OFICIAIS DO REGULAMENTO JIP 2027)
+  // ============================================================================
+  function getModalityConvRules(modId) {
+    const cfg = getModalityConfig(modId);
+    const custom = {
+      Queimada: {
+        label: 'Mín. 8 (4M + 4F) • Ideal 10 (5M + 5F)',
+        article: 'Art. 138º',
+        evaluate: ({ total, boys, girls }) => {
+          const alerts = [];
+          if (total < 8) alerts.push(`Abaixo do quórum mínimo da Queimada: exige pelo menos 8 atletas (atual: ${total}).`);
+          if (boys < 4) alerts.push(`Faltam meninos: mínimo obrigatório de 4 meninos (atual: ${boys}).`);
+          if (girls < 4) alerts.push(`Faltam meninas: mínimo obrigatório de 4 meninas (atual: ${girls}).`);
+          if (boys >= 4 && girls >= 4 && boys !== girls) {
+            alerts.push(`Equilíbrio (Art. 138º): a quantidade de meninos e meninas em quadra deve ser equilibrada (convocados: ${boys}M × ${girls}F).`);
+          }
+          return {
+            ok: alerts.length === 0,
+            alerts,
+            tip: 'Queimada: 10 jogadores titulares (5M + 5F). Mínimo obrigatório de 4 meninos e 4 meninas equilibrados.'
+          };
+        }
+      },
+      Voleibol: {
+        label: 'Mín. 5 • Titulares 6 (Fem / Masc / Misto)',
+        article: 'Arts. 36º–37º',
+        evaluate: ({ total, boys, girls }) => {
+          const alerts = [];
+          if (total < 5) alerts.push(`Abaixo do quórum mínimo do Voleibol: mínimo 5 atletas (atual: ${total}).`);
+          if (girls < 5) alerts.push(`1º Set Feminino (Art. 36º): recomenda-se pelo menos 5 meninas convocadas (atual: ${girls}).`);
+          if (boys < 5) alerts.push(`2º Set Masculino (Art. 36º): recomenda-se pelo menos 5 meninos convocados (atual: ${boys}).`);
+          return {
+            ok: alerts.length === 0,
+            alerts,
+            tip: 'Voleibol: 1º set Feminino, 2º set Masculino e 3º set Misto (3M + 3F). Lembrete Art. 11º: todos em súmula devem jogar.'
+          };
+        }
+      },
+      Quizz: {
+        label: '3 a 6 estudantes por rodada',
+        article: 'Art. 131º',
+        evaluate: ({ total }) => {
+          const alerts = [];
+          if (total < 3) alerts.push(`Quizz exige no mínimo 3 estudantes por rodada (atual: ${total}).`);
+          if (total > 6) alerts.push(`Atenção (Art. 131º): limite de 6 estudantes por rodada (convocados: ${total}).`);
+          return {
+            ok: alerts.length === 0,
+            alerts,
+            tip: 'Quizz: mínimo 3 e máximo 6 estudantes por rodada (10 perguntas).'
+          };
+        }
+      },
+      FIFA: {
+        label: 'Duplas (2 atletas por dupla)',
+        article: 'Art. 105º',
+        evaluate: ({ total }) => {
+          const alerts = [];
+          if (total < 2) alerts.push(`FIFA é disputado em duplas: convoque pelo menos 2 atletas (atual: ${total}).`);
+          else if (total % 2 !== 0) alerts.push(`Número ímpar de convocados (${total}): no FIFA cada dupla tem 2 integrantes (1 tempo cada).`);
+          return {
+            ok: alerts.length === 0,
+            alerts,
+            tip: 'FIFA (FC 26): disputado em duplas — cada integrante joga 1 tempo de 4 minutos.'
+          };
+        }
+      },
+      'Dança': {
+        label: 'Até 7 alunos / apresentação (máx. 3)',
+        article: 'Art. 122º',
+        evaluate: ({ total }) => {
+          const alerts = [];
+          if (total < 1) alerts.push('Nenhum aluno convocado para Dança.');
+          if (total > 21) alerts.push(`Atenção (Art. 122º): máx. 3 apresentações de até 7 alunos por turma (21 no total; atual: ${total}).`);
+          else if (total > 7) alerts.push(`Acima de 7 alunos (${total}): lembre-se que cada apresentação permite até 7 estudantes (máx. 3 apresentações, 1 por aluno).`);
+          return {
+            ok: total >= 1 && total <= 7,
+            alerts,
+            tip: 'Dança (Art. 122º): até 7 estudantes por apresentação, máximo 3 apresentações por turma (cada aluno em apenas 1).'
+          };
+        }
+      },
+      Canto: {
+        label: 'Até 5 alunos / apresentação (máx. 3)',
+        article: 'Art. 125º',
+        evaluate: ({ total }) => {
+          const alerts = [];
+          if (total < 1) alerts.push('Nenhum aluno convocado para Canto.');
+          if (total > 15) alerts.push(`Atenção (Art. 125º): máx. 3 apresentações de até 5 alunos por turma (15 no total; atual: ${total}).`);
+          else if (total > 5) alerts.push(`Acima de 5 alunos (${total}): cada apresentação permite até 5 estudantes (máx. 3 apresentações, 1 por aluno).`);
+          return {
+            ok: total >= 1 && total <= 5,
+            alerts,
+            tip: 'Canto (Art. 125º): até 5 estudantes por apresentação, máximo 3 apresentações por turma (cada aluno em apenas 1).'
+          };
+        }
+      },
+      Instrumento: {
+        label: 'Audição individual (1 por apresentação)',
+        article: 'Art. 127º',
+        evaluate: ({ total }) => ({
+          ok: total >= 1,
+          alerts: total < 1 ? ['Nenhum aluno convocado para Instrumento.'] : [],
+          tip: 'Instrumento (Arts. 127º–129º): audição individual; estudante traz instrumento e equipamentos.'
+        })
+      }
+    };
+
+    if (custom[modId]) return custom[modId];
+
+    // Regra genérica para demais Coletivas (Basquetebol, Society, Handebol e novos esportes coletivos da Sala de Vidro)
+    if (cfg.type === 'Coletiva') {
+      const minP = cfg.minPlayers || 5;
+      const courtP = cfg.courtPlayers || (minP + 1);
+      return {
+        label: `Mín. ${minP} • Titular ${courtP} (+ reservas)`,
+        article: 'Arts. 11º e 12º',
+        evaluate: ({ total, boys, girls }) => {
+          const alerts = [];
+          if (total < minP) alerts.push(`Abaixo do quórum mínimo de ${cfg.name}: exige pelo menos ${minP} atletas (atual: ${total}).`);
+          if (girls < minP) alerts.push(`1º Tempo Feminino (Art. 11º): apenas ${girls} menina(s) convocada(s) — quórum mínimo é ${minP}.`);
+          if (boys < minP) alerts.push(`2º Tempo Masculino (Art. 11º): apenas ${boys} menino(s) convocado(s) — quórum mínimo é ${minP}.`);
+          return {
+            ok: alerts.length === 0,
+            alerts,
+            tip: `${cfg.name}: 1º tempo Feminino e 2º tempo Masculino (Art. 11º). Quórum mínimo ${minP} atletas + reservas com troca obrigatória na metade do tempo.`
+          };
+        }
+      };
+    }
+
+    // Demais Individuais / E-sports / Culturais
+    const minP = cfg.minPlayers || 1;
+    return {
+      label: `Mín. ${minP} atleta(s) • ${cfg.type}`,
+      article: 'Art. 3º e 8º',
+      evaluate: ({ total }) => ({
+        ok: total >= minP,
+        alerts: total < minP ? [`Selecione pelo menos ${minP} atleta(s) para ${cfg.name}.`] : [],
+        tip: cfg.ruleNote || `${cfg.name} (${cfg.type}): todos os convocados ficam liberados na Chamada Digital (Art. 8º).`
+      })
+    };
+  }
+
+  function ensureConvDraftLoaded(force = false) {
+    const turma = convTurma.value;
+    const mod = convMod.value;
+    const key = `${turma}|${mod}`;
+    if (!force && key === lastConvKey) return;
+
+    const state = window.JIPDB.getState();
+    const classAthletes = (state.athletes || []).filter((a) => a.className === turma);
+    convDraftIds = new Set(
+      classAthletes.filter((a) => (a.modalities || []).includes(mod)).map((a) => a.id)
+    );
+    lastConvKey = key;
+    convDirty = false;
+  }
+
+  function getVisibleConvAthletes(state) {
+    const turma = convTurma.value;
+    const gen = document.getElementById('convGenero').value;
+    const extra = document.getElementById('convExtraFilter').value;
+    const q = document.getElementById('convSearch').value.trim().toLowerCase();
+
+    return (state.athletes || [])
+      .filter((a) => a.className === turma)
+      .filter((a) => gen === 'all' || a.gender === gen)
+      .filter((a) => {
+        if (extra === 'selected') return convDraftIds.has(a.id);
+        if (extra === 'unselected') return !convDraftIds.has(a.id);
+        if (extra === 'zero') return (a.modalities || []).length === 0;
+        return true;
+      })
+      .filter((a) => !q || `${a.fullName} ${a.backName} ${a.number}`.toLowerCase().includes(q))
+      .sort((a, b) => a.gender.localeCompare(b.gender, 'pt-BR') || Number(a.number) - Number(b.number));
+  }
+
+  function renderConvocacao() {
+    const state = window.JIPDB.getState();
+    const turma = convTurma.value;
+    const mod = convMod.value;
+    if (!turma || !mod) return;
+
+    const classAthletes = (state.athletes || []).filter((a) => a.className === turma);
+    const summonedObjs = classAthletes.filter((a) => convDraftIds.has(a.id));
+    const total = summonedObjs.length;
+    const girls = summonedObjs.filter((a) => a.gender === 'Feminino').length;
+    const boys = summonedObjs.filter((a) => a.gender === 'Masculino').length;
+    const zeroModCount = classAthletes.filter((a) => {
+      const baseMods = (a.modalities || []).filter((x) => x !== mod);
+      return baseMods.length === 0 && !convDraftIds.has(a.id);
+    }).length;
+
+    const ruleSpec = getModalityConvRules(mod);
+    const evalRes = ruleSpec.evaluate({ total, boys, girls });
+
+    document.getElementById('convStatsStrip').innerHTML = `
+      <div class="conv-stat">
+        <small>Convocados (${escapeHtml(turma)})</small>
+        <strong>${total} / ${classAthletes.length} alunos</strong>
+      </div>
+      <div class="conv-stat">
+        <small>Distribuição Gênero</small>
+        <strong>${girls} Fem • ${boys} Masc</strong>
+      </div>
+      <div class="conv-stat">
+        <small>Meta (${escapeHtml(ruleSpec.article)})</small>
+        <strong style="font-size:0.88rem;">${escapeHtml(ruleSpec.label)}</strong>
+      </div>
+      <div class="conv-stat">
+        <small>Equilíbrio da Turma (Art. 3º)</small>
+        <strong style="color:${zeroModCount > 0 ? '#B45309' : 'var(--emerald-600)'};">${zeroModCount === 0 ? '✓ 100% engajada' : `${zeroModCount} sem esporte`}</strong>
+      </div>
+    `;
+
+    const alertsHost = document.getElementById('convRuleAlerts');
+    if (evalRes.ok) {
+      alertsHost.innerHTML = `
+        <div class="alert alert-success" style="margin-bottom:0;font-size:0.82rem;padding:0.6rem 0.85rem;">
+          ✅ <strong>Convocação em conformidade com o Regulamento (${escapeHtml(ruleSpec.article)}):</strong> ${escapeHtml(evalRes.tip)}
+        </div>
+      `;
+    } else {
+      alertsHost.innerHTML = `
+        <div class="alert alert-warn" style="margin-bottom:0;font-size:0.82rem;padding:0.6rem 0.85rem;">
+          <strong>⚠️ Alertas do Regulamento (${escapeHtml(ruleSpec.article)}):</strong>
+          <ul style="margin:0.35rem 0 0.25rem 1.2rem;padding:0;">
+            ${evalRes.alerts.map((al) => `<li>${escapeHtml(al)}</li>`).join('')}
+          </ul>
+          <div style="font-size:0.76rem;opacity:0.9;">${escapeHtml(evalRes.tip)} <em>(Você pode salvar mesmo assim para concluir depois.)</em></div>
+        </div>
+      `;
+    }
+
+    document.getElementById('convGridTitle').innerHTML = `Convocação — ${renderTeamInlineHtml(state, turma, { size: 'sm' })} • ${escapeHtml(mod)}`;
+    document.getElementById('convGridSub').innerHTML = convDirty
+      ? '<span style="color:#B45309;font-weight:800;">● Alterações pendentes — clique em "Salvar Convocação" para confirmar</span>'
+      : 'Clique nos alunos para convocar ou remover desta modalidade';
+
+    const saveBtn = document.getElementById('btnConvSave');
+    saveBtn.textContent = convDirty ? `💾 Salvar Convocação (${total}) *` : `💾 Salvar Convocação (${total})`;
+
+    const visible = getVisibleConvAthletes(state);
+    const grid = document.getElementById('convStudentsGrid');
+
+    if (!visible.length) {
+      grid.innerHTML = `<div class="alert alert-info" style="grid-column:1/-1;margin-bottom:0;">Nenhum aluno da turma ${escapeHtml(turma)} encontrado para o filtro selecionado.</div>`;
+      return;
+    }
+
+    grid.innerHTML = visible.map((a) => {
+      const checked = convDraftIds.has(a.id);
+      const susp = getAthleteSuspensionStatus(a, state.matches, state.suspensions);
+      const otherMods = (a.modalities || []).filter((x) => x !== mod);
+      const totalModsCount = otherMods.length + (checked ? 1 : 0);
+
+      return `
+        <label class="conv-card ${checked ? 'selected' : ''}" data-conv-card="${escapeHtml(a.id)}">
+          <input type="checkbox" data-conv-chk="${escapeHtml(a.id)}" ${checked ? 'checked' : ''} ${!canEdit ? 'disabled' : ''}>
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:800;font-size:0.86rem;color:var(--navy-900);line-height:1.25;">
+              <span class="text-mono">#${escapeHtml(a.number)}</span> ${escapeHtml(a.fullName)}
+            </div>
+            <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.15rem;">
+              ${escapeHtml(a.backName)} • ${escapeHtml(a.gender)}
+            </div>
+            <div style="margin-top:0.25rem;display:flex;flex-wrap:wrap;gap:0.2rem;">
+              <span class="chip ${totalModsCount === 0 ? 'chip-sched' : 'chip-sport'}" style="font-size:0.66rem;">
+                ${totalModsCount === 0 ? '0 modalidades' : `${totalModsCount} modalidade${totalModsCount > 1 ? 's' : ''}`}
+              </span>
+              ${susp.suspended ? `<span class="chip chip-susp" style="font-size:0.66rem;" title="${escapeHtml(susp.reason)}">⛔ Suspenso</span>` : ''}
+            </div>
+          </div>
+        </label>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('[data-conv-chk]').forEach((chk) => {
+      chk.addEventListener('change', () => {
+        const id = chk.getAttribute('data-conv-chk');
+        if (chk.checked) convDraftIds.add(id);
+        else convDraftIds.delete(id);
+        convDirty = true;
+        renderConvocacao();
+      });
+    });
+  }
+
+  function handleConvSelectorChange(selectEl, prevValue) {
+    if (convDirty && !confirm('Existem alterações não salvas na convocação atual. Deseja descartá-las e trocar de turma/modalidade?')) {
+      selectEl.value = prevValue;
+      return;
+    }
+    ensureConvDraftLoaded(true);
+    renderConvocacao();
+  }
+
+  let prevConvTurma = convTurma.value;
+  let prevConvMod = convMod.value;
+
+  convTurma.addEventListener('change', () => {
+    handleConvSelectorChange(convTurma, prevConvTurma);
+    prevConvTurma = convTurma.value;
+  });
+
+  convMod.addEventListener('change', () => {
+    handleConvSelectorChange(convMod, prevConvMod);
+    prevConvMod = convMod.value;
+  });
+
+  ['convGenero', 'convExtraFilter', 'convSearch'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', renderConvocacao);
+    document.getElementById(id).addEventListener('change', renderConvocacao);
+  });
+
+  document.getElementById('btnConvSelectVisible').addEventListener('click', () => {
+    if (!canEdit) return;
+    const visible = getVisibleConvAthletes(window.JIPDB.getState());
+    visible.forEach((a) => convDraftIds.add(a.id));
+    convDirty = true;
+    renderConvocacao();
+  });
+
+  document.getElementById('btnConvClearVisible').addEventListener('click', () => {
+    if (!canEdit) return;
+    const visible = getVisibleConvAthletes(window.JIPDB.getState());
+    visible.forEach((a) => convDraftIds.delete(a.id));
+    convDirty = true;
+    renderConvocacao();
+  });
+
+  document.getElementById('btnConvSave').addEventListener('click', async () => {
+    if (!canEdit) return toast('Sem permissão para alterar convocações.', 'error');
+    const state = window.JIPDB.getState();
+    const turma = convTurma.value;
+    const mod = convMod.value;
+    const classAthletes = (state.athletes || []).filter((a) => a.className === turma);
+
+    let added = 0;
+    let removed = 0;
+    classAthletes.forEach((a) => {
+      a.modalities = Array.isArray(a.modalities) ? a.modalities : [];
+      const hasNow = a.modalities.includes(mod);
+      const shouldHave = convDraftIds.has(a.id);
+      if (shouldHave && !hasNow) {
+        a.modalities.push(mod);
+        added++;
+      } else if (!shouldHave && hasNow) {
+        a.modalities = a.modalities.filter((x) => x !== mod);
+        removed++;
+      }
+    });
+
+    const totalNow = convDraftIds.size;
+    const girlsNow = classAthletes.filter((a) => convDraftIds.has(a.id) && a.gender === 'Feminino').length;
+    const boysNow = totalNow - girlsNow;
+    const sess = window.JIPAuth.getSession();
+
+    await window.JIPDB.addAuditLog(
+      sess.name,
+      sess.role,
+      'SAVE_CONVOCACAO',
+      `Salvou convocação de ${turma} em ${mod}: ${totalNow} convocados (${girlsNow}F / ${boysNow}M) • +${added} / -${removed}.`
+    );
+
+    convDirty = false;
+    toast(`Convocação de ${turma} (${mod}) salva! ${totalNow} atleta(s) liberados na Chamada Digital.`, 'success');
+    renderTable();
+    renderConvocacao();
+  });
+
+  document.getElementById('btnConvPrint').addEventListener('click', () => {
+    const state = window.JIPDB.getState();
+    const turma = convTurma.value;
+    const mod = convMod.value;
+    const summoned = (state.athletes || [])
+      .filter((a) => a.className === turma && convDraftIds.has(a.id))
+      .sort((a, b) => a.gender.localeCompare(b.gender, 'pt-BR') || Number(a.number) - Number(b.number));
+
+    const girls = summoned.filter((a) => a.gender === 'Feminino').length;
+    const boys = summoned.filter((a) => a.gender === 'Masculino').length;
+    const ruleSpec = getModalityConvRules(mod);
+
+    const tpPrint = getTeamProfile(state, turma);
+    document.getElementById('convPrintSheet').innerHTML = `
+      <div class="a4-sheet">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0B2545;padding-bottom:8px;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            ${tpPrint ? `<img src="${escapeHtml(tpPrint.jerseyImage)}" alt="Camisa" style="width:42px;height:42px;object-fit:cover;border-radius:8px;border:2px solid ${escapeHtml(tpPrint.primaryColor)};">` : ''}
+            <div>
+              <div style="font-size:13pt;font-weight:900;color:#0B2545;">LISTA OFICIAL DE CONVOCAÇÃO — JIP 2027</div>
+              <div style="font-size:9pt;color:#475569;">Colégio Poliedro • Art. 8º (Atletas autorizados em súmula)</div>
+            </div>
+          </div>
+          <div style="text-align:right;font-size:9pt;">
+            <strong>Turma / Equipe:</strong> ${escapeHtml(formatTeamLabel(state, turma))}<br>
+            <strong>Modalidade:</strong> ${escapeHtml(mod)}
+          </div>
+        </div>
+        <div style="font-size:8.5pt;margin-bottom:10px;background:#F8FAFC;padding:6px 8px;border:1px solid #CBD5E1;">
+          <strong>Total Convocados:</strong> ${summoned.length} (${girls} Feminino • ${boys} Masculino) •
+          <strong>Referência (${escapeHtml(ruleSpec.article)}):</strong> ${escapeHtml(ruleSpec.label)}
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:45px;">Nº</th>
+              <th>Nome Completo</th>
+              <th style="width:120px;">Costas</th>
+              <th style="width:90px;">Gênero</th>
+              <th style="width:140px;">Assinatura / Conf.</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${summoned.length ? summoned.map((a) => `
+              <tr>
+                <td><strong>#${escapeHtml(a.number)}</strong></td>
+                <td>${escapeHtml(a.fullName)}</td>
+                <td>${escapeHtml(a.backName)}</td>
+                <td>${escapeHtml(a.gender)}</td>
+                <td></td>
+              </tr>
+            `).join('') : '<tr><td colspan="5" style="text-align:center;">Nenhum atleta convocado.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    `;
+    window.print();
+  });
+
+  // ============================================================================
+  // ABA 3: IDENTIDADE & CAMISAS DAS 19 TURMAS
+  // ============================================================================
+  function renderIdentidade() {
+    const state = window.JIPDB.getState();
+    const gradeFilter = document.getElementById('idGradeFilter').value;
+    const themeName = (state.meta && state.meta.teamTheme) || 'Países / Seleções Olímpicas';
+    const subEl = document.getElementById('teamThemeSubtitle');
+    if (subEl) {
+      subEl.innerHTML = `Tema Oficial: <strong>${escapeHtml(themeName)}</strong> • A camisa e o nome do time aparecem automaticamente no Painel do Árbitro, Telão, Classificação e Súmulas.`;
+    }
+
+    const list = TURMAS.filter((t) => gradeFilter === 'all' || t.grade === gradeFilter);
+    const grid = document.getElementById('teamIdentityGrid');
+
+    grid.innerHTML = list.map((t) => {
+      const p = getTeamProfile(state, t.name) || {
+        className: t.name,
+        teamName: '',
+        code: '',
+        primaryColor: '#1D4ED8',
+        accentColor: '#FFFFFF',
+        pattern: 'chest_band',
+        jerseyImage: makeJerseySvgDataUrl({ primary: '#1D4ED8', accent: '#FFFFFF', code: t.id.toUpperCase() }),
+        isCustomPhoto: false
+      };
+      const countAth = (state.athletes || []).filter((a) => a.className === t.name).length;
+
+      return `
+        <article class="team-identity-card" style="border-left:5px solid ${escapeHtml(p.primaryColor)};">
+          <img src="${escapeHtml(p.jerseyImage)}" alt="Camisa ${escapeHtml(t.name)}" class="team-jersey-thumb team-jersey-lg" style="border-color:${escapeHtml(p.primaryColor)};">
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.35rem;">
+              <strong style="font-size:1rem;color:var(--navy-900);">${escapeHtml(t.name)}</strong>
+              <span class="chip" style="font-size:0.68rem;">${escapeHtml(t.grade)}${t.group9 ? ` • Gr. ${t.group9}` : ''}</span>
+            </div>
+            <div style="font-size:0.94rem;font-weight:800;color:var(--cyan-700, #0369A1);margin-top:0.12rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              ${p.teamName ? escapeHtml(p.teamName) : '<span class="text-muted">Sem nome definido</span>'}
+              ${p.code ? `<span class="text-mono" style="font-size:0.74rem;color:var(--text-muted);">(${escapeHtml(p.code)})</span>` : ''}
+            </div>
+            <div class="text-muted" style="font-size:0.74rem;margin-top:0.2rem;">
+              <span class="team-identity-swatch" style="background:${escapeHtml(p.primaryColor)};"></span>
+              <span class="team-identity-swatch" style="background:${escapeHtml(p.accentColor)};"></span>
+              ${p.isCustomPhoto ? '📷 Foto da camisa' : '👕 Camisa ilustrada'} • ${countAth} atletas
+            </div>
+            ${canEdit ? `
+              <div style="margin-top:0.5rem;">
+                <button type="button" class="btn btn-xs btn-outline" data-edit-team="${escapeHtml(t.name)}">✏️ Editar Nome &amp; Camisa</button>
+              </div>
+            ` : ''}
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('[data-edit-team]').forEach((btn) => {
+      btn.addEventListener('click', () => openTeamModal(btn.getAttribute('data-edit-team')));
+    });
+  }
+
+  function updateTeamModalPreview() {
+    const cls = document.getElementById('teamClassKey').value;
+    const teamName = document.getElementById('teamNameInput').value.trim();
+    const code = document.getElementById('teamCodeInput').value.trim().toUpperCase();
+    const primary = document.getElementById('teamPrimaryColor').value || '#1D4ED8';
+    const accent = document.getElementById('teamAccentColor').value || '#FFFFFF';
+    const pattern = document.getElementById('teamPatternSelect').value || 'chest_band';
+
+    const previewSrc = draftIsCustomPhoto && draftCustomPhoto
+      ? draftCustomPhoto
+      : makeJerseySvgDataUrl({ primary, accent, code, pattern });
+
+    const img = document.getElementById('teamJerseyPreview');
+    img.src = previewSrc;
+    img.style.borderColor = primary;
+    document.getElementById('teamPreviewTitle').textContent = teamName ? `${cls} • ${teamName}` : cls;
+    document.getElementById('teamPreviewHint').textContent = draftIsCustomPhoto && draftCustomPhoto
+      ? '📷 Foto real da camisa carregada (pronta para salvar)'
+      : '👕 Camisa ilustrada com as cores e sigla escolhidas';
+  }
+
+  function openTeamModal(className) {
+    if (!canEdit) return toast('Sem permissão para editar identidade das turmas.', 'error');
+    const state = window.JIPDB.getState();
+    const p = getTeamProfile(state, className) || {
+      className,
+      teamName: '',
+      code: '',
+      primaryColor: '#1D4ED8',
+      accentColor: '#FFFFFF',
+      pattern: 'chest_band',
+      jerseyImage: '',
+      isCustomPhoto: false
+    };
+
+    document.getElementById('teamClassKey').value = className;
+    document.getElementById('editTeamModalTitle').textContent = `Identidade & Camisa — ${className}`;
+    document.getElementById('teamNameInput').value = p.teamName || '';
+    document.getElementById('teamCodeInput').value = p.code || '';
+    document.getElementById('teamPrimaryColor').value = p.primaryColor || '#1D4ED8';
+    document.getElementById('teamAccentColor').value = p.accentColor || '#FFFFFF';
+    document.getElementById('teamPatternSelect').value = p.pattern || 'chest_band';
+    document.getElementById('teamJerseyFile').value = '';
+
+    draftIsCustomPhoto = Boolean(p.isCustomPhoto && p.jerseyImage);
+    draftCustomPhoto = draftIsCustomPhoto ? p.jerseyImage : '';
+
+    updateTeamModalPreview();
+    document.getElementById('editTeamModal').classList.add('open');
+  }
+
+  function closeTeamModal() {
+    document.getElementById('editTeamModal').classList.remove('open');
+  }
+
+  document.getElementById('closeTeamModal').addEventListener('click', closeTeamModal);
+  document.getElementById('cancelTeamModal').addEventListener('click', closeTeamModal);
+  document.getElementById('idGradeFilter').addEventListener('change', renderIdentidade);
+
+  ['teamNameInput', 'teamCodeInput', 'teamPrimaryColor', 'teamAccentColor', 'teamPatternSelect'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', updateTeamModalPreview);
+    document.getElementById(id).addEventListener('change', updateTeamModalPreview);
+  });
+
+  document.getElementById('teamJerseyFile').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      const compressed = await compressTeamImageFile(file, 260, 0.82);
+      draftCustomPhoto = compressed;
+      draftIsCustomPhoto = true;
+      updateTeamModalPreview();
+      toast('Foto da camisa otimizada e carregada na prévia!', 'success');
+    } catch (err) {
+      toast(err.message || 'Erro ao carregar imagem.', 'error');
+    }
+  });
+
+  document.getElementById('btnResetJerseySvg').addEventListener('click', () => {
+    draftCustomPhoto = '';
+    draftIsCustomPhoto = false;
+    document.getElementById('teamJerseyFile').value = '';
+    updateTeamModalPreview();
+    toast('Prévia restaurada para camisa ilustrada.', 'info');
+  });
+
+  document.getElementById('editTeamForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!canEdit) return toast('Sem permissão para alterar identidade das turmas.', 'error');
+
+    const state = window.JIPDB.getState();
+    state.teamProfiles = state.teamProfiles || {};
+
+    const cls = document.getElementById('teamClassKey').value;
+    const teamName = document.getElementById('teamNameInput').value.trim();
+    const code = document.getElementById('teamCodeInput').value.trim().toUpperCase();
+    const primaryColor = document.getElementById('teamPrimaryColor').value || '#1D4ED8';
+    const accentColor = document.getElementById('teamAccentColor').value || '#FFFFFF';
+    const pattern = document.getElementById('teamPatternSelect').value || 'chest_band';
+
+    const jerseyImage = draftIsCustomPhoto && draftCustomPhoto
+      ? draftCustomPhoto
+      : makeJerseySvgDataUrl({ primary: primaryColor, accent: accentColor, code, pattern });
+
+    state.teamProfiles[cls] = {
+      className: cls,
+      teamName,
+      code,
+      primaryColor,
+      accentColor,
+      pattern,
+      jerseyImage,
+      isCustomPhoto: Boolean(draftIsCustomPhoto && draftCustomPhoto)
+    };
+
+    const sess = window.JIPAuth.getSession();
+    await window.JIPDB.addAuditLog(
+      sess.name,
+      sess.role,
+      'UPDATE_TEAM_PROFILE',
+      `Atualizou identidade de ${cls}: "${teamName || 'Sem apelido'}" (${draftIsCustomPhoto ? 'foto real da camisa' : 'camisa ilustrada'}).`
+    );
+
+    closeTeamModal();
+    refreshTurmaSelects();
+    renderTable();
+    renderIdentidade();
+    if (!convDirty) renderConvocacao();
+    toast(`Identidade de ${cls}${teamName ? ` (${teamName})` : ''} salva!`, 'success');
+  });
+
+  ['fSearch', 'fTurma', 'fGenero', 'fModalidade'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', renderTable);
+    document.getElementById(id).addEventListener('change', renderTable);
+  });
+
+  window.JIPDB.subscribe(() => {
+    refreshTurmaSelects();
+    refreshModalitySelects();
+    renderTable();
+    renderIdentidade();
+    if (!convDirty) {
+      ensureConvDraftLoaded(true);
+      renderConvocacao();
+    }
+  });
+
+  const initialHash = (window.location.hash || '').replace(/^#/, '');
+  setActiveTab(VALID_TABS.includes(initialHash) ? initialHash : 'elencos', false);
+  renderTable();
+  renderIdentidade();
+})();

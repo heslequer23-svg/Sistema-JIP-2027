@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B2545">
+  <title>Sistema JIP 2027 — Hub Operacional | Colégio Poliedro</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div id="jip-topbar"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Hub Operacional — JIP 2027</h1>
+        <p class="page-subtitle">Gestão esportiva, logística de quadras e arbitragem em tempo real • Ensino Fundamental Anos Finais (6º ao 9º Ano)</p>
+      </div>
+      <div class="flex-row">
+        <a href="painel.html" class="btn btn-cyan">⚡ Abrir Painel do Árbitro</a>
+        <a href="telao.html" target="_blank" class="btn btn-primary">📺 Abrir Modo Telão</a>
+      </div>
+    </div>
+
+    <!-- Estatísticas Rápidas -->
+    <section class="kpi-grid" id="hubKpis"></section>
+
+    <!-- Grid de Acesso Rápido -->
+    <section class="mb-2">
+      <div class="flex-between mb-2">
+        <h2 style="margin:0;font-size:1.15rem;color:var(--navy-900);">Módulos Operacionais</h2>
+        <span class="text-muted" style="font-size:0.82rem;" id="rbacWelcome"></span>
+      </div>
+      <div class="hub-grid" id="hubQuickGrid"></div>
+    </section>
+
+    <!-- Feed de Partidas do Dia -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Feed de Partidas do Evento (Ao Vivo e Programadas)</h2>
+          <div class="text-muted" style="font-size:0.82rem;">Acompanhe em tempo real e acesse diretamente a arbitragem de quadra</div>
+        </div>
+        <div class="flex-row">
+          <select id="feedDayFilter" class="select" style="width:auto;min-height:36px;">
+            <option value="all">Todos os dias (14–17/Set)</option>
+            <option value="2027-09-14">Ter 14/Set (Dia 1)</option>
+            <option value="2027-09-15">Qua 15/Set (Dia 2)</option>
+            <option value="2027-09-16">Qui 16/Set (Dia 3)</option>
+            <option value="2027-09-17">Sex 17/Set (Dia 4)</option>
+          </select>
+          <select id="feedStatusFilter" class="select" style="width:auto;min-height:36px;">
+            <option value="all">Todos os status</option>
+            <option value="ao_vivo">Ao Vivo</option>
+            <option value="agendada">Agendadas</option>
+            <option value="finalizada">Finalizadas</option>
+          </select>
+        </div>
+      </div>
+      <div class="match-list" id="hubMatchFeed"></div>
+    </section>
+  </main>
+
+  <script src="./js/rules.js"></script>
+  <script src="./js/seed.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/pages/index.js"></script>
+</body>
+</html>

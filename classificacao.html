@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B2545">
+  <title>Classificação Geral &amp; Gincana Solidária — Sistema JIP 2027</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div id="jip-topbar"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Classificação Geral &amp; Quadro de Medalhas</h1>
+        <p class="page-subtitle">Ouro = 5 pts • Prata = 3 pts • Bronze = 2 pts • 4º Lugar = 1 pt • + Gincana Solidária &amp; Equilíbrio de Inscrições (Art. 21º e 157º)</p>
+      </div>
+      <div class="flex-row">
+        <button type="button" class="btn btn-outline" id="btnExportBoletim">📢 Exportar Boletim P+ / Mural</button>
+        <button type="button" class="btn btn-primary" id="btnRegisterPodium">🏅 Lançar Pódio Individual/Cultural</button>
+      </div>
+    </div>
+
+    <section class="kpi-grid" id="rankKpis"></section>
+
+    <section class="card mb-2">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Ranking Geral das 19 Turmas</h2>
+          <div class="text-muted" style="font-size:0.8rem;">Premiação por categoria (Art. 22º): 1º Chácara • 2º Quadra + Infláveis + Pizza • 3º Quadra + Cachorro-Quente</div>
+        </div>
+        <div class="flex-row">
+          <select id="rankCategory" class="select" style="width:auto;min-height:36px;">
+            <option value="all">Todas as Turmas (19)</option>
+            <option value="6º/7º">Categoria 6º e 7º Ano</option>
+            <option value="8º/9º">Categoria 8º e 9º Ano</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pos</th>
+              <th>Turma</th>
+              <th>Cat.</th>
+              <th>Jogos</th>
+              <th>Vitórias</th>
+              <th>🥇 Ouro (5)</th>
+              <th>🥈 Prata (3)</th>
+              <th>🥉 Bronze (2)</th>
+              <th>4º (1)</th>
+              <th>Gincana</th>
+              <th>Inscr.</th>
+              <th>Total PTS</th>
+            </tr>
+          </thead>
+          <tbody id="generalRankingBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Gincana Solidária -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">🤝 Gincana Solidária — Arrecadação de Alimentos (Art. 157º)</h2>
+          <div class="text-muted" style="font-size:0.82rem;">Arroz, Feijão e Macarrão (kg) pontuados <strong>separadamente por categoria (6º/7º e 8º/9º)</strong>: 1º = 5 pts • 2º = 3 pts • 3º = 2 pts • 4º = 1 pt</div>
+        </div>
+        <button type="button" class="btn btn-success" id="btnSaveGincana">💾 Salvar Pesagens &amp; Recalcular Ranking</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pos (Cat.)</th>
+              <th>Turma</th>
+              <th>Cat.</th>
+              <th>Arroz (kg)</th>
+              <th>Feijão (kg)</th>
+              <th>Macarrão (kg)</th>
+              <th>Total (kg)</th>
+              <th>Pontos no Ranking</th>
+            </tr>
+          </thead>
+          <tbody id="gincanaBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Lançar Pódio Individual / Cultural -->
+  <div class="modal-backdrop" id="podiumModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Lançar Pódio — Modalidades Individuais / Culturais</h3>
+        <button type="button" class="btn btn-sm btn-outline" id="closePodiumModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+      </div>
+      <form id="podiumForm">
+        <div class="modal-body">
+          <div class="field mb-2">
+            <label for="podComp">Competição (Art. 158º)</label>
+            <select id="podComp" class="select" required></select>
+          </div>
+          <div class="grid-2 mb-2">
+            <div class="field">
+              <label for="pod1">🥇 1º Lugar (5 pts)</label>
+              <select id="pod1" class="select" required></select>
+            </div>
+            <div class="field">
+              <label for="pod2">🥈 2º Lugar (3 pts)</label>
+              <select id="pod2" class="select" required></select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="pod3">🥉 3º Lugar (2 pts)</label>
+              <select id="pod3" class="select" required></select>
+            </div>
+            <div class="field">
+              <label for="pod4">🎖️ 4º Lugar (1 pt)</label>
+              <select id="pod4" class="select" required></select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="cancelPodiumModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Pódio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./js/rules.js"></script>
+  <script src="./js/seed.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/pages/classificacao.js"></script>
+</body>
+</html>

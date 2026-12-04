@@ -843,6 +843,16 @@
     const sess = verified.user;
     renderTopbar(pageFile);
 
+    // Injeta o Assistente IA JIP 2027 automaticamente em todas as telas autenticadas
+    if (!document.getElementById('jip-assistant-script') && !window.JIPAssistant) {
+      const s = document.createElement('script');
+      s.id = 'jip-assistant-script';
+      s.src = './js/assistant.js';
+      document.body.appendChild(s);
+    } else if (window.JIPAssistant && typeof window.JIPAssistant.mount === 'function') {
+      window.JIPAssistant.mount();
+    }
+
     if (requiredPerm && !can(requiredPerm)) {
       const main = document.querySelector('main.container') || document.body;
       main.innerHTML = `

@@ -563,6 +563,82 @@
   // Adicionar Operador RBAC (abre modal com perfis predefinidos e seleção de categorias)
   document.getElementById('btnAddUser').addEventListener('click', () => openUserModal(null));
 
+  // Configuração do Assistente IA Híbrido (Offline / Gemini API)
+  function loadAiConfigForm() {
+    const modeSel = document.getElementById('aiModeToggle');
+    const modelSel = document.getElementById('aiGeminiModel');
+    const keyInp = document.getElementById('aiGeminiKey');
+    const chip = document.getElementById('aiCfgStatusChip');
+    if (!modeSel) return;
+    let cfg = { enabled: false, apiKey: '', model: 'gemini-4-hydrogen' };
+    try {
+      const raw = localStorage.getItem('jip2027_gemini_cfg_v1');
+      if (raw) cfg = { ...cfg, ...JSON.parse(raw) };
+    } catch (_) {}
+    modeSel.value = cfg.enabled && cfg.apiKey ? 'hybrid' : 'offline';
+    modelSel.value = cfg.model || 'gemini-4-hydrogen';
+    keyInp.value = cfg.apiKey || '';
+    if (chip) {
+      chip.textContent = cfg.enabled && cfg.apiKey ? `✨ Híbrido (${cfg.model})` : '⚡ Modo Local Offline';
+    }
+  }
+  loadAiConfigForm();
+
+  const btnSaveAi = document.getElementById('btnSaveAiCfg');
+  if (btnSaveAi) {
+    btnSaveAi.addEventListener('click', () => {
+      const enabled = document.getElementById('aiModeToggle').value === 'hybrid';
+      const model = document.getElementById('aiGeminiModel').value;
+      const apiKey = document.getElementById('aiGeminiKey').value.trim();
+      if (enabled && !apiKey) {
+        return toast('Informe sua chave da Gemini API para ativar o Modo Híbrido.', 'warn');
+      }
+      const saved = { enabled: enabled && Boolean(apiKey), model, apiKey };
+      if (window.JIPAssistant && window.JIPAssistant.saveGeminiConfig) {
+        window.JIPAssistant.saveGeminiConfig(saved);
+      } else {
+        localStorage.setItem('jip2027_gemini_cfg_v1', JSON.stringify(saved));
+      }
+      loadAiConfigForm();
+      toast(saved.enabled ? `Assistente IA configurado em Modo Híbrido (${model})!` : 'Assistente IA configurado em Modo Local 100% Offline!', 'success');
+    });
+  }
+
+  const btnTestAi = document.getElementById('btnTestAiCfg');
+  if (btnTestAi) {
+    btnTestAi.addEventListener('click', async () => {
+      const apiKey = document.getElementById('aiGeminiKey').value.trim();
+      const model = document.getElementById('aiGeminiModel').value;
+      if (!apiKey) return toast('Informe a chave Gemini API para testar a conexão.', 'warn');
+      if (!window.JIPAssistant || !window.JIPAssistant.testGeminiConnection) {
+        return toast('Assistente ainda carregando, tente novamente em 1 segundo.', 'info');
+      }
+      btnTestAi.disabled = true;
+      btnTestAi.textContent = '⏳ Testando...';
+      try {
+        const reply = await window.JIPAssistant.testGeminiConnection(apiKey, model);
+        toast(`✅ Gemini conectado: ${reply.slice(0, 90)}`, 'success');
+      } catch (err) {
+        toast(`Falha na conexão Gemini: ${err.message}`, 'error');
+      } finally {
+        btnTestAi.disabled = false;
+        btnTestAi.textContent = '🔌 Testar Conexão Gemini';
+      }
+    });
+  }
+
+  const btnClearAi = document.getElementById('btnClearAiKey');
+  if (btnClearAi) {
+    btnClearAi.addEventListener('click', () => {
+      localStorage.removeItem('jip2027_gemini_cfg_v1');
+      if (window.JIPAssistant && window.JIPAssistant.saveGeminiConfig) {
+        window.JIPAssistant.saveGeminiConfig({ enabled: false, apiKey: '', model: 'gemini-4-hydrogen' });
+      }
+      loadAiConfigForm();
+      toast('Chave removida. Assistente operando em Modo Local 100% Offline.', 'info');
+    });
+  }
+
   document.getElementById('adminMatchSearch').addEventListener('input', render);
   document.getElementById('adminMatchStatus').addEventListener('change', render);
 

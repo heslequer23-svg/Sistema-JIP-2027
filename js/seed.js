@@ -298,7 +298,7 @@
       // Handebol Dia 2 (6º, 7º, 8º e 9º Ano + 2º Amarelo acumulado + 1 jogo AO VIVO com Cartão Azul ativo!)
       { mod: 'Handebol', comp: 'Handebol', grade: '6º Ano', cat: '6º/7º', a: '6º A', b: '6º D', day: '2027-09-15', time: '08:00', venue: 'Quadra Externa 1', status: 'finalizada', sA: 6, sB: 6, pA: [3, 3], pB: [4, 2], ref: 'Prof. Marcelo Rocha', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
       { mod: 'Handebol', comp: 'Handebol', grade: '8º Ano', cat: '8º/9º', a: '8º B', b: '8º D', day: '2027-09-15', time: '09:00', venue: 'Quadra Externa 1', status: 'finalizada', sA: 7, sB: 6, pA: [4, 3], pB: [3, 3], ref: 'Prof. Marcelo Rocha', scorer: 'Coord. Ana Paula (Sala de Vidro)', cardSpec: 'handebol_yellow2_accum' },
-      { mod: 'Handebol', comp: 'Handebol', grade: '8º Ano', cat: '8º/9º', a: '8º A', b: '8º C', day: '2027-09-15', time: '10:00', venue: 'Quadra Externa 1', status: 'ao_vivo', sA: 6, sB: 5, pA: [3, 3], pB: [3, 2], ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Ana Paula (Sala de Vidro)', livePeriod: 2, liveClock: 435, activeBlueCard: true, stoppage: { 2: 2 } },
+      { mod: 'Handebol', comp: 'Handebol', grade: '8º Ano', cat: '8º/9º', a: '8º A', b: '8º C', day: '2027-09-15', time: '10:00', venue: 'Quadra Externa 1', status: 'ao_vivo', sA: 6, sB: 5, pA: [3, 3], pB: [3, 2], ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Ana Paula (Sala de Vidro)', livePeriod: 2, liveClock: 435, activeBlueCard: true, stoppage: { 2: 120 } },
       { mod: 'Handebol', comp: 'Handebol', grade: '8º Ano', cat: '8º/9º', a: '8º C', b: '8º E', day: '2027-09-15', time: '11:00', venue: 'Quadra Externa 1', status: 'finalizada', sA: 7, sB: 5, pA: [4, 3], pB: [2, 3], ref: 'Prof. Marcelo Rocha', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
       { mod: 'Handebol', comp: 'Handebol', grade: '7º Ano', cat: '6º/7º', a: '7º A', b: '7º D', day: '2027-09-15', time: '12:00', venue: 'Quadra Externa 1', status: 'finalizada', sA: 8, sB: 5, pA: [4, 4], pB: [2, 3], ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
       { mod: 'Handebol', comp: 'Handebol', grade: '6º Ano', cat: '6º/7º', a: '6º B', b: '6º C', day: '2027-09-15', time: '13:15', venue: 'Quadra Externa 1', status: 'finalizada', sA: 6, sB: 4, pA: [3, 3], pB: [2, 2], ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
@@ -353,7 +353,7 @@
       {
         mod: 'Futebol Society', comp: 'Futebol Society', grade: '6º/7º', cat: '6º/7º', phase: 'Semifinal', slot: 'SF1',
         a: '6º A', b: '7º C', day: '2027-09-16', time: '09:00', venue: 'Campo', status: 'finalizada',
-        sA: 2, sB: 2, pA: [1, 1], pB: [1, 1], stoppage: { 2: 2 },
+        sA: 2, sB: 2, pA: [1, 1], pB: [1, 1], stoppage: { 2: 120 },
         penalties: {
           active: true,
           winner: '6º A',
@@ -825,6 +825,9 @@
         period: liveMatch.currentPeriod,
         clockSeconds: liveMatch.clockSeconds,
         clockRunning: false,
+        stoppageSeconds: Number((liveMatch.stoppageByPeriod && liveMatch.stoppageByPeriod[liveMatch.currentPeriod]) || 0),
+        stoppageByPeriod: liveMatch.stoppageByPeriod || {},
+        penalties: liveMatch.penalties || null,
         periodScores: liveMatch.periodScores,
         blueCardTimers: liveMatch.blueCardTimers || [],
         redCardTimers: liveMatch.redCardTimers || [],

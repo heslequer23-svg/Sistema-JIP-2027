@@ -211,8 +211,8 @@
       document.getElementById('mId').value = '';
       document.getElementById('mModality').value = (COMPETICOES_16.find((c) => c.id === 'Futebol Society') || COMPETICOES_16[0] || {}).id || 'Futebol Society';
       document.getElementById('mPhase').value = 'Fase de Grupos';
-      document.getElementById('mTeamA').value = '6º A';
-      document.getElementById('mTeamB').value = '6º B';
+      document.getElementById('mTeamA').value = (TURMAS[0] && TURMAS[0].name) || '';
+      document.getElementById('mTeamB').value = (TURMAS[1] && TURMAS[1].name) || (TURMAS[0] && TURMAS[0].name) || '';
       document.getElementById('mDay').value = '2027-09-14';
       document.getElementById('mTime').value = '08:00';
       document.getElementById('mVenue').value = VENUES.includes('Campo') ? 'Campo' : (VENUES[0] || 'Campo');
@@ -297,6 +297,8 @@
         clockSeconds: modCfg.periodSeconds,
         clockRunning: false,
         periodScores: [{ period: 1, scoreA: 0, scoreB: 0 }],
+        stoppageByPeriod: {},
+        penalties: null,
         presentA: [],
         presentB: [],
         checklistDone: false,

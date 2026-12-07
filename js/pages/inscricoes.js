@@ -13,7 +13,16 @@
 
   let parsedPreview = [];
 
-  document.getElementById('mClass').innerHTML = TURMAS.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)} (${escapeHtml(t.grade)})</option>`).join('');
+  function refreshClassSelect() {
+    const sel = document.getElementById('mClass');
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = TURMAS.length
+      ? TURMAS.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)} (${escapeHtml(t.grade)})</option>`).join('')
+      : '<option value="">Cadastre uma turma em Times &amp; Alunos primeiro</option>';
+    if (prev && TURMAS.some((t) => t.name === prev)) sel.value = prev;
+  }
+  refreshClassSelect();
 
   function refreshModalityCheckboxes() {
     const box = document.getElementById('manualModsBox');
@@ -500,6 +509,7 @@
   });
 
   window.JIPDB.subscribe(() => {
+    refreshClassSelect();
     refreshModalityCheckboxes();
     renderMetrics();
     if (document.getElementById('sheetTextarea').value.trim()) {

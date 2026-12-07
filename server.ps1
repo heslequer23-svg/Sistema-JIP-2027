@@ -252,7 +252,7 @@ function Append-ServerAuditLog($StateObj, [string]$Actor, [string]$Role, [string
   $existing = @()
   if ($null -ne $StateObj.snapshot.auditLogs) { $existing = @($StateObj.snapshot.auditLogs) }
   $combined = @($entry) + $existing
-  if ($combined.Count -gt 400) { $combined = $combined[0..399] }
+  if ($combined.Count -gt 500) { $combined = $combined[0..499] }
   $StateObj.snapshot | Add-Member -NotePropertyName "auditLogs" -NotePropertyValue $combined -Force
 }
 

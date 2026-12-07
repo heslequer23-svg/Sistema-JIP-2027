@@ -290,6 +290,9 @@
     return window.location.protocol === 'http:' || window.location.protocol === 'https:';
   }
 
+  let isPushing = false;
+  let queuedPush = null;
+
   async function pushToServer(type, payload = null) {
     if (!isHttpOrigin() || !navigator.onLine) {
       await enqueueSync({ type, payload });
@@ -303,39 +306,60 @@
       return;
     }
 
-    stripSensitiveUserFields(memoryState);
+    // Serializa envios simultâneos para impedir que um POST antigo sobrescreva um mais recente no servidor
+    if (isPushing) {
+      queuedPush = { type, payload };
+      return;
+    }
 
+    isPushing = true;
     try {
-      const res = await fetch('/api/sync', {
-        method: 'POST',
-        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({
-          type,
-          payload,
-          snapshot: memoryState,
-          liveState: memoryState.liveState
-        })
-      });
-      if (res.ok) {
-        serverAvailable = true;
+      let current = { type, payload };
+      while (current) {
+        stripSensitiveUserFields(memoryState);
         try {
-          const respData = await res.json();
-          if (respData && typeof respData.version === 'number') {
-            lastServerVersion = respData.version;
+          const res = await fetch('/api/sync', {
+            method: 'POST',
+            headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({
+              type: current.type,
+              payload: current.payload,
+              snapshot: memoryState,
+              liveState: memoryState.liveState
+            })
+          });
+          if (res.ok) {
+            serverAvailable = true;
+            try {
+              const respData = await res.json();
+              if (respData && typeof respData.version === 'number') {
+                lastServerVersion = respData.version;
+              }
+            } catch (_) {}
+            await clearSyncQueue();
+            updateSyncIndicators(true);
+          } else if (res.status === 401 || res.status === 403) {
+            updateSyncIndicators(false);
+            queuedPush = null;
+            break;
+          } else {
+            await enqueueSync({ type: current.type, payload: current.payload });
+            updateSyncIndicators(false);
+            queuedPush = null;
+            break;
           }
-        } catch (_) {}
-        await clearSyncQueue();
-        updateSyncIndicators(true);
-      } else if (res.status === 401 || res.status === 403) {
-        updateSyncIndicators(false);
-      } else {
-        await enqueueSync({ type, payload });
-        updateSyncIndicators(false);
+        } catch (_) {
+          serverAvailable = false;
+          await enqueueSync({ type: current.type, payload: current.payload });
+          updateSyncIndicators(false);
+          queuedPush = null;
+          break;
+        }
+        current = queuedPush;
+        queuedPush = null;
       }
-    } catch (_) {
-      serverAvailable = false;
-      await enqueueSync({ type, payload });
-      updateSyncIndicators(false);
+    } finally {
+      isPushing = false;
     }
   }
 
@@ -442,7 +466,7 @@
   }
 
   async function pullFromServer() {
-    if (!isHttpOrigin() || !navigator.onLine) return false;
+    if (!isHttpOrigin() || !navigator.onLine || isPushing) return false;
     const tok = getAuthToken();
     if (!tok || tok.startsWith('ghp_')) return false;
     // Se há alterações offline pendentes localmente, envia primeiro sem sobrescrever

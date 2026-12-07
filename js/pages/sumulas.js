@@ -167,10 +167,19 @@
     const container = document.getElementById('sumulaTabContent');
 
     if (currentTab === 'resumo') {
+      const penRes = (m.penalties && m.penalties.active)
+        ? window.JIPRules.evaluatePenaltyShootout(m.penalties, m.teamA, m.teamB, m.modality)
+        : null;
+      const penSub = penRes
+        ? `<div style="font-size:0.82rem;font-weight:800;color:#B45309;margin-top:0.25rem;">${penRes.cfg.icon} ${escapeHtml(penRes.cfg.shortLabel)}: ${penRes.goalsA} × ${penRes.goalsB}</div>`
+        : '';
       container.innerHTML = `
         <div class="match-versus mb-2" style="padding:1.25rem;">
           <div class="team-side" style="font-size:1.35rem;">${escapeHtml(m.teamA)}</div>
-          <div class="score-pill" style="font-size:1.9rem;padding:0.4rem 1.2rem;">${m.scoreA} × ${m.scoreB}</div>
+          <div style="text-align:center;">
+            <div class="score-pill" style="font-size:1.9rem;padding:0.4rem 1.2rem;">${m.scoreA} × ${m.scoreB}</div>
+            ${penSub}
+          </div>
           <div class="team-side right" style="font-size:1.35rem;">${escapeHtml(m.teamB)}</div>
         </div>
         <div class="grid-2">
@@ -255,14 +264,22 @@
       ` : `<div class="alert alert-success">✓ Fair Play! Nenhum cartão ou penalidade disciplinar registrada nesta partida.</div>`;
     } else if (currentTab === 'periodos') {
       const ps = m.periodScores && m.periodScores.length ? m.periodScores : [{ period: 1, scoreA: m.scoreA, scoreB: m.scoreB }];
+      const stopMap = m.stoppageByPeriod || {};
       const labelUnit = m.modality === 'Voleibol' ? 'Set' : 'Tempo / Período';
+      const penEval = (m.penalties && m.penalties.active)
+        ? window.JIPRules.evaluatePenaltyShootout(m.penalties, m.teamA, m.teamB, m.modality)
+        : null;
       container.innerHTML = `
         <div class="table-wrap">
           <table>
-            <thead><tr><th>${labelUnit}</th><th>${escapeHtml(m.teamA)}</th><th>${escapeHtml(m.teamB)}</th></tr></thead>
+            <thead><tr><th>${labelUnit}</th><th>${escapeHtml(m.teamA)}</th><th>${escapeHtml(m.teamB)}</th><th>Acréscimos</th></tr></thead>
             <tbody>
-              ${ps.map((p) => `<tr><td><strong>${p.period}º ${labelUnit}</strong></td><td class="text-mono">${p.scoreA}</td><td class="text-mono">${p.scoreB}</td></tr>`).join('')}
-              <tr style="background:#EFF6FF;"><td><strong>PLACAR FINAL OFICIAL</strong></td><td class="text-mono"><strong>${m.scoreA}</strong></td><td class="text-mono"><strong>${m.scoreB}</strong></td></tr>
+              ${ps.map((p) => {
+                const sMin = Math.round(Number(stopMap[p.period] || 0) / 60);
+                return `<tr><td><strong>${p.period}º ${labelUnit}</strong></td><td class="text-mono">${p.scoreA}</td><td class="text-mono">${p.scoreB}</td><td class="text-mono">${sMin > 0 ? `+${sMin} min` : '—'}</td></tr>`;
+              }).join('')}
+              <tr style="background:#EFF6FF;"><td><strong>PLACAR FINAL OFICIAL</strong></td><td class="text-mono"><strong>${m.scoreA}</strong></td><td class="text-mono"><strong>${m.scoreB}</strong></td><td>—</td></tr>
+              ${penEval ? `<tr style="background:#FEF3C7;"><td><strong>${penEval.cfg.icon} ${escapeHtml(penEval.cfg.title)}</strong></td><td class="text-mono"><strong>${penEval.goalsA}</strong></td><td class="text-mono"><strong>${penEval.goalsB}</strong></td><td><strong>${escapeHtml(penEval.winner || 'Em andamento')}</strong></td></tr>` : ''}
             </tbody>
           </table>
         </div>
@@ -320,6 +337,12 @@
     const cards = (m.events || []).filter((e) => e.type.startsWith('cartao_'));
     const listA = (m.presentA || []).map((id) => athById.get(id)).filter(Boolean);
     const listB = (m.presentB || []).map((id) => athById.get(id)).filter(Boolean);
+    const penPrint = (m.penalties && m.penalties.active)
+      ? window.JIPRules.evaluatePenaltyShootout(m.penalties, m.teamA, m.teamB, m.modality)
+      : null;
+    const stopEntries = Object.entries(m.stoppageByPeriod || {})
+      .filter(([, sec]) => Math.round(Number(sec || 0) / 60) > 0)
+      .map(([p, sec]) => `${p}ºT: +${Math.round(Number(sec) / 60)} min`);
 
     document.getElementById('a4PrintSheet').innerHTML = `
       <div class="a4-sheet">
@@ -341,7 +364,7 @@
               <td>${escapeHtml(m.modality)}</td>
               <td>${escapeHtml(m.phase)}</td>
               <td><strong>${escapeHtml(m.teamA)}</strong></td>
-              <td style="text-align:center;font-weight:900;font-size:12pt;">${m.scoreA} × ${m.scoreB}</td>
+              <td style="text-align:center;font-weight:900;font-size:12pt;">${m.scoreA} × ${m.scoreB}${penPrint ? `<br><span style="font-size:8.5pt;font-weight:700;">(${escapeHtml(penPrint.cfg.shortLabel)}: ${penPrint.goalsA} × ${penPrint.goalsB})</span>` : ''}${stopEntries.length ? `<br><span style="font-size:7.5pt;font-weight:600;">Acréscimos: ${escapeHtml(stopEntries.join(' | '))}</span>` : ''}</td>
               <td><strong>${escapeHtml(m.teamB)}</strong></td>
               <td><strong>${escapeHtml(getWinnerLabel(m))}</strong></td>
             </tr>
@@ -424,6 +447,9 @@
       change: `${oldStr} -> ${m.scoreA}×${m.scoreB}`
     });
 
+    if (window.JIPRules && typeof window.JIPRules.syncBracketKnockout === 'function') {
+      window.JIPRules.syncBracketKnockout(state, m.competition || m.modality, m.modality, m.category);
+    }
     await window.JIPDB.addAuditLog(sess.name, sess.role, 'RECTIFY_SUMULA', `Retificou súmula ${m.id} (${oldStr} -> ${m.scoreA}×${m.scoreB}). Motivo: ${reason.trim()}`);
     toast('Súmula retificada e registrada no log de auditoria!', 'success');
     render();

@@ -892,6 +892,8 @@
           clockSeconds: modCfg.periodSeconds,
           clockRunning: false,
           periodScores: [{ period: 1, scoreA: 0, scoreB: 0 }],
+          stoppageByPeriod: {},
+          penalties: null,
           presentA: [],
           presentB: [],
           checklistDone: false,

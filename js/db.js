@@ -519,7 +519,7 @@
         } catch (_) {}
       }
 
-      const OUTDATED_SCHEMAS = ['2027.1', '2027.2-sim', '2027.3-sim', '2027.4-sim'];
+      const OUTDATED_SCHEMAS = ['2027.1', '2027.2-sim', '2027.3-sim', '2027.4-sim', '2027.5-sim'];
       if (!stored || !stored.athletes || !stored.matches || (stored.meta && OUTDATED_SCHEMAS.includes(stored.meta.schemaVersion))) {
         stored = window.JIPSeed.createInitialDataset();
         await idbSet('main', stripSensitiveUserFields(stored));
@@ -710,7 +710,7 @@
       let pkg;
       if (mode === 'rosters_only') {
         pkg = {
-          meta: base.meta || { schemaVersion: '2027.5-sim' },
+          meta: base.meta || { schemaVersion: '2027.6-sim' },
           catalog: base.catalog || {},
           athletes: base.athletes || [],
           teamProfiles: base.teamProfiles || {}
@@ -723,7 +723,7 @@
       pkg.backupMeta = {
         app: 'Sistema JIP 2027',
         mode: mode === 'rosters_only' ? 'rosters_only' : 'full',
-        schemaVersion: (base.meta && base.meta.schemaVersion) || '2027.5-sim',
+        schemaVersion: (base.meta && base.meta.schemaVersion) || '2027.6-sim',
         exportedAt: new Date().toISOString(),
         exportedBy: actorName || 'Master',
         checksum
@@ -821,7 +821,7 @@
       const nowIso = new Date().toISOString();
       const emptyState = {
         meta: {
-          schemaVersion: '2027.5-sim',
+          schemaVersion: '2027.6-sim',
           eventTitle: 'JIP 2027 — Base Zerada',
           teamTheme: 'Personalizado',
           factoryResetAt: nowIso,

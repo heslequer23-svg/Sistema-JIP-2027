@@ -100,7 +100,10 @@
       if (['Xadrez', 'Cubo Mágico', 'FIFA', 'Just Dance'].includes(s.id)) s.defaultVenue = 'Sala de Jogos & E-sports';
     });
 
+    const classes = JSON.parse(JSON.stringify(window.JIPRules.DEFAULT_TURMAS || window.JIPRules.TURMAS));
     return {
+      allowEmpty: false,
+      classes,
       sports,
       competitions,
       venues,
@@ -130,7 +133,7 @@
 
   function buildOfficialAthletes() {
     const athletes = [];
-    const turmas = window.JIPRules.TURMAS;
+    const turmas = window.JIPRules.DEFAULT_TURMAS || window.JIPRules.TURMAS;
 
     turmas.forEach((turma, tIdx) => {
       ['Feminino', 'Masculino'].forEach((gender) => {
@@ -266,10 +269,10 @@
       // ==================== DIA 2: QUA 15/SET ====================
       { mod: 'Futebol Society', comp: 'Futebol Society', grade: '6º Ano', cat: '6º/7º', a: '6º A', b: '6º D', day: '2027-09-15', time: '08:00', venue: 'Campo', status: 'finalizada', sA: 3, sB: 1, pA: [2, 1], pB: [0, 1], ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
       { mod: 'Futebol Society', comp: 'Futebol Society', grade: '6º Ano', cat: '6º/7º', a: '6º B', b: '6º C', day: '2027-09-15', time: '09:00', venue: 'Campo', status: 'finalizada', sA: 2, sB: 1, pA: [1, 1], pB: [1, 0], ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
-      { mod: 'Futebol Society', comp: 'Futebol Society', grade: '6º Ano', cat: '6º/7º', a: '6º A', b: '6º C', day: '2027-09-15', time: '10:00', venue: 'Campo', status: 'agendada', sA: 0, sB: 0, ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
-      { mod: 'Futebol Society', comp: 'Futebol Society', grade: '6º Ano', cat: '6º/7º', a: '6º B', b: '6º D', day: '2027-09-15', time: '11:00', venue: 'Campo', status: 'agendada', sA: 0, sB: 0, ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
-      { mod: 'Futebol Society', comp: 'Futebol Society', grade: '7º Ano', cat: '6º/7º', a: '7º A', b: '7º E', day: '2027-09-15', time: '12:00', venue: 'Campo', status: 'agendada', sA: 0, sB: 0, ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
-      { mod: 'Futebol Society', comp: 'Futebol Society', grade: '7º Ano', cat: '6º/7º', a: '7º D', b: '7º E', day: '2027-09-15', time: '13:00', venue: 'Campo', status: 'agendada', sA: 0, sB: 0, ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
+      { mod: 'Futebol Society', comp: 'Futebol Society', grade: '6º Ano', cat: '6º/7º', a: '6º A', b: '6º C', day: '2027-09-15', time: '10:00', venue: 'Campo', status: 'finalizada', sA: 2, sB: 0, pA: [1, 1], pB: [0, 0], ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
+      { mod: 'Futebol Society', comp: 'Futebol Society', grade: '6º Ano', cat: '6º/7º', a: '6º B', b: '6º D', day: '2027-09-15', time: '11:00', venue: 'Campo', status: 'finalizada', sA: 1, sB: 2, pA: [1, 0], pB: [1, 1], ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
+      { mod: 'Futebol Society', comp: 'Futebol Society', grade: '7º Ano', cat: '6º/7º', a: '7º A', b: '7º E', day: '2027-09-15', time: '12:00', venue: 'Campo', status: 'finalizada', sA: 4, sB: 1, pA: [2, 2], pB: [0, 1], ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
+      { mod: 'Futebol Society', comp: 'Futebol Society', grade: '7º Ano', cat: '6º/7º', a: '7º D', b: '7º E', day: '2027-09-15', time: '13:00', venue: 'Campo', status: 'finalizada', sA: 1, sB: 1, pA: [1, 0], pB: [0, 1], ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
       { mod: 'Futebol Society', comp: 'Futebol Society', grade: '9º Ano', cat: '8º/9º', a: '9º A', b: '9º C', day: '2027-09-15', time: '14:00', venue: 'Campo', status: 'finalizada', sA: 5, sB: 2, pA: [3, 2], pB: [1, 1], ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
       { mod: 'Futebol Society', comp: 'Futebol Society', grade: '9º Ano', cat: '8º/9º', a: '9º D', b: '9º E', day: '2027-09-15', time: '15:00', venue: 'Campo', status: 'finalizada', sA: 2, sB: 1, pA: [1, 1], pB: [0, 1], ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
       { mod: 'Futebol Society', comp: 'Futebol Society', grade: '9º Ano', cat: '8º/9º', a: '9º E', b: '9º D', day: '2027-09-15', time: '16:00', venue: 'Campo', status: 'finalizada', sA: 1, sB: 3, pA: [1, 0], pB: [1, 2], ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
@@ -280,12 +283,12 @@
       { mod: 'Basquetebol', comp: 'Basquetebol', grade: '6º Ano', cat: '6º/7º', a: '6º A', b: '6º D', day: '2027-09-15', time: '08:15', venue: 'Ginásio Superior', status: 'finalizada', sA: 20, sB: 16, pA: [10, 10], pB: [8, 8], ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Carlos Eduardo (Mesário)' },
       { mod: 'Voleibol', comp: 'Voleibol', grade: '6º Ano', cat: '6º/7º', a: '6º B', b: '6º D', day: '2027-09-15', time: '09:00', venue: 'Ginásio Superior', status: 'finalizada', sA: 2, sB: 0, pA: [21, 19], pB: [14, 16], ref: 'Profa. Fernanda Costa', scorer: 'Coord. Carlos Eduardo (Mesário)' },
       { mod: 'Voleibol', comp: 'Voleibol', grade: '7º Ano', cat: '6º/7º', a: '7º A', b: '7º C', day: '2027-09-15', time: '10:00', venue: 'Ginásio Superior', status: 'ao_vivo', sA: 1, sB: 1, pA: [18, 15, 8], pB: [14, 18, 7], ref: 'Profa. Fernanda Costa', scorer: 'Coord. Carlos Eduardo (Mesário)', livePeriod: 3, liveClock: 145 },
-      { mod: 'Voleibol', comp: 'Voleibol', grade: '7º Ano', cat: '6º/7º', a: '7º C', b: '7º E', day: '2027-09-15', time: '10:45', venue: 'Ginásio Superior', status: 'agendada', sA: 0, sB: 0, ref: 'Profa. Fernanda Costa', scorer: 'Coord. Carlos Eduardo (Mesário)' },
-      { mod: 'Basquetebol', comp: 'Basquetebol', grade: '9º Ano', cat: '8º/9º', a: '9º B', b: '9º C', day: '2027-09-15', time: '11:30', venue: 'Ginásio Superior', status: 'agendada', sA: 0, sB: 0, ref: 'Prof. Marcelo Rocha', scorer: 'Coord. Carlos Eduardo (Mesário)' },
-      { mod: 'Basquetebol', comp: 'Basquetebol', grade: '6º Ano', cat: '6º/7º', a: '6º B', b: '6º C', day: '2027-09-15', time: '12:15', venue: 'Ginásio Superior', status: 'agendada', sA: 0, sB: 0, ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Carlos Eduardo (Mesário)' },
-      { mod: 'Basquetebol', comp: 'Basquetebol', grade: '9º Ano', cat: '8º/9º', a: '9º E', b: '9º D', day: '2027-09-15', time: '13:00', venue: 'Ginásio Superior', status: 'agendada', sA: 0, sB: 0, ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Carlos Eduardo (Mesário)' },
+      { mod: 'Voleibol', comp: 'Voleibol', grade: '7º Ano', cat: '6º/7º', a: '7º C', b: '7º E', day: '2027-09-15', time: '10:45', venue: 'Ginásio Superior', status: 'finalizada', sA: 2, sB: 0, pA: [19, 20], pB: [14, 15], ref: 'Profa. Fernanda Costa', scorer: 'Coord. Carlos Eduardo (Mesário)' },
+      { mod: 'Basquetebol', comp: 'Basquetebol', grade: '9º Ano', cat: '8º/9º', a: '9º B', b: '9º C', day: '2027-09-15', time: '11:30', venue: 'Ginásio Superior', status: 'finalizada', sA: 21, sB: 17, pA: [11, 10], pB: [8, 9], ref: 'Prof. Marcelo Rocha', scorer: 'Coord. Carlos Eduardo (Mesário)' },
+      { mod: 'Basquetebol', comp: 'Basquetebol', grade: '6º Ano', cat: '6º/7º', a: '6º B', b: '6º C', day: '2027-09-15', time: '12:15', venue: 'Ginásio Superior', status: 'finalizada', sA: 16, sB: 14, pA: [8, 8], pB: [7, 7], ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Carlos Eduardo (Mesário)' },
+      { mod: 'Basquetebol', comp: 'Basquetebol', grade: '9º Ano', cat: '8º/9º', a: '9º E', b: '9º D', day: '2027-09-15', time: '13:00', venue: 'Ginásio Superior', status: 'finalizada', sA: 15, sB: 20, pA: [7, 8], pB: [10, 10], ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Carlos Eduardo (Mesário)' },
       { mod: 'Basquetebol', comp: 'Basquetebol', grade: '7º Ano', cat: '6º/7º', a: '7º A', b: '7º E', day: '2027-09-15', time: '14:00', venue: 'Ginásio Superior', status: 'finalizada', sA: 24, sB: 15, pA: [12, 12], pB: [7, 8], ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Carlos Eduardo (Mesário)' },
-      { mod: 'Basquetebol', comp: 'Basquetebol', grade: '7º Ano', cat: '6º/7º', a: '7º B', b: '7º C', day: '2027-09-15', time: '15:00', venue: 'Ginásio Superior', status: 'agendada', sA: 0, sB: 0, ref: 'Prof. Marcelo Rocha', scorer: 'Coord. Carlos Eduardo (Mesário)' },
+      { mod: 'Basquetebol', comp: 'Basquetebol', grade: '7º Ano', cat: '6º/7º', a: '7º B', b: '7º C', day: '2027-09-15', time: '15:00', venue: 'Ginásio Superior', status: 'finalizada', sA: 17, sB: 19, pA: [8, 9], pB: [9, 10], ref: 'Prof. Marcelo Rocha', scorer: 'Coord. Carlos Eduardo (Mesário)' },
       // Voleibol 8º e 9º Ano (Grupo A & B) — Dia 2
       { mod: 'Voleibol', comp: 'Voleibol', grade: '9º Ano', cat: '8º/9º', a: '9º A', b: '9º C', day: '2027-09-15', time: '15:45', venue: 'Ginásio Superior', status: 'finalizada', sA: 2, sB: 1, pA: [19, 15, 15], pB: [16, 18, 12], ref: 'Profa. Fernanda Costa', scorer: 'Coord. Carlos Eduardo (Mesário)' },
       { mod: 'Voleibol', comp: 'Voleibol', grade: '9º Ano', cat: '8º/9º', a: '9º B', b: '9º C', day: '2027-09-15', time: '16:30', venue: 'Ginásio Superior', status: 'finalizada', sA: 2, sB: 0, pA: [20, 18], pB: [15, 13], ref: 'Profa. Fernanda Costa', scorer: 'Coord. Carlos Eduardo (Mesário)' },
@@ -295,24 +298,24 @@
       // Handebol Dia 2 (6º, 7º, 8º e 9º Ano + 2º Amarelo acumulado + 1 jogo AO VIVO com Cartão Azul ativo!)
       { mod: 'Handebol', comp: 'Handebol', grade: '6º Ano', cat: '6º/7º', a: '6º A', b: '6º D', day: '2027-09-15', time: '08:00', venue: 'Quadra Externa 1', status: 'finalizada', sA: 6, sB: 6, pA: [3, 3], pB: [4, 2], ref: 'Prof. Marcelo Rocha', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
       { mod: 'Handebol', comp: 'Handebol', grade: '8º Ano', cat: '8º/9º', a: '8º B', b: '8º D', day: '2027-09-15', time: '09:00', venue: 'Quadra Externa 1', status: 'finalizada', sA: 7, sB: 6, pA: [4, 3], pB: [3, 3], ref: 'Prof. Marcelo Rocha', scorer: 'Coord. Ana Paula (Sala de Vidro)', cardSpec: 'handebol_yellow2_accum' },
-      { mod: 'Handebol', comp: 'Handebol', grade: '8º Ano', cat: '8º/9º', a: '8º A', b: '8º C', day: '2027-09-15', time: '10:00', venue: 'Quadra Externa 1', status: 'ao_vivo', sA: 6, sB: 5, pA: [3, 3], pB: [3, 2], ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Ana Paula (Sala de Vidro)', livePeriod: 2, liveClock: 435, activeBlueCard: true },
-      { mod: 'Handebol', comp: 'Handebol', grade: '8º Ano', cat: '8º/9º', a: '8º C', b: '8º E', day: '2027-09-15', time: '11:00', venue: 'Quadra Externa 1', status: 'agendada', sA: 0, sB: 0, ref: 'Prof. Marcelo Rocha', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
+      { mod: 'Handebol', comp: 'Handebol', grade: '8º Ano', cat: '8º/9º', a: '8º A', b: '8º C', day: '2027-09-15', time: '10:00', venue: 'Quadra Externa 1', status: 'ao_vivo', sA: 6, sB: 5, pA: [3, 3], pB: [3, 2], ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Ana Paula (Sala de Vidro)', livePeriod: 2, liveClock: 435, activeBlueCard: true, stoppage: { 2: 2 } },
+      { mod: 'Handebol', comp: 'Handebol', grade: '8º Ano', cat: '8º/9º', a: '8º C', b: '8º E', day: '2027-09-15', time: '11:00', venue: 'Quadra Externa 1', status: 'finalizada', sA: 7, sB: 5, pA: [4, 3], pB: [2, 3], ref: 'Prof. Marcelo Rocha', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
       { mod: 'Handebol', comp: 'Handebol', grade: '7º Ano', cat: '6º/7º', a: '7º A', b: '7º D', day: '2027-09-15', time: '12:00', venue: 'Quadra Externa 1', status: 'finalizada', sA: 8, sB: 5, pA: [4, 4], pB: [2, 3], ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
-      { mod: 'Handebol', comp: 'Handebol', grade: '6º Ano', cat: '6º/7º', a: '6º B', b: '6º C', day: '2027-09-15', time: '13:15', venue: 'Quadra Externa 1', status: 'agendada', sA: 0, sB: 0, ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
-      { mod: 'Handebol', comp: 'Handebol', grade: '9º Ano', cat: '8º/9º', a: '9º A', b: '9º C', day: '2027-09-15', time: '14:15', venue: 'Quadra Externa 1', status: 'agendada', sA: 0, sB: 0, ref: 'Prof. Marcelo Rocha', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
-      { mod: 'Handebol', comp: 'Handebol', grade: '7º Ano', cat: '6º/7º', a: '7º B', b: '7º E', day: '2027-09-15', time: '15:30', venue: 'Quadra Externa 1', status: 'agendada', sA: 0, sB: 0, ref: 'Prof. Marcelo Rocha', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
+      { mod: 'Handebol', comp: 'Handebol', grade: '6º Ano', cat: '6º/7º', a: '6º B', b: '6º C', day: '2027-09-15', time: '13:15', venue: 'Quadra Externa 1', status: 'finalizada', sA: 6, sB: 4, pA: [3, 3], pB: [2, 2], ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
+      { mod: 'Handebol', comp: 'Handebol', grade: '9º Ano', cat: '8º/9º', a: '9º A', b: '9º C', day: '2027-09-15', time: '14:15', venue: 'Quadra Externa 1', status: 'finalizada', sA: 9, sB: 6, pA: [5, 4], pB: [3, 3], ref: 'Prof. Marcelo Rocha', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
+      { mod: 'Handebol', comp: 'Handebol', grade: '7º Ano', cat: '6º/7º', a: '7º B', b: '7º E', day: '2027-09-15', time: '15:30', venue: 'Quadra Externa 1', status: 'finalizada', sA: 8, sB: 5, pA: [4, 4], pB: [2, 3], ref: 'Prof. Marcelo Rocha', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
       { mod: 'Handebol', comp: 'Handebol', grade: '9º Ano', cat: '8º/9º', a: '9º E', b: '9º D', day: '2027-09-15', time: '16:30', venue: 'Quadra Externa 1', status: 'finalizada', sA: 6, sB: 9, pA: [3, 3], pB: [5, 4], ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
 
       // Queimada, Individuais e Culturais Dia 2 (6º, 7º, 8º e 9º Ano)
       { mod: 'Queimada', comp: 'Queimada', grade: '6º Ano', cat: '6º/7º', a: '6º A', b: '6º D', day: '2027-09-15', time: '09:00', venue: 'Quadra Externa 2', status: 'finalizada', sA: 7, sB: 6, pA: [7], pB: [6], ref: 'Profa. Beatriz Lima', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
       { mod: 'Queimada', comp: 'Queimada', grade: '6º Ano', cat: '6º/7º', a: '6º C', b: '6º D', day: '2027-09-15', time: '10:00', venue: 'Quadra Externa 2', status: 'finalizada', sA: 4, sB: 8, pA: [4], pB: [8], ref: 'Profa. Beatriz Lima', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
-      { mod: 'Queimada', comp: 'Queimada', grade: '7º Ano', cat: '6º/7º', a: '7º C', b: '7º E', day: '2027-09-15', time: '11:00', venue: 'Quadra Externa 2', status: 'agendada', sA: 0, sB: 0, ref: 'Profa. Beatriz Lima', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
-      { mod: 'Queimada', comp: 'Queimada', grade: '8º Ano', cat: '8º/9º', a: '8º A', b: '8º D', day: '2027-09-15', time: '13:00', venue: 'Quadra Externa 2', status: 'agendada', sA: 0, sB: 0, ref: 'Profa. Beatriz Lima', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
-      { mod: 'Queimada', comp: 'Queimada', grade: '9º Ano', cat: '8º/9º', a: '9º A', b: '9º B', day: '2027-09-15', time: '14:00', venue: 'Quadra Externa 2', status: 'agendada', sA: 0, sB: 0, ref: 'Profa. Fernanda Costa', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
+      { mod: 'Queimada', comp: 'Queimada', grade: '7º Ano', cat: '6º/7º', a: '7º C', b: '7º E', day: '2027-09-15', time: '11:00', venue: 'Quadra Externa 2', status: 'finalizada', sA: 7, sB: 5, pA: [7], pB: [5], ref: 'Profa. Beatriz Lima', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
+      { mod: 'Queimada', comp: 'Queimada', grade: '8º Ano', cat: '8º/9º', a: '8º A', b: '8º D', day: '2027-09-15', time: '13:00', venue: 'Quadra Externa 2', status: 'finalizada', sA: 8, sB: 4, pA: [8], pB: [4], ref: 'Profa. Beatriz Lima', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
+      { mod: 'Queimada', comp: 'Queimada', grade: '9º Ano', cat: '8º/9º', a: '9º A', b: '9º B', day: '2027-09-15', time: '14:00', venue: 'Quadra Externa 2', status: 'finalizada', sA: 9, sB: 7, pA: [9], pB: [7], ref: 'Profa. Fernanda Costa', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
       { mod: 'Queimada', comp: 'Queimada', grade: '9º Ano', cat: '8º/9º', a: '9º D', b: '9º E', day: '2027-09-15', time: '15:00', venue: 'Quadra Externa 2', status: 'finalizada', sA: 8, sB: 6, pA: [8], pB: [6], ref: 'Profa. Beatriz Lima', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
-      { mod: 'Queimada', comp: 'Queimada', grade: '9º Ano', cat: '8º/9º', a: '9º E', b: '9º D', day: '2027-09-15', time: '16:00', venue: 'Quadra Externa 2', status: 'agendada', sA: 0, sB: 0, ref: 'Profa. Beatriz Lima', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
+      { mod: 'Queimada', comp: 'Queimada', grade: '9º Ano', cat: '8º/9º', a: '9º E', b: '9º D', day: '2027-09-15', time: '16:00', venue: 'Quadra Externa 2', status: 'finalizada', sA: 5, sB: 7, pA: [5], pB: [7], ref: 'Profa. Beatriz Lima', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
       { mod: 'Queimada', comp: 'Queimada', grade: '8º Ano', cat: '8º/9º', a: '8º C', b: '8º E', day: '2027-09-15', time: '17:00', venue: 'Quadra Externa 2', status: 'finalizada', sA: 6, sB: 5, pA: [6], pB: [5], ref: 'Profa. Beatriz Lima', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
-      { mod: 'Tênis de Mesa', comp: 'Tênis de Mesa Fem', gender: 'Feminino', grade: '6º Ano', cat: '6º/7º', a: '6º B', b: '6º C', day: '2027-09-15', time: '13:00', venue: 'Sala de Jogos & E-sports', status: 'agendada', sA: 0, sB: 0, ref: 'Profa. Juliana Alves', scorer: 'Coord. Carlos Eduardo (Mesário)' },
+      { mod: 'Tênis de Mesa', comp: 'Tênis de Mesa Fem', gender: 'Feminino', grade: '6º Ano', cat: '6º/7º', a: '6º B', b: '6º C', day: '2027-09-15', time: '13:00', venue: 'Sala de Jogos & E-sports', status: 'finalizada', sA: 2, sB: 0, pA: [11, 11], pB: [7, 8], ref: 'Profa. Juliana Alves', scorer: 'Coord. Carlos Eduardo (Mesário)' },
       { mod: 'Tênis de Mesa', comp: 'Tênis de Mesa Masc', gender: 'Masculino', grade: '8º Ano', cat: '8º/9º', a: '8º B', b: '8º E', day: '2027-09-15', time: '14:00', venue: 'Sala de Jogos & E-sports', status: 'agendada', sA: 0, sB: 0, ref: 'Profa. Juliana Alves', scorer: 'Coord. Carlos Eduardo (Mesário)' },
       { mod: 'Tênis de Mesa', comp: 'Tênis de Mesa Masc', gender: 'Masculino', grade: '9º Ano', cat: '8º/9º', a: '9º B', b: '9º D', day: '2027-09-15', time: '15:30', venue: 'Sala de Jogos & E-sports', status: 'finalizada', sA: 2, sB: 1, pA: [11, 8, 11], pB: [7, 11, 9], ref: 'Profa. Juliana Alves', scorer: 'Coord. Carlos Eduardo (Mesário)' },
       { mod: 'Cubo Mágico', comp: 'Cubo Mágico', gender: 'Misto', grade: '9º Ano', cat: '8º/9º', a: '9º B', b: '9º E', day: '2027-09-15', time: '16:15', venue: 'Sala de Jogos & E-sports', status: 'agendada', sA: 0, sB: 0, ref: 'Profa. Juliana Alves', scorer: 'Coord. Carlos Eduardo (Mesário)' },
@@ -346,8 +349,30 @@
       { mod: 'Handebol', comp: 'Handebol', grade: '8º/9º', cat: '8º/9º', phase: 'Semifinal', slot: 'SF1', a: '8º A', b: '9º D', day: '2027-09-16', time: '11:00', venue: 'Quadra Externa 1', status: 'agendada', sA: 0, sB: 0, ref: 'Prof. Marcelo Rocha', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
       { mod: 'Handebol', comp: 'Handebol', grade: '8º/9º', cat: '8º/9º', phase: 'Semifinal', slot: 'SF2', a: '9º A', b: '8º B', day: '2027-09-16', time: '12:00', venue: 'Quadra Externa 1', status: 'agendada', sA: 0, sB: 0, ref: 'Prof. Thiago Nogueira', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
 
-      // Futebol Society 6º/7º + 8º/9º Semifinais (8º/9º SF1 & SF2 finalizadas -> Art. 21º 3º/4º automático!)
-      { mod: 'Futebol Society', comp: 'Futebol Society', grade: '6º/7º', cat: '6º/7º', phase: 'Semifinal', slot: 'SF1', a: '6º A', b: '7º C', day: '2027-09-16', time: '09:00', venue: 'Campo', status: 'agendada', sA: 0, sB: 0, ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
+      // Futebol Society 6º/7º + 8º/9º Semifinais (SF1 6º/7º decidida nos PÊNALTIS — Art. 63º; 8º/9º SF1 & SF2 finalizadas -> Art. 21º!)
+      {
+        mod: 'Futebol Society', comp: 'Futebol Society', grade: '6º/7º', cat: '6º/7º', phase: 'Semifinal', slot: 'SF1',
+        a: '6º A', b: '7º C', day: '2027-09-16', time: '09:00', venue: 'Campo', status: 'finalizada',
+        sA: 2, sB: 2, pA: [1, 1], pB: [1, 1], stoppage: { 2: 2 },
+        penalties: {
+          active: true,
+          winner: '6º A',
+          kicksA: [
+            { gender: 'Feminino', scored: true },
+            { gender: 'Masculino', scored: true },
+            { gender: 'Feminino', scored: false },
+            { gender: 'Masculino', scored: true }
+          ],
+          kicksB: [
+            { gender: 'Feminino', scored: true },
+            { gender: 'Masculino', scored: false },
+            { gender: 'Feminino', scored: true },
+            { gender: 'Masculino', scored: false }
+          ]
+        },
+        ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)',
+        obs: 'Empate 2×2 no tempo regulamentar (+2 min de acréscimo no 2º tempo). Decidido nos pênaltis alternados (Art. 63º): 6º A (Brasil) 3 × 2 7º C (Holanda).'
+      },
       { mod: 'Futebol Society', comp: 'Futebol Society', grade: '6º/7º', cat: '6º/7º', phase: 'Semifinal', slot: 'SF2', a: '7º A', b: '6º D', day: '2027-09-16', time: '10:00', venue: 'Campo', status: 'agendada', sA: 0, sB: 0, ref: '', scorer: 'Sala de Vidro' },
       { mod: 'Futebol Society', comp: 'Futebol Society', grade: '8º/9º', cat: '8º/9º', phase: 'Semifinal', slot: 'SF1', a: '8º A', b: '9º D', day: '2027-09-16', time: '11:00', venue: 'Campo', status: 'finalizada', sA: 3, sB: 2, pA: [2, 1], pB: [1, 1], ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
       { mod: 'Futebol Society', comp: 'Futebol Society', grade: '8º/9º', cat: '8º/9º', phase: 'Semifinal', slot: 'SF2', a: '9º A', b: '8º C', day: '2027-09-16', time: '12:00', venue: 'Campo', status: 'finalizada', sA: 4, sB: 1, pA: [2, 2], pB: [0, 1], ref: 'Prof. Ricardo Mendes', scorer: 'Coord. Ana Paula (Sala de Vidro)' },
@@ -592,6 +617,8 @@
         clockSeconds: item.liveClock || (item.status === 'ao_vivo' ? 342 : modCfg.periodSeconds),
         clockRunning: false,
         periodScores,
+        stoppageByPeriod: item.stoppage ? { ...item.stoppage } : {},
+        penalties: item.penalties ? JSON.parse(JSON.stringify(item.penalties)) : null,
         presentA: item.a.startsWith('Vencedor') || item.a.startsWith('A definir') ? [] : rosterIds(item.a, item.mod),
         presentB: item.b.startsWith('Vencedor') || item.b.startsWith('A definir') ? [] : rosterIds(item.b, item.mod),
         checklistDone: item.status !== 'agendada',
@@ -773,7 +800,7 @@
         dates: '14 a 17 de setembro de 2027',
         totalClasses: 19,
         totalModalities: catalog.sports.length,
-        schemaVersion: '2027.5-sim',
+        schemaVersion: '2027.6-sim',
         createdAt: new Date().toISOString()
       },
       catalog,

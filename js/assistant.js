@@ -20,6 +20,39 @@
   const GEMINI_CFG_KEY = 'jip2027_gemini_cfg_v1';
   const HISTORY_KEY = 'jip2027_ai_chat_v1';
   let regLoadedPromise = null;
+  let serverAiStatus = { checked: false, available: false, enabled: false, hasKey: false, model: 'gemini-4-hydrogen' };
+
+  function isLocalServerSession() {
+    const tok = window.JIPAuth && window.JIPAuth.getToken ? window.JIPAuth.getToken() : '';
+    return Boolean(tok && !tok.startsWith('ghp_') && (window.location.protocol === 'http:' || window.location.protocol === 'https:'));
+  }
+
+  async function refreshServerAiStatus() {
+    if (!isLocalServerSession() || !window.JIPAuth || !window.JIPAuth.apiFetch) {
+      serverAiStatus = { checked: true, available: false, enabled: false, hasKey: false, model: 'gemini-4-hydrogen' };
+      updateModePill();
+      return serverAiStatus;
+    }
+    try {
+      const res = await window.JIPAuth.apiFetch('/api/ai/config');
+      if (res.ok) {
+        const d = await res.json();
+        serverAiStatus = {
+          checked: true,
+          available: true,
+          enabled: Boolean(d.enabled && d.hasKey),
+          hasKey: Boolean(d.hasKey),
+          model: String(d.model || 'gemini-4-hydrogen')
+        };
+      } else {
+        serverAiStatus = { checked: true, available: false, enabled: false, hasKey: false, model: 'gemini-4-hydrogen' };
+      }
+    } catch (_) {
+      serverAiStatus = { checked: true, available: false, enabled: false, hasKey: false, model: 'gemini-4-hydrogen' };
+    }
+    updateModePill();
+    return serverAiStatus;
+  }
 
   function norm(str) {
     return String(str || '')
@@ -577,11 +610,21 @@
   function extractInteractionText(data) {
     if (!data) return '';
     if (typeof data.output_text === 'string' && data.output_text.trim()) return data.output_text.trim();
+    if (typeof data.text === 'string' && data.text.trim()) return data.text.trim();
     const parts = [];
     if (Array.isArray(data.steps)) {
       data.steps.forEach((st) => {
-        const list = (st && st.content && st.content.parts) || (st && st.parts) || [];
-        list.forEach((p) => { if (p && typeof p.text === 'string') parts.push(p.text); });
+        if (!st) return;
+        // Interactions API v1: ModelOutputStep.content é array de Content ({ type: 'text', text: '...' })
+        if (Array.isArray(st.content)) {
+          st.content.forEach((item) => {
+            if (item && typeof item.text === 'string') parts.push(item.text);
+          });
+        } else if (st.content && Array.isArray(st.content.parts)) {
+          st.content.parts.forEach((p) => { if (p && typeof p.text === 'string') parts.push(p.text); });
+        } else if (Array.isArray(st.parts)) {
+          st.parts.forEach((p) => { if (p && typeof p.text === 'string') parts.push(p.text); });
+        }
       });
     }
     if (!parts.length && Array.isArray(data.outputs)) {
@@ -592,31 +635,56 @@
     return parts.join('\n').trim();
   }
 
-  async function askGeminiApi(question, cfg) {
+  async function askGeminiApi(question, cfg = null) {
     await ensureRegulamentoLoaded();
     const context = buildSanitizedGeminiContext(question);
     const systemInstruction =
       'Você é o Assistente Oficial do Sistema JIP 2027 (Colégio Poliedro). Responda sempre em português do Brasil, de forma objetiva, clara e prática para professores, árbitros e coordenadores em operação de quadra. Use apenas os dados fornecidos no contexto; se algo não estiver no contexto, informe educadamente. Nunca invente placares ou regras. Use tópicos curtos.';
 
+    const promptText = `CONTEXTO ATUAL DO SISTEMA JIP 2027:\n${context}\n\nPERGUNTA DO OPERADOR:\n${question}`;
+    const explicitKey = cfg && cfg.apiKey ? String(cfg.apiKey).trim() : '';
+    const model = (cfg && cfg.model) || (serverAiStatus.enabled ? serverAiStatus.model : getGeminiConfig().model) || 'gemini-4-hydrogen';
+
+    // 1. Proxy seguro no servidor local (chave fica protegida em data/jip2027-ai.json, nunca exposta ao navegador)
+    if (!explicitKey && serverAiStatus.enabled && serverAiStatus.hasKey && window.JIPAuth && window.JIPAuth.apiFetch) {
+      const res = await window.JIPAuth.apiFetch('/api/ai/chat', {
+        method: 'POST',
+        body: JSON.stringify({
+          input: promptText,
+          systemInstruction,
+          model
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || `Servidor IA HTTP ${res.status}`);
+      }
+      const text = extractInteractionText(data);
+      if (!text) throw new Error('Resposta vazia do proxy Gemini.');
+      return text;
+    }
+
+    // 2. Chamada direta via Interactions API v1 (GitHub Pages / chave local no dispositivo)
+    const apiKey = explicitKey || getGeminiConfig().apiKey;
+    if (!apiKey) throw new Error('Chave Gemini API não configurada.');
+
     const res = await fetch('https://generativelanguage.googleapis.com/v1/interactions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-goog-api-key': cfg.apiKey
+        'x-goog-api-key': apiKey
       },
       body: JSON.stringify({
-        model: cfg.model || 'gemini-4-hydrogen',
+        model,
         system_instruction: systemInstruction,
         store: false,
-        input: {
-          parts: [{ text: `CONTEXTO ATUAL DO SISTEMA JIP 2027:\n${context}\n\nPERGUNTA DO OPERADOR:\n${question}` }]
-        }
+        input: promptText
       })
     });
 
     if (!res.ok) {
       const errTxt = await res.text().catch(() => '');
-      throw new Error(`Gemini API HTTP ${res.status}: ${errTxt.slice(0, 120)}`);
+      throw new Error(`Gemini API HTTP ${res.status}: ${errTxt.slice(0, 140)}`);
     }
     const data = await res.json();
     const text = extractInteractionText(data);
@@ -634,15 +702,26 @@
     return `<p>${html}</p>`;
   }
 
+  function isGeminiActiveNow() {
+    const localCfg = getGeminiConfig();
+    if (!navigator.onLine) return { active: false, via: 'offline', model: localCfg.model };
+    if (serverAiStatus.enabled && serverAiStatus.hasKey) {
+      return { active: true, via: 'server', model: serverAiStatus.model };
+    }
+    if (localCfg.enabled && localCfg.apiKey) {
+      return { active: true, via: 'browser', model: localCfg.model };
+    }
+    return { active: false, via: 'offline', model: localCfg.model };
+  }
+
   async function answerQuestion(question) {
     const localAns = await runLocalEngine(question);
-    const cfg = getGeminiConfig();
+    if (!serverAiStatus.checked) await refreshServerAiStatus();
+    const status = isGeminiActiveNow();
 
-    // No modo híbrido com Gemini ativo e internet disponível, usa Gemini para perguntas abertas/complexas
-    const isDirectLiveQuery = /ao vivo|suspens|sem arbitro|gincana|classificacao|ranking/.test(norm(question));
-    if (cfg.enabled && navigator.onLine && !isDirectLiveQuery) {
+    if (status.active) {
       try {
-        const aiText = await askGeminiApi(question, cfg);
+        const aiText = await askGeminiApi(question, status.via === 'server' ? { model: status.model } : getGeminiConfig());
         return {
           source: 'gemini',
           html: simpleMarkdownToHtml(aiText),
@@ -671,9 +750,11 @@
   function updateModePill() {
     const pill = document.getElementById('jipAiModePill');
     if (!pill) return;
-    const cfg = getGeminiConfig();
-    if (cfg.enabled && navigator.onLine) {
-      pill.textContent = `✨ Híbrido (${cfg.model})`;
+    const st = isGeminiActiveNow();
+    if (st.active) {
+      pill.textContent = st.via === 'server'
+        ? `✨ Gemini Servidor (${st.model})`
+        : `✨ Gemini (${st.model})`;
       pill.style.background = 'rgba(16,185,129,0.22)';
       pill.style.color = '#A7F3D0';
     } else {
@@ -819,6 +900,7 @@
     });
 
     updateModePill();
+    refreshServerAiStatus();
   }
 
   window.JIPAssistant = {
@@ -826,6 +908,8 @@
     ask: answerQuestion,
     getGeminiConfig,
     saveGeminiConfig,
+    refreshServerAiStatus,
+    getServerAiStatus: () => ({ ...serverAiStatus }),
     testGeminiConnection: async (apiKey, model) => {
       const txt = await askGeminiApi('Responda em 1 frase curta confirmando que a conexão com o Assistente JIP 2027 está ativa.', { apiKey, model });
       return txt;

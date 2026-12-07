@@ -13,6 +13,7 @@
  */
 
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -26,6 +27,7 @@ const BACKUPS_DIR = path.join(DATA_DIR, 'backups');
 const BACKUPS_DIR_WITH_SEP = BACKUPS_DIR.endsWith(path.sep) ? BACKUPS_DIR : BACKUPS_DIR + path.sep;
 const STATE_FILE = path.join(DATA_DIR, 'jip2027-cloud-state.json');
 const AUTH_FILE = path.join(DATA_DIR, 'jip2027-auth.json');
+const AI_CONFIG_FILE = path.join(DATA_DIR, 'jip2027-ai.json');
 const MAX_BODY_BYTES = 15 * 1024 * 1024;
 const MAX_SERVER_BACKUPS = 30;
 const IDLE_MS = 60 * 60 * 1000;
@@ -56,6 +58,83 @@ function resolveSafeBackupPath(filename) {
   const full = path.resolve(path.join(BACKUPS_DIR, name));
   if (!full.startsWith(BACKUPS_DIR_WITH_SEP)) return null;
   return full;
+}
+
+function loadAiConfig() {
+  try {
+    if (fs.existsSync(AI_CONFIG_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(AI_CONFIG_FILE, 'utf8'));
+      return {
+        enabled: Boolean(parsed.enabled && parsed.apiKey),
+        model: String(parsed.model || 'gemini-4-hydrogen'),
+        apiKey: String(parsed.apiKey || '').trim()
+      };
+    }
+  } catch (_) {}
+  return { enabled: false, model: 'gemini-4-hydrogen', apiKey: '' };
+}
+
+function saveAiConfig(cfg) {
+  fs.writeFileSync(AI_CONFIG_FILE, JSON.stringify(cfg, null, 2), 'utf8');
+}
+
+function extractGeminiInteractionText(data) {
+  if (!data) return '';
+  if (typeof data.output_text === 'string' && data.output_text.trim()) return data.output_text.trim();
+  const parts = [];
+  if (Array.isArray(data.steps)) {
+    for (const st of data.steps) {
+      if (!st) continue;
+      if (Array.isArray(st.content)) {
+        for (const item of st.content) {
+          if (item && typeof item.text === 'string') parts.push(item.text);
+        }
+      } else if (st.content && Array.isArray(st.content.parts)) {
+        for (const p of st.content.parts) {
+          if (p && typeof p.text === 'string') parts.push(p.text);
+        }
+      }
+    }
+  }
+  if (!parts.length && Array.isArray(data.outputs)) {
+    for (const o of data.outputs) {
+      if (o && typeof o.text === 'string') parts.push(o.text);
+    }
+  }
+  return parts.join('\n').trim();
+}
+
+function callGeminiInteractions(apiKey, payloadObj) {
+  return new Promise((resolve, reject) => {
+    const bodyStr = JSON.stringify(payloadObj);
+    const req = https.request(
+      'https://generativelanguage.googleapis.com/v1/interactions',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Content-Length': Buffer.byteLength(bodyStr),
+          'x-goog-api-key': apiKey
+        },
+        timeout: 25000
+      },
+      (resp) => {
+        let raw = '';
+        resp.on('data', (c) => { raw += c; });
+        resp.on('end', () => {
+          if (resp.statusCode >= 200 && resp.statusCode < 300) {
+            try { resolve(JSON.parse(raw)); } catch (e) { reject(e); }
+          } else {
+            reject(new Error(`Gemini HTTP ${resp.statusCode}: ${raw.slice(0, 140)}`));
+          }
+        });
+      }
+    );
+    req.on('timeout', () => { req.destroy(new Error('Tempo esgotado na Gemini API.')); });
+    req.on('error', reject);
+    req.write(bodyStr);
+    req.end();
+  });
 }
 
 function saveServerBackupFile(snapshotObj, label, actorName, kind = 'manual') {
@@ -807,6 +886,69 @@ const server = http.createServer(async (req, res) => {
       return sendJson(req, res, 200, { ok: true });
     } catch (_) {
       return sendJson(req, res, 400, { ok: false, error: 'Erro ao excluir backup do servidor.' });
+    }
+  }
+
+  if (pathname === '/api/ai/config' && req.method === 'GET') {
+    const auth = getAuthSession(req);
+    if (!auth) return sendJson(req, res, 401, { ok: false, error: 'Autenticação obrigatória.' });
+    const cfg = loadAiConfig();
+    return sendJson(req, res, 200, { ok: true, enabled: Boolean(cfg.enabled && cfg.apiKey), model: cfg.model, hasKey: Boolean(cfg.apiKey) });
+  }
+
+  if (pathname === '/api/ai/config' && req.method === 'POST') {
+    const auth = getAuthSession(req);
+    if (!auth || !isMaster(auth.user) || auth.user.mustChangePassword) {
+      return sendJson(req, res, 403, { ok: false, error: 'Apenas Administrador Master pode configurar a Gemini API.' });
+    }
+    try {
+      const body = await readJsonBody(req);
+      const cfg = loadAiConfig();
+      const allowed = ['gemini-4-hydrogen', 'gemini-4-argon', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+      const model = allowed.includes(String(body.model || '').trim()) ? String(body.model).trim() : cfg.model;
+      if (body.clearKey) {
+        cfg.apiKey = '';
+        cfg.enabled = false;
+      } else {
+        if (body.apiKey && String(body.apiKey).trim()) cfg.apiKey = String(body.apiKey).trim();
+        cfg.model = model;
+        cfg.enabled = Boolean(body.enabled && cfg.apiKey);
+      }
+      saveAiConfig(cfg);
+      if (cloudState.snapshot) {
+        appendAudit(auth.user.name, auth.user.role, 'CONFIG_GEMINI_AI', `Atualizou configuração Gemini no servidor (ativo=${cfg.enabled}, modelo=${cfg.model}).`);
+        saveState();
+      }
+      return sendJson(req, res, 200, { ok: true, enabled: cfg.enabled, model: cfg.model, hasKey: Boolean(cfg.apiKey) });
+    } catch (_) {
+      return sendJson(req, res, 400, { ok: false, error: 'Erro ao salvar configuração Gemini.' });
+    }
+  }
+
+  if (pathname === '/api/ai/chat' && req.method === 'POST') {
+    const auth = getAuthSession(req);
+    if (!auth || auth.user.mustChangePassword) {
+      return sendJson(req, res, 401, { ok: false, error: 'Autenticação obrigatória.' });
+    }
+    try {
+      const body = await readJsonBody(req);
+      const cfg = loadAiConfig();
+      const useKey = (body.testApiKey && isMaster(auth.user)) ? String(body.testApiKey).trim() : cfg.apiKey;
+      if (!useKey) return sendJson(req, res, 400, { ok: false, error: 'Nenhuma chave Gemini API configurada no servidor.' });
+      const useModel = String(body.model || cfg.model || 'gemini-4-hydrogen').trim();
+      const promptInput = String(body.input || '').trim();
+      if (!promptInput) return sendJson(req, res, 400, { ok: false, error: 'Pergunta vazia.' });
+      const gResp = await callGeminiInteractions(useKey, {
+        model: useModel,
+        system_instruction: String(body.systemInstruction || 'Você é o Assistente Oficial do Sistema JIP 2027 (Colégio Poliedro). Responda em português do Brasil.'),
+        store: false,
+        input: promptInput
+      });
+      const text = extractGeminiInteractionText(gResp);
+      if (!text) return sendJson(req, res, 502, { ok: false, error: 'Resposta vazia da Gemini API.' });
+      return sendJson(req, res, 200, { ok: true, text, model: useModel });
+    } catch (err) {
+      return sendJson(req, res, 502, { ok: false, error: err.message });
     }
   }
 

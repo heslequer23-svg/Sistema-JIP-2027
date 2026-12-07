@@ -19,7 +19,9 @@ $BackupsDir = Join-Path $DataDir "backups"
 $BackupsDirWithSep = $BackupsDir.TrimEnd('\') + '\'
 $StateFile = Join-Path $DataDir "jip2027-cloud-state.json"
 $AuthFile = Join-Path $DataDir "jip2027-auth.json"
+$AiConfigFile = Join-Path $DataDir "jip2027-ai.json"
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+try { [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12 } catch {}
 $MaxBodyBytes = 15 * 1024 * 1024
 $MaxServerBackups = 30
 
@@ -221,6 +223,58 @@ function Load-AuthUsers {
 function Save-AuthUsers($UsersArray) {
   $store = [PSCustomObject]@{ users = @($UsersArray) }
   Write-Utf8File $AuthFile ($store | ConvertTo-Json -Depth 10)
+}
+
+function Load-AiConfig {
+  if (-not (Test-Path $AiConfigFile)) {
+    return [PSCustomObject]@{ enabled = $false; model = "gemini-4-hydrogen"; apiKey = "" }
+  }
+  try {
+    $raw = [System.IO.File]::ReadAllText($AiConfigFile, $Utf8NoBom)
+    $obj = $raw | ConvertFrom-Json
+    return [PSCustomObject]@{
+      enabled = [bool]$obj.enabled
+      model   = if ($obj.model) { [string]$obj.model } else { "gemini-4-hydrogen" }
+      apiKey  = if ($obj.apiKey) { ([string]$obj.apiKey).Trim() } else { "" }
+    }
+  } catch {
+    return [PSCustomObject]@{ enabled = $false; model = "gemini-4-hydrogen"; apiKey = "" }
+  }
+}
+
+function Save-AiConfig($CfgObj) {
+  Write-Utf8File $AiConfigFile ($CfgObj | ConvertTo-Json -Depth 5)
+}
+
+function Extract-GeminiInteractionText($Data) {
+  if ($null -eq $Data) { return "" }
+  if ($Data.output_text) { return ([string]$Data.output_text).Trim() }
+  $parts = @()
+  if ($null -ne $Data.steps) {
+    foreach ($st in @($Data.steps)) {
+      if ($null -ne $st.content) {
+        if ($st.content -is [System.Array] -or $st.content -is [System.Collections.IList]) {
+          foreach ($item in $st.content) {
+            if ($item.text) { $parts += [string]$item.text }
+          }
+        } elseif ($null -ne $st.content.parts) {
+          foreach ($p in @($st.content.parts)) {
+            if ($p.text) { $parts += [string]$p.text }
+          }
+        }
+      } elseif ($null -ne $st.parts) {
+        foreach ($p in @($st.parts)) {
+          if ($p.text) { $parts += [string]$p.text }
+        }
+      }
+    }
+  }
+  if ($parts.Count -eq 0 -and $null -ne $Data.outputs) {
+    foreach ($o in @($Data.outputs)) {
+      if ($o.text) { $parts += [string]$o.text }
+    }
+  }
+  return ($parts -join "`n").Trim()
 }
 
 function Ensure-StateFile {
@@ -1011,6 +1065,114 @@ try {
         Send-JsonResponse $res 200 @{ ok=$true }
       } catch {
         Send-JsonResponse $res 400 @{ ok=$false; error="Erro ao excluir backup do servidor." }
+      }
+      continue
+    }
+
+    # 9C. Assistente IA Gemini — Proxy Seguro no Servidor (/api/ai/*)
+    if ($path -eq "/api/ai/config" -and $req.HttpMethod -eq "GET") {
+      $auth = Get-AuthenticatedSession $req
+      if ($null -eq $auth) {
+        Send-JsonResponse $res 401 @{ ok=$false; error="Autenticação obrigatória." }
+        continue
+      }
+      $cfg = Load-AiConfig
+      Send-JsonResponse $res 200 @{
+        ok      = $true
+        enabled = ([bool]$cfg.enabled -and [bool]$cfg.apiKey)
+        model   = [string]$cfg.model
+        hasKey  = [bool]($cfg.apiKey.Length -gt 0)
+      }
+      continue
+    }
+
+    if ($path -eq "/api/ai/config" -and $req.HttpMethod -eq "POST") {
+      $auth = Get-AuthenticatedSession $req
+      if ($null -eq $auth -or -not (Test-IsMaster $auth.user) -or [bool]$auth.user.mustChangePassword) {
+        Send-JsonResponse $res 403 @{ ok=$false; error="Apenas Administrador Master pode configurar a Gemini API no servidor." }
+        continue
+      }
+      try {
+        $body = Read-JsonRequest $req
+        $cfg = Load-AiConfig
+        $allowedModels = @("gemini-4-hydrogen", "gemini-4-argon", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
+        $reqModel = if ($body.model) { ([string]$body.model).Trim() } else { [string]$cfg.model }
+        if ($reqModel -notin $allowedModels) { $reqModel = "gemini-4-hydrogen" }
+
+        if ([bool]$body.clearKey) {
+          $cfg.apiKey = ""
+          $cfg.enabled = $false
+        } else {
+          if ($null -ne $body.apiKey -and ([string]$body.apiKey).Trim().Length -gt 0) {
+            $cfg.apiKey = ([string]$body.apiKey).Trim()
+          }
+          $cfg.model = $reqModel
+          $cfg.enabled = ([bool]$body.enabled -and $cfg.apiKey.Length -gt 0)
+        }
+        Save-AiConfig $cfg
+        $st = Load-CloudState
+        if ($null -ne $st.snapshot) {
+          Append-ServerAuditLog $st ([string]$auth.user.name) ([string]$auth.user.role) "CONFIG_GEMINI_AI" "Atualizou configuração Gemini no servidor (ativo=$($cfg.enabled), modelo=$($cfg.model))."
+          Save-CloudState $st
+        }
+        Send-JsonResponse $res 200 @{
+          ok      = $true
+          enabled = [bool]$cfg.enabled
+          model   = [string]$cfg.model
+          hasKey  = [bool]($cfg.apiKey.Length -gt 0)
+        }
+      } catch {
+        Send-JsonResponse $res 400 @{ ok=$false; error="Erro ao salvar configuração Gemini no servidor." }
+      }
+      continue
+    }
+
+    if ($path -eq "/api/ai/chat" -and $req.HttpMethod -eq "POST") {
+      $auth = Get-AuthenticatedSession $req
+      if ($null -eq $auth -or [bool]$auth.user.mustChangePassword) {
+        Send-JsonResponse $res 401 @{ ok=$false; error="Sessão autenticada obrigatória." }
+        continue
+      }
+      try {
+        $body = Read-JsonRequest $req
+        $cfg = Load-AiConfig
+        $useKey = if ($body.testApiKey -and (Test-IsMaster $auth.user)) { ([string]$body.testApiKey).Trim() } else { [string]$cfg.apiKey }
+        if (-not $useKey) {
+          Send-JsonResponse $res 400 @{ ok=$false; error="Nenhuma chave Gemini API configurada no servidor." }
+          continue
+        }
+        $useModel = if ($body.model) { ([string]$body.model).Trim() } else { [string]$cfg.model }
+        if (-not $useModel) { $useModel = "gemini-4-hydrogen" }
+        $promptInput = ([string]$body.input).Trim()
+        if (-not $promptInput) {
+          Send-JsonResponse $res 400 @{ ok=$false; error="Pergunta vazia." }
+          continue
+        }
+        $sysInstr = if ($body.systemInstruction) { [string]$body.systemInstruction } else { "Você é o Assistente Oficial do Sistema JIP 2027 (Colégio Poliedro). Responda em português do Brasil." }
+
+        $payloadObj = [PSCustomObject]@{
+          model              = $useModel
+          system_instruction = $sysInstr
+          store              = $false
+          input              = $promptInput
+        }
+        $payloadBytes = [System.Text.Encoding]::UTF8.GetBytes(($payloadObj | ConvertTo-Json -Depth 6 -Compress))
+        $gResp = Invoke-RestMethod -Uri "https://generativelanguage.googleapis.com/v1/interactions" `
+          -Method Post `
+          -Headers @{ "x-goog-api-key" = $useKey } `
+          -ContentType "application/json; charset=utf-8" `
+          -Body $payloadBytes `
+          -TimeoutSec 25
+
+        $replyText = Extract-GeminiInteractionText $gResp
+        if (-not $replyText) {
+          Send-JsonResponse $res 502 @{ ok=$false; error="A Gemini API retornou resposta vazia." }
+          continue
+        }
+        Send-JsonResponse $res 200 @{ ok=$true; text=$replyText; model=$useModel }
+      } catch {
+        $msg = $_.Exception.Message
+        Send-JsonResponse $res 502 @{ ok=$false; error="Falha ao consultar Gemini API: $msg" }
       }
       continue
     }

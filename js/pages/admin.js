@@ -1025,13 +1025,41 @@
   // Adicionar Operador RBAC (abre modal com perfis predefinidos e seleção de categorias)
   document.getElementById('btnAddUser').addEventListener('click', () => openUserModal(null));
 
-  // Configuração do Assistente IA Híbrido (Offline / Gemini API)
-  function loadAiConfigForm() {
+  // Configuração do Assistente IA Híbrido (Offline / Proxy Servidor / Gemini API Direto)
+  let serverAiAvailable = false;
+  let serverAiHasKey = false;
+
+  async function loadAiConfigForm() {
     const modeSel = document.getElementById('aiModeToggle');
     const modelSel = document.getElementById('aiGeminiModel');
     const keyInp = document.getElementById('aiGeminiKey');
+    const keyLabel = document.getElementById('aiGeminiKeyLabel');
     const chip = document.getElementById('aiCfgStatusChip');
     if (!modeSel) return;
+
+    serverAiAvailable = false;
+    serverAiHasKey = false;
+
+    if (!isStaticDemoSession()) {
+      try {
+        const res = await apiFetch('/api/ai/config');
+        if (res.ok) {
+          const srv = await res.json();
+          serverAiAvailable = true;
+          serverAiHasKey = Boolean(srv.hasKey);
+          modeSel.value = srv.enabled && srv.hasKey ? 'hybrid' : 'offline';
+          modelSel.value = srv.model || 'gemini-4-hydrogen';
+          keyInp.value = '';
+          keyInp.placeholder = srv.hasKey ? '🔒 Chave salva no servidor (deixe vazio p/ manter)' : 'AIza... (será salva em data/jip2027-ai.json)';
+          if (keyLabel) keyLabel.textContent = 'Chave Gemini API (Servidor — toda a equipe)';
+          if (chip) {
+            chip.textContent = srv.enabled && srv.hasKey ? `✨ Gemini Servidor (${srv.model})` : '⚡ Modo Local Offline';
+          }
+          return;
+        }
+      } catch (_) {}
+    }
+
     let cfg = { enabled: false, apiKey: '', model: 'gemini-4-hydrogen' };
     try {
       const raw = localStorage.getItem('jip2027_gemini_cfg_v1');
@@ -1040,20 +1068,45 @@
     modeSel.value = cfg.enabled && cfg.apiKey ? 'hybrid' : 'offline';
     modelSel.value = cfg.model || 'gemini-4-hydrogen';
     keyInp.value = cfg.apiKey || '';
+    keyInp.placeholder = 'AIza... (salva apenas neste navegador)';
+    if (keyLabel) keyLabel.textContent = 'Chave Gemini API (local neste navegador)';
     if (chip) {
-      chip.textContent = cfg.enabled && cfg.apiKey ? `✨ Híbrido (${cfg.model})` : '⚡ Modo Local Offline';
+      chip.textContent = cfg.enabled && cfg.apiKey ? `✨ Gemini (${cfg.model})` : '⚡ Modo Local Offline';
     }
   }
   loadAiConfigForm();
 
   const btnSaveAi = document.getElementById('btnSaveAiCfg');
   if (btnSaveAi) {
-    btnSaveAi.addEventListener('click', () => {
+    btnSaveAi.addEventListener('click', async () => {
       const enabled = document.getElementById('aiModeToggle').value === 'hybrid';
       const model = document.getElementById('aiGeminiModel').value;
       const apiKey = document.getElementById('aiGeminiKey').value.trim();
+
+      if (serverAiAvailable) {
+        if (enabled && !apiKey && !serverAiHasKey) {
+          return toast('Informe sua chave da Gemini API (AIza...) para ativar no servidor.', 'warn');
+        }
+        try {
+          const r = await apiFetch('/api/ai/config', {
+            method: 'POST',
+            body: JSON.stringify({ enabled, model, apiKey })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) return toast(d.error || 'Erro ao salvar configuração Gemini no servidor.', 'error');
+          if (window.JIPAssistant && window.JIPAssistant.refreshServerAiStatus) {
+            await window.JIPAssistant.refreshServerAiStatus();
+          }
+          await loadAiConfigForm();
+          toast(d.enabled ? `✅ Gemini (${d.model}) ativado no servidor para toda a equipe!` : 'Assistente IA configurado em Modo Local 100% Offline!', 'success');
+        } catch (err) {
+          toast('Erro ao salvar no servidor: ' + err.message, 'error');
+        }
+        return;
+      }
+
       if (enabled && !apiKey) {
-        return toast('Informe sua chave da Gemini API para ativar o Modo Híbrido.', 'warn');
+        return toast('Informe sua chave da Gemini API para ativar o Modo Gemini.', 'warn');
       }
       const saved = { enabled: enabled && Boolean(apiKey), model, apiKey };
       if (window.JIPAssistant && window.JIPAssistant.saveGeminiConfig) {
@@ -1061,8 +1114,8 @@
       } else {
         localStorage.setItem('jip2027_gemini_cfg_v1', JSON.stringify(saved));
       }
-      loadAiConfigForm();
-      toast(saved.enabled ? `Assistente IA configurado em Modo Híbrido (${model})!` : 'Assistente IA configurado em Modo Local 100% Offline!', 'success');
+      await loadAiConfigForm();
+      toast(saved.enabled ? `✅ Gemini (${model}) ativado neste navegador!` : 'Assistente IA configurado em Modo Local 100% Offline!', 'success');
     });
   }
 
@@ -1071,15 +1124,32 @@
     btnTestAi.addEventListener('click', async () => {
       const apiKey = document.getElementById('aiGeminiKey').value.trim();
       const model = document.getElementById('aiGeminiModel').value;
-      if (!apiKey) return toast('Informe a chave Gemini API para testar a conexão.', 'warn');
-      if (!window.JIPAssistant || !window.JIPAssistant.testGeminiConnection) {
-        return toast('Assistente ainda carregando, tente novamente em 1 segundo.', 'info');
+      if (!apiKey && !(serverAiAvailable && serverAiHasKey)) {
+        return toast('Informe a chave Gemini API (AIza...) para testar a conexão.', 'warn');
       }
       btnTestAi.disabled = true;
       btnTestAi.textContent = '⏳ Testando...';
       try {
-        const reply = await window.JIPAssistant.testGeminiConnection(apiKey, model);
-        toast(`✅ Gemini conectado: ${reply.slice(0, 90)}`, 'success');
+        let reply = '';
+        if (serverAiAvailable) {
+          const r = await apiFetch('/api/ai/chat', {
+            method: 'POST',
+            body: JSON.stringify({
+              input: 'Responda em 1 frase curta em português confirmando que a conexão Gemini do Sistema JIP 2027 está ativa.',
+              model,
+              testApiKey: apiKey || ''
+            })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.ok) throw new Error(d.error || `HTTP ${r.status}`);
+          reply = d.text || 'Conectado!';
+        } else {
+          if (!window.JIPAssistant || !window.JIPAssistant.testGeminiConnection) {
+            throw new Error('Assistente ainda carregando, tente em 1 segundo.');
+          }
+          reply = await window.JIPAssistant.testGeminiConnection(apiKey, model);
+        }
+        toast(`✅ Gemini conectado: ${reply.slice(0, 100)}`, 'success');
       } catch (err) {
         toast(`Falha na conexão Gemini: ${err.message}`, 'error');
       } finally {
@@ -1091,12 +1161,20 @@
 
   const btnClearAi = document.getElementById('btnClearAiKey');
   if (btnClearAi) {
-    btnClearAi.addEventListener('click', () => {
+    btnClearAi.addEventListener('click', async () => {
       localStorage.removeItem('jip2027_gemini_cfg_v1');
+      if (serverAiAvailable) {
+        try {
+          await apiFetch('/api/ai/config', { method: 'POST', body: JSON.stringify({ clearKey: true }) });
+        } catch (_) {}
+      }
       if (window.JIPAssistant && window.JIPAssistant.saveGeminiConfig) {
         window.JIPAssistant.saveGeminiConfig({ enabled: false, apiKey: '', model: 'gemini-4-hydrogen' });
       }
-      loadAiConfigForm();
+      if (window.JIPAssistant && window.JIPAssistant.refreshServerAiStatus) {
+        await window.JIPAssistant.refreshServerAiStatus();
+      }
+      await loadAiConfigForm();
       toast('Chave removida. Assistente operando em Modo Local 100% Offline.', 'info');
     });
   }

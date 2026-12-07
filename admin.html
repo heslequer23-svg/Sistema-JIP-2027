@@ -229,13 +229,13 @@
         </div>
       </section>
 
-      <!-- Configuração do Assistente IA Híbrido (Offline Local + Gemini API opcional) -->
+      <!-- Configuração do Assistente IA Híbrido (Offline Local + Gemini API) -->
       <section class="card mt-2">
         <div class="card-header">
           <div>
-            <h2 class="card-title">🤖 Assistente IA JIP 2027 — Modo Híbrido (Opcional Gemini API)</h2>
-            <div class="text-muted" style="font-size:0.78rem;">
-              O Assistente já funciona <strong>100% offline/grátis</strong> consultando jogos, classificação, suspensões e os 158 artigos do regulamento. Opcionalmente, ative abaixo a <strong>Gemini API</strong> neste dispositivo (a chave fica salva apenas localmente e nunca entra em backups ou no Git).
+            <h2 class="card-title">🤖 Assistente IA JIP 2027 — Integração Oficial Gemini API</h2>
+            <div class="text-muted" style="font-size:0.78rem;" id="aiCfgScopeHint">
+              O Assistente já funciona <strong>100% offline/grátis</strong>. Ao informar sua chave do <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:700;">Google AI Studio</a>, o sistema passa a responder com a <strong>Gemini Interactions API (v1)</strong> e dados ao vivo do torneio (com fallback automático offline). A chave nunca entra em backups ou no Git.
             </div>
           </div>
           <span class="chip chip-sport" id="aiCfgStatusChip">⚡ Modo Local Offline</span>
@@ -245,23 +245,25 @@
             <label for="aiModeToggle">Modo de Operação</label>
             <select id="aiModeToggle" class="select">
               <option value="offline">⚡ 100% Local Offline (Padrão)</option>
-              <option value="hybrid">✨ Híbrido (Local + Gemini API)</option>
+              <option value="hybrid">✨ Gemini API Ativo (+ Fallback Offline)</option>
             </select>
           </div>
           <div class="field">
-            <label for="aiGeminiModel">Modelo Gemini</label>
+            <label for="aiGeminiModel">Modelo Gemini (Atual)</label>
             <select id="aiGeminiModel" class="select">
               <option value="gemini-4-hydrogen">gemini-4-hydrogen (Recomendado • Equilibrado)</option>
-              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra-rápido)</option>
+              <option value="gemini-4-argon">gemini-4-argon (Raciocínio Avançado)</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra-rápido • Baixo custo)</option>
+              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Leve • Alta frequência)</option>
             </select>
           </div>
           <div class="field">
-            <label for="aiGeminiKey">Chave Gemini API (local neste aparelho)</label>
+            <label for="aiGeminiKey" id="aiGeminiKeyLabel">Chave Gemini API (AIza...)</label>
             <input id="aiGeminiKey" class="input" type="password" autocomplete="off" placeholder="AIza...">
           </div>
         </div>
         <div class="flex-row">
-          <button type="button" class="btn btn-primary" id="btnSaveAiCfg">💾 Salvar Configuração da IA</button>
+          <button type="button" class="btn btn-primary" id="btnSaveAiCfg">💾 Salvar &amp; Ativar Gemini</button>
           <button type="button" class="btn btn-outline" id="btnTestAiCfg">🔌 Testar Conexão Gemini</button>
           <button type="button" class="btn btn-outline" id="btnClearAiKey">🧹 Remover Chave</button>
         </div>

@@ -18,6 +18,7 @@
   }
 
   let loadedBackupObj = null;
+  let loadedBackupFileName = '';
   let modalSelectedRole = 'arbitro';
   const VALID_ADMIN_TABS = ['operacao', 'auditoria', 'manutencao'];
 
@@ -35,6 +36,9 @@
     if (updateHash && window.history && window.history.replaceState) {
       const newHash = target === 'operacao' ? '' : `#${target}`;
       window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${newHash}`);
+    }
+    if (target === 'manutencao' && typeof renderBackupCenter === 'function') {
+      renderBackupCenter();
     }
   }
 
@@ -467,36 +471,427 @@
         <td>${escapeHtml(l.details)}</td>
       </tr>
     `).join('');
+
+    // 5. Central de Backup & Pontos de Restauração
+    renderBackupCenter();
   }
 
-  // Backup Download (sanitizado — nunca inclui senhas ou hashes)
+  // =========================================================================
+  // CENTRAL AVANÇADA DE BACKUP, SNAPSHOTS, PRÉVIA SELETIVA & SERVIDOR LOCAL
+  // =========================================================================
+  function isStaticDemoSession() {
+    const tok = window.JIPAuth && window.JIPAuth.getToken ? window.JIPAuth.getToken() : '';
+    return !tok || tok.startsWith('ghp_');
+  }
+
+  function formatShortDateTime(iso) {
+    if (!iso) return '—';
+    try {
+      return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    } catch (_) {
+      return String(iso);
+    }
+  }
+
+  function formatRelativeBackupAge(iso) {
+    if (!iso) return { text: 'Nenhum exportado', warn: true, sub: 'Baixe um backup JSON de segurança' };
+    const diffMs = Date.now() - new Date(iso).getTime();
+    const mins = Math.max(0, Math.floor(diffMs / 60000));
+    if (mins < 2) return { text: 'Agora mesmo', warn: false, sub: formatShortDateTime(iso) };
+    if (mins < 60) return { text: `Há ${mins} min`, warn: false, sub: formatShortDateTime(iso) };
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return { text: `Há ${hours}h`, warn: hours >= 12, sub: formatShortDateTime(iso) };
+    const days = Math.floor(hours / 24);
+    return { text: `Há ${days} dia(s)`, warn: true, sub: formatShortDateTime(iso) };
+  }
+
+  async function renderBackupCenter() {
+    const kpiBox = document.getElementById('backupHealthKpis');
+    if (!kpiBox || !window.JIPDB.getBackupHealthStats) return;
+
+    const stats = window.JIPDB.getBackupHealthStats();
+    const snaps = await window.JIPDB.listLocalSnapshots();
+    const age = formatRelativeBackupAge(stats.lastExport && stats.lastExport.at);
+
+    kpiBox.innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">💾 Tamanho da Base</div>
+        <div class="kpi-value">${stats.sizeKb} KB</div>
+        <div class="kpi-sub">${stats.customJerseysCount} camisa(s) com foto • ${stats.logsCount} logs</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">⚽ Dados Esportivos</div>
+        <div class="kpi-value">${stats.matchesCount} jogos</div>
+        <div class="kpi-sub">${stats.finalizedCount} finaliz. • ${stats.liveCount} ao vivo • ${stats.athletesCount} atletas</div>
+      </div>
+      <div class="kpi-card" style="${age.warn ? 'border-color:#F59E0B;background:#FFFBEB;' : 'border-color:#86EFAC;background:#F0FDF4;'}">
+        <div class="kpi-label">${age.warn ? '⚠️' : '✅'} Último Backup JSON</div>
+        <div class="kpi-value" style="font-size:1.35rem;color:${age.warn ? '#B45309' : '#15803D'};">${escapeHtml(age.text)}</div>
+        <div class="kpi-sub">${escapeHtml(age.sub)}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">📸 Pontos de Restauração</div>
+        <div class="kpi-value">${snaps.length}/12</div>
+        <div class="kpi-sub">${stats.pendingSyncCount > 0 ? `⏳ ${stats.pendingSyncCount} na fila offline` : (stats.serverOnline ? '🟢 Servidor sincronizado' : '📱 Modo Local IndexedDB')}</div>
+      </div>
+    `;
+
+    // Tabela de Snapshots Locais (IndexedDB)
+    const snapChip = document.getElementById('localSnapCountChip');
+    const snapBody = document.getElementById('localSnapshotsBody');
+    if (snapChip) snapChip.textContent = `${snaps.length} de 12 snapshots`;
+    if (snapBody) {
+      if (!snaps.length) {
+        snapBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted" style="padding:1rem;">Nenhum ponto de restauração salvo ainda. Clique em <strong>📸 Criar Ponto de Restauração</strong> para gravar o estado atual.</td></tr>';
+      } else {
+        snapBody.innerHTML = snaps.map((s) => {
+          const badge = s.kind === 'auto'
+            ? '<span class="chip" style="background:#FEF3C7;color:#92400E;">🤖 Auto</span>'
+            : '<span class="chip chip-sport">📌 Manual</span>';
+          return `
+            <tr>
+              <td class="text-mono" style="font-size:0.74rem;">${escapeHtml(formatShortDateTime(s.createdAt))}</td>
+              <td><strong>${escapeHtml(s.label)}</strong></td>
+              <td>${badge}</td>
+              <td style="font-size:0.76rem;">${s.athletesCount} atletas • ${s.matchesCount} jogos (${s.finalizedCount} fin.)</td>
+              <td class="text-mono" style="font-size:0.75rem;">${s.sizeKb} KB</td>
+              <td>
+                <div class="flex-row" style="gap:0.3rem;">
+                  <button type="button" class="btn btn-sm btn-cyan" data-snap-restore="${escapeHtml(s.id)}">♻️ Restaurar</button>
+                  <button type="button" class="btn btn-sm btn-outline" data-snap-download="${escapeHtml(s.id)}" title="Baixar este ponto como JSON">⬇️</button>
+                  <button type="button" class="btn btn-sm btn-outline" data-snap-delete="${escapeHtml(s.id)}" style="color:var(--danger);border-color:#FECACA;" title="Excluir snapshot">🗑️</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        snapBody.querySelectorAll('[data-snap-restore]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const id = btn.getAttribute('data-snap-restore');
+            const rec = await window.JIPDB.getLocalSnapshot(id);
+            if (!rec || !rec.snapshot) return toast('Snapshot não encontrado.', 'error');
+            if (!confirm(`Restaurar o ponto "${rec.label}" (${formatShortDateTime(rec.createdAt)})?\n\nUm ponto de segurança automático do estado atual será criado antes da restauração.`)) return;
+            await window.JIPDB.createLocalSnapshot(`[Auto] Antes de voltar para "${rec.label}"`, 'auto');
+            await window.JIPDB.applySelectiveRestore(rec.snapshot, 'full');
+            const sess = window.JIPAuth.getSession();
+            await window.JIPDB.addAuditLog(sess.name, sess.role, 'RESTORE_SNAPSHOT', `Restaurou ponto local "${rec.label}" (${formatShortDateTime(rec.createdAt)}).`);
+            toast(`Ponto "${rec.label}" restaurado com sucesso!`, 'success');
+            render();
+          });
+        });
+
+        snapBody.querySelectorAll('[data-snap-download]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const id = btn.getAttribute('data-snap-download');
+            const rec = await window.JIPDB.getLocalSnapshot(id);
+            if (!rec || !rec.snapshot) return toast('Snapshot não encontrado.', 'error');
+            const pkg = JSON.parse(JSON.stringify(rec.snapshot));
+            pkg.backupMeta = {
+              app: 'Sistema JIP 2027',
+              mode: 'full',
+              label: rec.label,
+              exportedAt: rec.createdAt,
+              checksum: rec.checksum || window.JIPDB.computeStateChecksum(pkg)
+            };
+            const safeSlug = String(rec.label || 'snapshot').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28) || 'snapshot';
+            const fname = `snapshot-jip2027-${safeSlug}.json`;
+            downloadFile(fname, JSON.stringify(pkg, null, 2));
+            toast(`Snapshot baixado (${fname}).`, 'info');
+          });
+        });
+
+        snapBody.querySelectorAll('[data-snap-delete]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const id = btn.getAttribute('data-snap-delete');
+            if (!confirm('Remover este ponto de restauração local?')) return;
+            await window.JIPDB.deleteLocalSnapshot(id);
+            toast('Snapshot local removido.', 'warn');
+            renderBackupCenter();
+          });
+        });
+      }
+    }
+
+    // Backups no Disco do Servidor Local (data/backups/)
+    await loadServerBackups(false);
+  }
+
+  async function loadServerBackups(showToast = false) {
+    const statusChip = document.getElementById('serverBackupsStatusChip');
+    const noticeEl = document.getElementById('serverBackupsNotice');
+    const tableWrap = document.getElementById('serverBackupsTableWrap');
+    const tbody = document.getElementById('serverBackupsBody');
+    const btnSave = document.getElementById('btnSaveServerBackup');
+    if (!statusChip || !tbody) return;
+
+    if (isStaticDemoSession()) {
+      statusChip.textContent = '🌐 Modo Estático / Offline';
+      if (btnSave) btnSave.disabled = true;
+      if (noticeEl) {
+        noticeEl.style.display = 'block';
+        noticeEl.innerHTML = 'ℹ️ <strong>Modo Estático (GitHub Pages / Offline):</strong> não há servidor local em disco conectado neste acesso. Use os <strong>Pontos de Restauração Locais (IndexedDB)</strong> e o download de <strong>Backup .JSON</strong> acima — eles funcionam 100% offline. Ao rodar com <code>Iniciar-JIP2027.bat</code> ou <code>server.ps1</code>, os backups em <code>data/backups/</code> são ativados automaticamente.';
+      }
+      if (tableWrap) tableWrap.style.display = 'none';
+      return;
+    }
+
+    try {
+      const res = await apiFetch('/api/backups/list');
+      if (!res.ok) throw new Error('Servidor indisponível');
+      const data = await res.json();
+      const list = Array.isArray(data.backups) ? data.backups : [];
+      statusChip.textContent = `🟢 ${list.length} arquivo(s) em disco`;
+      if (btnSave) btnSave.disabled = false;
+      if (noticeEl) noticeEl.style.display = 'none';
+      if (tableWrap) tableWrap.style.display = 'block';
+
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted" style="padding:1rem;">Nenhum backup salvo na pasta <code>data/backups/</code> ainda. Clique em <strong>💾 Salvar no Servidor</strong>.</td></tr>';
+      } else {
+        tbody.innerHTML = list.map((b) => `
+          <tr>
+            <td class="text-mono" style="font-size:0.74rem;">${escapeHtml(formatShortDateTime(b.modifiedAt))}</td>
+            <td>
+              <strong>${escapeHtml(b.label || b.filename)}</strong>
+              <div class="text-mono text-muted" style="font-size:0.68rem;">${escapeHtml(b.filename)}</div>
+            </td>
+            <td style="font-size:0.78rem;">${escapeHtml(b.createdBy || 'Master')}</td>
+            <td style="font-size:0.76rem;">${b.athletesCount || 0} atletas • ${b.matchesCount || 0} jogos</td>
+            <td class="text-mono" style="font-size:0.75rem;">${b.sizeKb || 1} KB</td>
+            <td>
+              <div class="flex-row" style="gap:0.3rem;">
+                <button type="button" class="btn btn-sm btn-cyan" data-srv-restore="${escapeHtml(b.filename)}">♻️ Restaurar</button>
+                <button type="button" class="btn btn-sm btn-outline" data-srv-delete="${escapeHtml(b.filename)}" style="color:var(--danger);border-color:#FECACA;" title="Excluir do disco">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+
+        tbody.querySelectorAll('[data-srv-restore]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const fname = btn.getAttribute('data-srv-restore');
+            if (!confirm(`Restaurar o backup do servidor "${fname}"?\n\nO servidor e este navegador criarão automaticamente um ponto de segurança antes de sobrescrever os dados (senhas oficiais continuam protegidas).`)) return;
+            await window.JIPDB.createLocalSnapshot(`[Auto] Antes de restaurar servidor (${fname})`, 'auto');
+            const r = await apiFetch('/api/backups/restore', {
+              method: 'POST',
+              body: JSON.stringify({ filename: fname, mode: 'full' })
+            });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) return toast(d.error || 'Falha ao restaurar backup do servidor.', 'error');
+            if (d.snapshot) {
+              await window.JIPDB.replaceAllState(d.snapshot);
+            } else {
+              await window.JIPDB.pullFromServer();
+            }
+            toast(`Backup do servidor "${fname}" restaurado com sucesso!`, 'success');
+            render();
+          });
+        });
+
+        tbody.querySelectorAll('[data-srv-delete]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const fname = btn.getAttribute('data-srv-delete');
+            if (!confirm(`Excluir permanentemente o arquivo "${fname}" de data/backups/?`)) return;
+            const r = await apiFetch('/api/backups/delete', {
+              method: 'POST',
+              body: JSON.stringify({ filename: fname })
+            });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) return toast(d.error || 'Erro ao excluir arquivo do servidor.', 'error');
+            toast(`Arquivo "${fname}" excluído do servidor.`, 'warn');
+            await loadServerBackups(false);
+          });
+        });
+      }
+      if (showToast) toast(`Lista de backups do servidor atualizada (${list.length}).`, 'info');
+    } catch (_) {
+      statusChip.textContent = '⚠️ Servidor offline';
+      if (btnSave) btnSave.disabled = true;
+      if (noticeEl) {
+        noticeEl.style.display = 'block';
+        noticeEl.innerHTML = '⚠️ <strong>Servidor local não respondeu:</strong> não foi possível acessar <code>/api/backups/list</code>. Os backups locais (IndexedDB e download .JSON) continuam disponíveis.';
+      }
+      if (tableWrap) tableWrap.style.display = 'none';
+    }
+  }
+
+  // Backup Completo Download (sanitizado + checksum + registro do último backup)
   document.getElementById('btnDownloadBackup').addEventListener('click', async () => {
-    const state = JSON.parse(JSON.stringify(window.JIPDB.getState()));
-    if (window.JIPDB.stripSensitiveUserFields) window.JIPDB.stripSensitiveUserFields(state);
-    const filename = `backup-completo-jip2027-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.json`;
-    downloadFile(filename, JSON.stringify(state, null, 2));
     const sess = window.JIPAuth.getSession();
-    await window.JIPDB.addAuditLog(sess.name, sess.role, 'DOWNLOAD_BACKUP', `Gerou backup completo sanitizado (${filename}).`);
-    toast('Backup completo do torneio baixado (sem credenciais sensíveis)!', 'success');
+    const pkg = window.JIPDB.buildExportPackage('full', sess.name);
+    const filename = `backup-completo-jip2027-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.json`;
+    downloadFile(filename, JSON.stringify(pkg, null, 2));
+    window.JIPDB.markLastBackupExport(filename);
+    await window.JIPDB.addAuditLog(sess.name, sess.role, 'DOWNLOAD_BACKUP', `Gerou backup completo sanitizado (${filename}, checksum ${pkg.backupMeta.checksum}).`);
+    toast('Backup completo baixado com selo de integridade (sem credenciais sensíveis)!', 'success');
     render();
   });
 
-  // Restore Backup
+  // Exportar Somente Turmas, Atletas & Camisas
+  document.getElementById('btnExportRostersOnly').addEventListener('click', async () => {
+    const sess = window.JIPAuth.getSession();
+    const pkg = window.JIPDB.buildExportPackage('rosters_only', sess.name);
+    const filename = `backup-turmas-atletas-camisas-jip2027-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.json`;
+    downloadFile(filename, JSON.stringify(pkg, null, 2));
+    window.JIPDB.markLastBackupExport(filename);
+    await window.JIPDB.addAuditLog(sess.name, sess.role, 'DOWNLOAD_ROSTERS_BACKUP', `Exportou somente Turmas, Atletas e Camisas (${filename}).`);
+    toast('Backup de Turmas, Atletas & Camisas baixado!', 'success');
+    render();
+  });
+
+  // Criar Ponto de Restauração (IndexedDB + Disco do Servidor se online)
+  document.getElementById('btnCreateSnapshot').addEventListener('click', async () => {
+    const defLabel = `Ponto Manual — ${new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+    const label = prompt('Nome do Ponto de Restauração (ex: "Fim do Dia 1 — 14/Set"):', defLabel);
+    if (label === null) return;
+    const cleanLabel = label.trim() || defLabel;
+    const snap = await window.JIPDB.createLocalSnapshot(cleanLabel, 'manual');
+    if (!snap) return toast('Não foi possível gravar o snapshot no IndexedDB.', 'error');
+
+    let serverSavedMsg = '';
+    if (!isStaticDemoSession()) {
+      try {
+        const r = await apiFetch('/api/backups/save', {
+          method: 'POST',
+          body: JSON.stringify({ label: cleanLabel, kind: 'manual', snapshot: window.JIPDB.getState() })
+        });
+        if (r.ok) serverSavedMsg = ' + salvo no disco do servidor';
+      } catch (_) {}
+    }
+
+    const sess = window.JIPAuth.getSession();
+    await window.JIPDB.addAuditLog(sess.name, sess.role, 'CREATE_SNAPSHOT', `Criou ponto de restauração "${cleanLabel}" (${snap.sizeKb} KB${serverSavedMsg}).`);
+    toast(`Ponto "${cleanLabel}" criado (${snap.sizeKb} KB${serverSavedMsg})!`, 'success');
+    render();
+  });
+
+  // Botões da seção de Servidor
+  const btnRefreshSrv = document.getElementById('btnRefreshServerBackups');
+  if (btnRefreshSrv) btnRefreshSrv.addEventListener('click', () => loadServerBackups(true));
+
+  const btnSaveSrv = document.getElementById('btnSaveServerBackup');
+  if (btnSaveSrv) {
+    btnSaveSrv.addEventListener('click', async () => {
+      const defLabel = `Servidor — ${new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+      const label = prompt('Rótulo do backup no disco do servidor (data/backups/):', defLabel);
+      if (label === null) return;
+      const cleanLabel = label.trim() || defLabel;
+      const r = await apiFetch('/api/backups/save', {
+        method: 'POST',
+        body: JSON.stringify({ label: cleanLabel, kind: 'manual', snapshot: window.JIPDB.getState() })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return toast(d.error || 'Erro ao gravar backup no servidor.', 'error');
+      toast(`Backup salvo em data/backups/${d.backup.filename} (${d.backup.sizeKb} KB)!`, 'success');
+      await loadServerBackups(false);
+    });
+  }
+
+  // Prévia Comparativa (Atual × Arquivo) + Validação de Checksum
+  function renderBackupPreview(file, parsed) {
+    const box = document.getElementById('backupPreviewBox');
+    const modeSel = document.getElementById('restoreModeSelect');
+    const btnRestore = document.getElementById('btnRestoreBackup');
+    if (!box || !modeSel || !btnRestore) return;
+
+    if (!parsed) {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      btnRestore.disabled = true;
+      return;
+    }
+
+    const cur = window.JIPDB.getState() || {};
+    const curAthletes = Array.isArray(cur.athletes) ? cur.athletes.length : 0;
+    const curMatches = Array.isArray(cur.matches) ? cur.matches.length : 0;
+    const curFinalized = Array.isArray(cur.matches) ? cur.matches.filter((m) => m.status === 'finalizada').length : 0;
+    const curJerseys = cur.teamProfiles ? Object.values(cur.teamProfiles).filter((t) => t && t.jerseyImage).length : 0;
+
+    const hasAthletes = Array.isArray(parsed.athletes);
+    const hasMatches = Array.isArray(parsed.matches);
+    const fileAthletes = hasAthletes ? parsed.athletes.length : '—';
+    const fileMatches = hasMatches ? parsed.matches.length : '—';
+    const fileFinalized = hasMatches ? parsed.matches.filter((m) => m.status === 'finalizada').length : '—';
+    const fileJerseys = parsed.teamProfiles ? Object.values(parsed.teamProfiles).filter((t) => t && t.jerseyImage).length : 0;
+
+    // Verifica selo de integridade (checksum)
+    const meta = parsed.backupMeta || null;
+    let integrityHtml = '<span class="chip" style="background:#FEF3C7;color:#92400E;">⚠️ Backup legado (sem checksum)</span>';
+    if (meta && meta.checksum) {
+      const expected = window.JIPDB.computeStateChecksum(parsed);
+      if (expected === meta.checksum) {
+        integrityHtml = '<span class="chip" style="background:#DCFCE7;color:#166534;">✅ Checksum válido</span>';
+      } else {
+        integrityHtml = '<span class="chip" style="background:#FEE2E2;color:#991B1B;">❌ Checksum divergente (arquivo alterado)</span>';
+      }
+    }
+
+    // Habilita apenas modos compatíveis com o arquivo carregado
+    Array.from(modeSel.options).forEach((opt) => {
+      if (opt.value === 'full') opt.disabled = !(hasAthletes && hasMatches);
+      if (opt.value === 'results_only') opt.disabled = !hasMatches;
+      if (opt.value === 'rosters_only') opt.disabled = !hasAthletes;
+    });
+    if (meta && meta.mode === 'rosters_only' && hasAthletes) {
+      modeSel.value = 'rosters_only';
+    } else if (hasAthletes && hasMatches) {
+      modeSel.value = 'full';
+    } else if (hasMatches) {
+      modeSel.value = 'results_only';
+    } else if (hasAthletes) {
+      modeSel.value = 'rosters_only';
+    }
+
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div class="flex-between mb-1" style="gap:0.4rem;flex-wrap:wrap;">
+        <strong style="color:var(--navy-900);">📄 ${escapeHtml(file.name)}</strong>
+        ${integrityHtml}
+      </div>
+      ${meta && meta.exportedAt ? `<div class="text-muted mb-1" style="font-size:0.71rem;">Exportado em ${escapeHtml(formatShortDateTime(meta.exportedAt))}${meta.exportedBy ? ` por ${escapeHtml(meta.exportedBy)}` : ''}</div>` : ''}
+      <table class="table-compact" style="margin-top:0.35rem;font-size:0.74rem;">
+        <thead><tr><th>Indicador</th><th>Base Atual</th><th>Arquivo</th></tr></thead>
+        <tbody>
+          <tr><td>Atletas</td><td>${curAthletes}</td><td><strong>${fileAthletes}</strong></td></tr>
+          <tr><td>Partidas</td><td>${curMatches}</td><td><strong>${fileMatches}</strong></td></tr>
+          <tr><td>Jogos Finalizados</td><td>${curFinalized}</td><td><strong>${fileFinalized}</strong></td></tr>
+          <tr><td>Camisas c/ Foto</td><td>${curJerseys}</td><td><strong>${fileJerseys}</strong></td></tr>
+        </tbody>
+      </table>
+    `;
+    btnRestore.disabled = false;
+  }
+
+  // Restore Backup — Leitura e Validação
   document.getElementById('restoreBackupInput').addEventListener('change', (e) => {
     const file = e.target.files[0];
-    if (!file) return;
+    if (!file) {
+      loadedBackupObj = null;
+      loadedBackupFileName = '';
+      renderBackupPreview(null, null);
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const parsed = JSON.parse(reader.result);
-        if (!parsed.athletes || !parsed.matches) {
+        const hasAthletes = Array.isArray(parsed.athletes);
+        const hasMatches = Array.isArray(parsed.matches);
+        if (!hasAthletes && !hasMatches) {
           loadedBackupObj = null;
-          return toast('Arquivo não parece ser um backup completo válido do JIP 2027.', 'error');
+          loadedBackupFileName = '';
+          renderBackupPreview(null, null);
+          return toast('Arquivo não contém estrutura válida de turmas ou partidas do JIP 2027.', 'error');
         }
         loadedBackupObj = parsed;
-        toast(`Backup ${file.name} validado (${parsed.athletes.length} atletas, ${parsed.matches.length} partidas). Clique em Restaurar.`, 'info');
+        loadedBackupFileName = file.name;
+        renderBackupPreview(file, parsed);
+        toast(`Arquivo ${file.name} analisado! Revise a prévia e clique em Restaurar.`, 'info');
       } catch (err) {
         loadedBackupObj = null;
+        loadedBackupFileName = '';
+        renderBackupPreview(null, null);
         toast('Erro ao ler JSON: ' + err.message, 'error');
       }
     };
@@ -505,40 +900,61 @@
 
   document.getElementById('btnRestoreBackup').addEventListener('click', async () => {
     if (!loadedBackupObj) return toast('Selecione um arquivo de backup JSON válido primeiro.', 'warn');
-    if (!confirm('Restaurar este backup substituirá os dados esportivos atuais no IndexedDB e no servidor (senhas oficiais no servidor permanecem protegidas). Confirmar?')) return;
-    if (loadedBackupObj.teamProfiles && typeof loadedBackupObj.teamProfiles === 'object') {
-      Object.values(loadedBackupObj.teamProfiles).forEach((tp) => {
-        if (!tp) return;
-        tp.primaryColor = sanitizeHexColor(tp.primaryColor, '#1D4ED8');
-        tp.accentColor = sanitizeHexColor(tp.accentColor, '#FFFFFF');
-        tp.jerseyImage = sanitizeImageDataUrl(tp.jerseyImage);
-      });
+    const modeSel = document.getElementById('restoreModeSelect');
+    const mode = modeSel ? modeSel.value : 'full';
+    const modeLabels = {
+      full: 'Base Esportiva Completa',
+      results_only: 'Somente Partidas, Placares, Pódios & Gincana',
+      rosters_only: 'Somente Turmas, Atletas & Camisas'
+    };
+    if (!confirm(`Confirmar restauração no modo "${modeLabels[mode] || mode}"?\n\n• Um snapshot automático de segurança será salvo antes de aplicar.\n• Senhas oficiais no servidor permanecem protegidas.`)) return;
+
+    try {
+      await window.JIPDB.createLocalSnapshot(`[Auto] Antes de restaurar (${loadedBackupFileName || 'JSON'})`, 'auto');
+      await window.JIPDB.applySelectiveRestore(loadedBackupObj, mode);
+      const sess = window.JIPAuth.getSession();
+      await window.JIPDB.addAuditLog(sess.name, sess.role, 'RESTORE_BACKUP', `Restaurou backup "${loadedBackupFileName || 'JSON'}" no modo ${mode}.`);
+      toast(`Backup restaurado (${modeLabels[mode] || mode}) com sucesso!`, 'success');
+      loadedBackupObj = null;
+      loadedBackupFileName = '';
+      const fileInp = document.getElementById('restoreBackupInput');
+      if (fileInp) fileInp.value = '';
+      renderBackupPreview(null, null);
+      render();
+    } catch (err) {
+      toast('Falha ao restaurar: ' + (err.message || err), 'error');
     }
-    if (window.JIPDB.stripSensitiveUserFields) window.JIPDB.stripSensitiveUserFields(loadedBackupObj);
-    await window.JIPDB.replaceAllState(loadedBackupObj);
-    const sess = window.JIPAuth.getSession();
-    await window.JIPDB.addAuditLog(sess.name, sess.role, 'RESTORE_BACKUP', 'Restaurou backup completo do torneio via JSON.');
-    toast('Backup restaurado com sucesso!', 'success');
-    loadedBackupObj = null;
-    render();
   });
 
-  // Reset de Resultados mantendo Turmas e Alunos
+  // Reset de Resultados mantendo Turmas e Alunos (com trava digitada ZERAR + auto-snapshot)
   document.getElementById('btnResetResults').addEventListener('click', async () => {
-    if (!confirm('ATENÇÃO: Isso zerará todos os placares, cartões, súmulas e pódios, mantendo as 19 turmas e todos os atletas intactos. Confirmar?')) return;
+    const typed = prompt('⚠️ TRAVA DE SEGURANÇA\n\nIsso zerará todos os placares, cartões, acréscimos, pênaltis, súmulas e pódios (mantendo as 19 turmas, atletas e camisas intactos).\nUm snapshot automático será salvo antes.\n\nPara confirmar, digite exatamente: ZERAR');
+    if (typed === null) return;
+    if (typed.trim().toUpperCase() !== 'ZERAR') {
+      return toast('Confirmação cancelada: você precisa digitar ZERAR.', 'warn');
+    }
+    await window.JIPDB.createLocalSnapshot('[Auto] Antes de zerar placares', 'auto');
     await window.JIPDB.resetResultsOnly();
     const sess = window.JIPAuth.getSession();
-    await window.JIPDB.addAuditLog(sess.name, sess.role, 'RESET_RESULTS', 'Redefiniu placares e súmulas preservando turmas e atletas.');
-    toast('Placares e súmulas redefinidos! Base de turmas e alunos preservada.', 'warn');
+    await window.JIPDB.addAuditLog(sess.name, sess.role, 'RESET_RESULTS', 'Redefiniu placares e súmulas (com snapshot automático pré-reset) preservando turmas, atletas e camisas.');
+    toast('Placares e súmulas redefinidos! Um snapshot automático de segurança foi salvo.', 'warn');
     render();
   });
 
-  // Restaurar Base Completa de Simulação JIP 2027
+  // Restaurar Base Completa de Simulação JIP 2027 (com trava digitada SIMULACAO + auto-snapshot)
   document.getElementById('btnReloadSimulation').addEventListener('click', async () => {
-    if (!confirm('Restaurar a base completa de simulação do JIP 2027 (19 turmas, 380 atletas, 6 locais, 9 contas RBAC, 46 partidas, cartões, suspensões e pódios)?')) return;
+    const typed = prompt('⚠️ TRAVA DE SEGURANÇA\n\nRestaurar a base completa de simulação do JIP 2027 (19 Seleções Olímpicas, 380 atletas, 6 locais, 9 contas RBAC, 124 partidas, cartões, suspensões e pódios)?\nUm snapshot automático do estado atual será salvo antes.\n\nPara confirmar, digite exatamente: SIMULACAO');
+    if (typed === null) return;
+    const norm = typed.trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (norm !== 'SIMULACAO') {
+      return toast('Confirmação cancelada: você precisa digitar SIMULACAO.', 'warn');
+    }
+    await window.JIPDB.createLocalSnapshot('[Auto] Antes de restaurar simulação', 'auto');
     const fresh = window.JIPSeed.createInitialDataset();
     await window.JIPDB.replaceAllState(fresh);
-    toast('Base completa de simulação JIP 2027 restaurada com sucesso!', 'success');
+    const sess = window.JIPAuth.getSession();
+    await window.JIPDB.addAuditLog(sess.name, sess.role, 'RELOAD_SIMULATION', 'Restaurou base completa de simulação JIP 2027 (124 partidas, 19 Seleções Olímpicas).');
+    toast('Base completa de simulação JIP 2027 restaurada (snapshot automático salvo)!', 'success');
     render();
   });
 

@@ -127,29 +127,102 @@
 
     <!-- Aba 3: Backup & Manutenção -->
     <div id="panelManutencao" role="tabpanel" aria-labelledby="tabBtnManutencao" data-admin-panel="manutencao" hidden>
-      <div class="alert alert-info" style="font-size:0.84rem;">
-        🛡️ <strong>Área de Manutenção e Contingência (Exclusivo Master):</strong> utilize as ferramentas abaixo para gerar cópias de segurança, restaurar estados anteriores ou redefinir resultados do torneio. Todas as ações são registradas nos Logs de Auditoria.
+      <div class="alert alert-info mb-2" style="font-size:0.84rem;">
+        🛡️ <strong>Central de Backup, Pontos de Restauração e Contingência (Exclusivo Master):</strong> todas as cópias de segurança são sanitizadas (nunca incluem senhas ou hashes), possuem verificação de integridade e criam automaticamente um <strong>Snapshot de Segurança</strong> antes de qualquer restauração ou reset.
       </div>
 
-      <section class="grid-3">
+      <!-- 1. Painel de Saúde da Base -->
+      <section class="grid-4 mb-2" id="backupHealthKpis"></section>
+
+      <!-- 2. Ações Principais: Exportar / Restaurar Seletivo / Reset Seguro -->
+      <section class="grid-3 mb-2">
         <div class="card">
-          <h2 class="card-title mb-2">💾 Backup Completo (JSON)</h2>
-          <p class="text-muted" style="font-size:0.84rem;">Exporta toda a base do torneio: 19 turmas, atletas, partidas, súmulas, Gincana, usuários e logs.</p>
-          <button type="button" class="btn btn-primary" id="btnDownloadBackup" style="width:100%;">⬇️ Baixar Backup Completo</button>
+          <h2 class="card-title mb-2">💾 Exportar &amp; Snapshot</h2>
+          <p class="text-muted mb-2" style="font-size:0.82rem;">Gere arquivos <code>.json</code> com selo de integridade (checksum) ou crie um ponto de restauração instantâneo.</p>
+          <button type="button" class="btn btn-primary mb-2" id="btnDownloadBackup" style="width:100%;">⬇️ Baixar Backup Completo (.JSON)</button>
+          <button type="button" class="btn btn-outline mb-2" id="btnExportRostersOnly" style="width:100%;">👕 Exportar Turmas, Atletas &amp; Camisas</button>
+          <button type="button" class="btn btn-cyan" id="btnCreateSnapshot" style="width:100%;">📸 Criar Ponto de Restauração</button>
         </div>
 
         <div class="card">
-          <h2 class="card-title mb-2">📤 Restaurar Backup</h2>
-          <p class="text-muted" style="font-size:0.84rem;">Carregue um arquivo <code>.json</code> gerado anteriormente para restaurar o estado completo do JIP 2027.</p>
+          <h2 class="card-title mb-2">📤 Restaurar Backup (Prévia &amp; Seletivo)</h2>
+          <p class="text-muted mb-2" style="font-size:0.82rem;">Selecione um arquivo <code>.json</code> para validar o checksum, comparar com a base atual e escolher o modo de restauração.</p>
           <input type="file" id="restoreBackupInput" accept=".json,application/json" class="input mb-2" style="padding-top:0.5rem;">
-          <button type="button" class="btn btn-cyan" id="btnRestoreBackup" style="width:100%;">♻️ Restaurar Arquivo</button>
+          <div id="backupPreviewBox" style="display:none;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:0.65rem;margin-bottom:0.65rem;font-size:0.76rem;"></div>
+          <div class="field mb-2">
+            <label for="restoreModeSelect">Escopo da Restauração</label>
+            <select id="restoreModeSelect" class="select">
+              <option value="full">♻️ Completo (Toda a Base Esportiva)</option>
+              <option value="results_only">🏆 Somente Partidas, Placares, Pódios &amp; Gincana</option>
+              <option value="rosters_only">👕 Somente Turmas, Atletas &amp; Camisas</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-cyan" id="btnRestoreBackup" style="width:100%;" disabled>♻️ Restaurar Arquivo Validado</button>
         </div>
 
         <div class="card" style="border-color:#FCA5A5;">
-          <h2 class="card-title mb-2" style="color:#B91C1C;">⚠️ Reset de Resultados</h2>
-          <p class="text-muted" style="font-size:0.84rem;">Zera todos os placares, súmulas e pódios para iniciar o torneio limpo, <strong>mantendo turmas e atletas intactos</strong>.</p>
+          <h2 class="card-title mb-2" style="color:#B91C1C;">⚠️ Zona de Reset Controlado</h2>
+          <p class="text-muted mb-2" style="font-size:0.82rem;">Exige confirmação digitada (<code>ZERAR</code> ou <code>SIMULACAO</code>) e cria um <strong>snapshot automático</strong> antes de limpar qualquer dado.</p>
           <button type="button" class="btn btn-danger mb-2" id="btnResetResults" style="width:100%;">🧹 Zerar Placares e Súmulas</button>
-          <button type="button" class="btn btn-outline" id="btnReloadSimulation" style="width:100%;">🔄 Restaurar Base Completa de Simulação</button>
+          <div class="text-muted mb-2" style="font-size:0.74rem;line-height:1.35;">Zera placares, cartões, acréscimos, pênaltis e pódios, <strong>mantendo as 19 turmas, atletas e camisas intactos</strong>.</div>
+          <button type="button" class="btn btn-outline" id="btnReloadSimulation" style="width:100%;">🔄 Restaurar Simulação (124 Jogos • 19 Seleções)</button>
+        </div>
+      </section>
+
+      <!-- 3. Pontos de Restauração Internos (IndexedDB) -->
+      <section class="card mb-2">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">📸 Pontos de Restauração Locais (IndexedDB)</h2>
+            <div class="text-muted" style="font-size:0.78rem;">Até 12 snapshots salvos neste navegador (manuais + cópias automáticas pré-restauração e pré-reset). Funcionam 100% offline.</div>
+          </div>
+          <span class="chip" id="localSnapCountChip">0 snapshots</span>
+        </div>
+        <div class="table-wrap">
+          <table class="table-compact">
+            <thead>
+              <tr>
+                <th style="width:132px;">Data / Hora</th>
+                <th>Rótulo do Ponto</th>
+                <th style="width:86px;">Tipo</th>
+                <th style="width:185px;">Resumo da Base</th>
+                <th style="width:76px;">Tamanho</th>
+                <th style="width:210px;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="localSnapshotsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. Backups no Disco do Servidor Local (data/backups/) -->
+      <section class="card mb-2" id="serverBackupsSection">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🖥️ Backups no Disco do Servidor (<code>data/backups/</code>)</h2>
+            <div class="text-muted" style="font-size:0.78rem;">Cópias persistentes gravadas diretamente na pasta <code>data/backups/</code> do servidor local (acesso bloqueado via HTTP, exclusivo Master).</div>
+          </div>
+          <div class="flex-row" style="gap:0.45rem;">
+            <span class="chip" id="serverBackupsStatusChip">Verificando...</span>
+            <button type="button" class="btn btn-sm btn-primary" id="btnSaveServerBackup">💾 Salvar no Servidor</button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnRefreshServerBackups">🔄 Atualizar</button>
+          </div>
+        </div>
+        <div id="serverBackupsNotice" class="alert alert-info" style="display:none;font-size:0.8rem;margin-bottom:0.65rem;"></div>
+        <div class="table-wrap" id="serverBackupsTableWrap">
+          <table class="table-compact">
+            <thead>
+              <tr>
+                <th style="width:132px;">Gravado em</th>
+                <th>Rótulo / Arquivo</th>
+                <th style="width:120px;">Autor</th>
+                <th style="width:145px;">Resumo</th>
+                <th style="width:76px;">Tamanho</th>
+                <th style="width:170px;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="serverBackupsBody"></tbody>
+          </table>
         </div>
       </section>
 

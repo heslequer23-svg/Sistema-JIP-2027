@@ -15,17 +15,94 @@ $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path (Split-Path -Parent $MyInvocation.MyCommand.Path)).Path
 $RootWithSep = $Root.TrimEnd('\') + '\'
 $DataDir = Join-Path $Root "data"
+$BackupsDir = Join-Path $DataDir "backups"
+$BackupsDirWithSep = $BackupsDir.TrimEnd('\') + '\'
 $StateFile = Join-Path $DataDir "jip2027-cloud-state.json"
 $AuthFile = Join-Path $DataDir "jip2027-auth.json"
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $MaxBodyBytes = 15 * 1024 * 1024
+$MaxServerBackups = 30
 
 if (-not (Test-Path $DataDir)) {
   New-Item -ItemType Directory -Path $DataDir | Out-Null
 }
+if (-not (Test-Path $BackupsDir)) {
+  New-Item -ItemType Directory -Path $BackupsDir | Out-Null
+}
 
 function Write-Utf8File([string]$FilePath, [string]$Text) {
   [System.IO.File]::WriteAllText($FilePath, $Text, $Utf8NoBom)
+}
+
+function Convert-ToBackupSlug([string]$Text) {
+  if (-not $Text) { return "snapshot" }
+  $norm = $Text.Normalize([System.Text.NormalizationForm]::FormD)
+  $sb = New-Object System.Text.StringBuilder
+  foreach ($ch in $norm.ToCharArray()) {
+    $cat = [System.Globalization.CharUnicodeInfo]::GetUnicodeCategory($ch)
+    if ($cat -ne [System.Globalization.UnicodeCategory]::NonSpacingMark) {
+      [void]$sb.Append($ch)
+    }
+  }
+  $clean = $sb.ToString().ToLower() -replace '[^a-z0-9]+', '-'
+  $clean = $clean.Trim('-')
+  if (-not $clean) { return "snapshot" }
+  if ($clean.Length -gt 32) { $clean = $clean.Substring(0, 32).Trim('-') }
+  return $clean
+}
+
+function Resolve-SafeBackupPath([string]$Filename) {
+  if (-not $Filename -or ($Filename -notmatch '^[a-zA-Z0-9._-]+\.json$')) { return $null }
+  $full = [System.IO.Path]::GetFullPath((Join-Path $BackupsDir $Filename))
+  if (-not $full.StartsWith($BackupsDirWithSep, [System.StringComparison]::OrdinalIgnoreCase)) { return $null }
+  return $full
+}
+
+function Save-ServerBackupFile($SnapshotObj, [string]$Label, [string]$ActorName, [string]$Kind = "manual") {
+  if ($null -eq $SnapshotObj) { return $null }
+  $authUsers = Load-AuthUsers
+  $safeUsers = @($authUsers | ForEach-Object { To-SafeUser $_ })
+  $clone = ($SnapshotObj | ConvertTo-Json -Depth 20 -Compress | ConvertFrom-Json)
+  $clone | Add-Member -NotePropertyName "users" -NotePropertyValue $safeUsers -Force
+  $nowUtc = (Get-Date).ToUniversalTime()
+  $stamp = (Get-Date).ToString("yyyyMMdd-HHmmss")
+  $slug = Convert-ToBackupSlug $Label
+  $filename = "jip2027-bkp-$stamp-$slug.json"
+  $targetPath = Resolve-SafeBackupPath $filename
+
+  $metaObj = [PSCustomObject]@{
+    app        = "Sistema JIP 2027"
+    mode       = "full"
+    label      = if ($Label) { $Label.Trim() } else { "Backup do Servidor" }
+    kind       = if ($Kind -eq "auto") { "auto" } else { "manual" }
+    exportedAt = $nowUtc.ToString("o")
+    exportedBy = if ($ActorName) { $ActorName } else { "Master" }
+    source     = "server-disk"
+  }
+  $clone | Add-Member -NotePropertyName "backupMeta" -NotePropertyValue $metaObj -Force
+
+  $jsonText = $clone | ConvertTo-Json -Depth 20
+  Write-Utf8File $targetPath $jsonText
+
+  # Mantém no máximo $MaxServerBackups arquivos mais recentes
+  $existingFiles = @(Get-ChildItem -Path $BackupsDir -Filter "*.json" -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTimeUtc -Descending)
+  if ($existingFiles.Count -gt $MaxServerBackups) {
+    $existingFiles | Select-Object -Skip $MaxServerBackups | ForEach-Object {
+      try { Remove-Item -Path $_.FullName -Force -ErrorAction SilentlyContinue } catch {}
+    }
+  }
+
+  $fi = Get-Item -Path $targetPath
+  return [PSCustomObject]@{
+    filename      = $fi.Name
+    sizeKb        = [Math]::Max(1, [Math]::Round($fi.Length / 1024))
+    modifiedAt    = $fi.LastWriteTimeUtc.ToString("o")
+    label         = $metaObj.label
+    kind          = $metaObj.kind
+    createdBy     = $metaObj.exportedBy
+    athletesCount = if ($null -ne $clone.athletes) { @($clone.athletes).Count } else { 0 }
+    matchesCount  = if ($null -ne $clone.matches) { @($clone.matches).Count } else { 0 }
+  }
 }
 
 function New-RandomHex([int]$NumBytes = 16) {
@@ -745,6 +822,174 @@ try {
         Send-JsonResponse $res 200 @{ ok=$true; version=$ver }
       } catch {
         Send-JsonResponse $res 400 @{ ok=$false; error="Payload inválido ou acima do limite." }
+      }
+      continue
+    }
+
+    # 9B. Central de Backups no Disco do Servidor — Exclusivo Master (/api/backups/*)
+    if ($path -eq "/api/backups/list" -and $req.HttpMethod -eq "GET") {
+      $auth = Get-AuthenticatedSession $req
+      if ($null -eq $auth -or -not (Test-IsMaster $auth.user) -or [bool]$auth.user.mustChangePassword) {
+        Send-JsonResponse $res 403 @{ ok=$false; error="Apenas Administrador Master autenticado pode listar backups do servidor." }
+        continue
+      }
+      try {
+        $files = @(Get-ChildItem -Path $BackupsDir -Filter "*.json" -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTimeUtc -Descending)
+        $list = @()
+        foreach ($f in $files) {
+          $label = $f.BaseName
+          $kind = "manual"
+          $createdBy = "-"
+          $athletesCount = 0
+          $matchesCount = 0
+          try {
+            $raw = [System.IO.File]::ReadAllText($f.FullName, [System.Text.Encoding]::UTF8)
+            $parsed = $raw | ConvertFrom-Json
+            if ($null -ne $parsed.backupMeta) {
+              if ($parsed.backupMeta.label) { $label = [string]$parsed.backupMeta.label }
+              if ($parsed.backupMeta.kind) { $kind = [string]$parsed.backupMeta.kind }
+              if ($parsed.backupMeta.exportedBy) { $createdBy = [string]$parsed.backupMeta.exportedBy }
+            }
+            if ($null -ne $parsed.athletes) { $athletesCount = @($parsed.athletes).Count }
+            if ($null -ne $parsed.matches) { $matchesCount = @($parsed.matches).Count }
+          } catch {}
+          $list += [PSCustomObject]@{
+            filename      = $f.Name
+            sizeKb        = [Math]::Max(1, [Math]::Round($f.Length / 1024))
+            modifiedAt    = $f.LastWriteTimeUtc.ToString("o")
+            label         = $label
+            kind          = $kind
+            createdBy     = $createdBy
+            athletesCount = $athletesCount
+            matchesCount  = $matchesCount
+          }
+        }
+        Send-JsonResponse $res 200 @{ ok=$true; backups=$list; dir="data/backups/" }
+      } catch {
+        Send-JsonResponse $res 500 @{ ok=$false; error="Erro ao listar backups no disco do servidor." }
+      }
+      continue
+    }
+
+    if ($path -eq "/api/backups/save" -and $req.HttpMethod -eq "POST") {
+      $auth = Get-AuthenticatedSession $req
+      if ($null -eq $auth -or -not (Test-IsMaster $auth.user) -or [bool]$auth.user.mustChangePassword) {
+        Send-JsonResponse $res 403 @{ ok=$false; error="Apenas Administrador Master autenticado pode gravar backups no servidor." }
+        continue
+      }
+      try {
+        $body = Read-JsonRequest $req
+        $label = if ($null -ne $body -and $body.label) { ([string]$body.label).Trim() } else { "Backup Manual" }
+        $kind = if ($null -ne $body -and $body.kind -eq "auto") { "auto" } else { "manual" }
+        $st = Load-CloudState
+        $snapToSave = if ($null -ne $body -and $null -ne $body.snapshot) { $body.snapshot } else { $st.snapshot }
+        if ($null -eq $snapToSave) {
+          Send-JsonResponse $res 400 @{ ok=$false; error="Nenhum estado disponível para backup no servidor." }
+          continue
+        }
+        $saved = Save-ServerBackupFile $snapToSave $label ([string]$auth.user.name) $kind
+        if ($null -ne $st.snapshot) {
+          Append-ServerAuditLog $st ([string]$auth.user.name) ([string]$auth.user.role) "SERVER_BACKUP_SAVE" "Gravou backup no servidor: $($saved.filename) ($label)."
+          Save-CloudState $st
+        }
+        Send-JsonResponse $res 200 @{ ok=$true; backup=$saved }
+      } catch {
+        Send-JsonResponse $res 400 @{ ok=$false; error="Erro ao salvar backup no servidor." }
+      }
+      continue
+    }
+
+    if ($path -eq "/api/backups/restore" -and $req.HttpMethod -eq "POST") {
+      $auth = Get-AuthenticatedSession $req
+      if ($null -eq $auth -or -not (Test-IsMaster $auth.user) -or [bool]$auth.user.mustChangePassword) {
+        Send-JsonResponse $res 403 @{ ok=$false; error="Apenas Administrador Master autenticado pode restaurar backups do servidor." }
+        continue
+      }
+      try {
+        $body = Read-JsonRequest $req
+        $fname = ([string]$body.filename).Trim()
+        $mode = if ($body.mode) { ([string]$body.mode).Trim() } else { "full" }
+        $targetPath = Resolve-SafeBackupPath $fname
+        if (-not $targetPath -or -not (Test-Path $targetPath -PathType Leaf)) {
+          Send-JsonResponse $res 404 @{ ok=$false; error="Arquivo de backup não encontrado no servidor." }
+          continue
+        }
+
+        $current = Load-CloudState
+        # Cria automaticamente um ponto de segurança antes de sobrescrever
+        if ($null -ne $current.snapshot) {
+          $null = Save-ServerBackupFile $current.snapshot "Auto pre-restore ($fname)" ([string]$auth.user.name) "auto"
+        }
+
+        $raw = [System.IO.File]::ReadAllText($targetPath, [System.Text.Encoding]::UTF8)
+        $incoming = $raw | ConvertFrom-Json
+        $incoming.PSObject.Properties.Remove("backupMeta")
+
+        $authUsers = Load-AuthUsers
+        $safeUsers = @($authUsers | ForEach-Object { To-SafeUser $_ })
+
+        $nextSnap = $current.snapshot
+        if ($mode -eq "full" -or $null -eq $nextSnap) {
+          $nextSnap = $incoming
+        } elseif ($mode -eq "results_only") {
+          if ($null -ne $incoming.matches) { $nextSnap | Add-Member -NotePropertyName "matches" -NotePropertyValue $incoming.matches -Force }
+          if ($null -ne $incoming.podiums) { $nextSnap | Add-Member -NotePropertyName "podiums" -NotePropertyValue $incoming.podiums -Force }
+          if ($null -ne $incoming.gincana) { $nextSnap | Add-Member -NotePropertyName "gincana" -NotePropertyValue $incoming.gincana -Force }
+          if ($null -ne $incoming.suspensions) { $nextSnap | Add-Member -NotePropertyName "suspensions" -NotePropertyValue $incoming.suspensions -Force }
+          if ($null -ne $incoming.servedSuspensions) { $nextSnap | Add-Member -NotePropertyName "servedSuspensions" -NotePropertyValue $incoming.servedSuspensions -Force }
+        } elseif ($mode -eq "rosters_only") {
+          if ($null -ne $incoming.athletes) { $nextSnap | Add-Member -NotePropertyName "athletes" -NotePropertyValue $incoming.athletes -Force }
+          if ($null -ne $incoming.teamProfiles) { $nextSnap | Add-Member -NotePropertyName "teamProfiles" -NotePropertyValue $incoming.teamProfiles -Force }
+          if ($null -ne $incoming.catalog) { $nextSnap | Add-Member -NotePropertyName "catalog" -NotePropertyValue $incoming.catalog -Force }
+        } else {
+          Send-JsonResponse $res 400 @{ ok=$false; error="Modo de restauração inválido." }
+          continue
+        }
+
+        # Sempre preserva usuários oficiais do servidor (nunca restaura senhas/hashes de backups)
+        $nextSnap | Add-Member -NotePropertyName "users" -NotePropertyValue $safeUsers -Force
+
+        $ver = [int]($current.version) + 1
+        $newState = [PSCustomObject]@{
+          version   = $ver
+          updatedAt = (Get-Date).ToUniversalTime().ToString("o")
+          snapshot  = $nextSnap
+          liveState = if ($mode -ne "rosters_only" -and $null -ne $incoming.liveState) { $incoming.liveState } else { $current.liveState }
+          lastEvent = @{ type = "SERVER_BACKUP_RESTORE"; filename = $fname; mode = $mode }
+        }
+        Append-ServerAuditLog $newState ([string]$auth.user.name) ([string]$auth.user.role) "SERVER_BACKUP_RESTORE" "Restaurou backup do servidor ($fname, modo: $mode)."
+        Save-CloudState $newState
+
+        Send-JsonResponse $res 200 @{ ok=$true; version=$ver; snapshot=$newState.snapshot }
+      } catch {
+        Send-JsonResponse $res 400 @{ ok=$false; error="Erro ao restaurar backup do servidor." }
+      }
+      continue
+    }
+
+    if ($path -eq "/api/backups/delete" -and $req.HttpMethod -eq "POST") {
+      $auth = Get-AuthenticatedSession $req
+      if ($null -eq $auth -or -not (Test-IsMaster $auth.user) -or [bool]$auth.user.mustChangePassword) {
+        Send-JsonResponse $res 403 @{ ok=$false; error="Apenas Administrador Master autenticado pode excluir backups do servidor." }
+        continue
+      }
+      try {
+        $body = Read-JsonRequest $req
+        $fname = ([string]$body.filename).Trim()
+        $targetPath = Resolve-SafeBackupPath $fname
+        if (-not $targetPath -or -not (Test-Path $targetPath -PathType Leaf)) {
+          Send-JsonResponse $res 404 @{ ok=$false; error="Backup não encontrado." }
+          continue
+        }
+        Remove-Item -Path $targetPath -Force
+        $st = Load-CloudState
+        if ($null -ne $st.snapshot) {
+          Append-ServerAuditLog $st ([string]$auth.user.name) ([string]$auth.user.role) "SERVER_BACKUP_DELETE" "Excluiu backup do servidor: $fname."
+          Save-CloudState $st
+        }
+        Send-JsonResponse $res 200 @{ ok=$true }
+      } catch {
+        Send-JsonResponse $res 400 @{ ok=$false; error="Erro ao excluir backup do servidor." }
       }
       continue
     }

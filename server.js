@@ -22,14 +22,82 @@ const PORT = Number(process.env.PORT || process.argv[2] || 8086);
 const ROOT = path.resolve(__dirname);
 const ROOT_WITH_SEP = ROOT.endsWith(path.sep) ? ROOT : ROOT + path.sep;
 const DATA_DIR = path.join(ROOT, 'data');
+const BACKUPS_DIR = path.join(DATA_DIR, 'backups');
+const BACKUPS_DIR_WITH_SEP = BACKUPS_DIR.endsWith(path.sep) ? BACKUPS_DIR : BACKUPS_DIR + path.sep;
 const STATE_FILE = path.join(DATA_DIR, 'jip2027-cloud-state.json');
 const AUTH_FILE = path.join(DATA_DIR, 'jip2027-auth.json');
 const MAX_BODY_BYTES = 15 * 1024 * 1024;
+const MAX_SERVER_BACKUPS = 30;
 const IDLE_MS = 60 * 60 * 1000;
 const MAX_SESSION_MS = 12 * 60 * 60 * 1000;
 
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
+}
+if (!fs.existsSync(BACKUPS_DIR)) {
+  fs.mkdirSync(BACKUPS_DIR, { recursive: true });
+}
+
+function toBackupSlug(text) {
+  const clean = String(text || 'snapshot')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 32)
+    .replace(/-+$/, '');
+  return clean || 'snapshot';
+}
+
+function resolveSafeBackupPath(filename) {
+  const name = String(filename || '').trim();
+  if (!/^[a-zA-Z0-9._-]+\.json$/.test(name)) return null;
+  const full = path.resolve(path.join(BACKUPS_DIR, name));
+  if (!full.startsWith(BACKUPS_DIR_WITH_SEP)) return null;
+  return full;
+}
+
+function saveServerBackupFile(snapshotObj, label, actorName, kind = 'manual') {
+  if (!snapshotObj) return null;
+  const clone = JSON.parse(JSON.stringify(snapshotObj));
+  clone.users = loadAuthUsers().map(toSafeUser);
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  const filename = `jip2027-bkp-${stamp}-${toBackupSlug(label)}.json`;
+  const targetPath = resolveSafeBackupPath(filename);
+  clone.backupMeta = {
+    app: 'Sistema JIP 2027',
+    mode: 'full',
+    label: String(label || 'Backup do Servidor').trim(),
+    kind: kind === 'auto' ? 'auto' : 'manual',
+    exportedAt: now.toISOString(),
+    exportedBy: actorName || 'Master',
+    source: 'server-disk'
+  };
+  const jsonText = JSON.stringify(clone, null, 2);
+  fs.writeFileSync(targetPath, jsonText, 'utf8');
+
+  const files = fs.readdirSync(BACKUPS_DIR)
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => ({ f, mtime: fs.statSync(path.join(BACKUPS_DIR, f)).mtimeMs }))
+    .sort((a, b) => b.mtime - a.mtime);
+  for (const old of files.slice(MAX_SERVER_BACKUPS)) {
+    try { fs.unlinkSync(path.join(BACKUPS_DIR, old.f)); } catch (_) {}
+  }
+
+  const stat = fs.statSync(targetPath);
+  return {
+    filename,
+    sizeKb: Math.max(1, Math.round(stat.size / 1024)),
+    modifiedAt: stat.mtime.toISOString(),
+    label: clone.backupMeta.label,
+    kind: clone.backupMeta.kind,
+    createdBy: clone.backupMeta.exportedBy,
+    athletesCount: Array.isArray(clone.athletes) ? clone.athletes.length : 0,
+    matchesCount: Array.isArray(clone.matches) ? clone.matches.length : 0
+  };
 }
 
 const MIME_TYPES = {
@@ -573,6 +641,156 @@ const server = http.createServer(async (req, res) => {
       return sendJson(req, res, 200, { ok: true, version: cloudState.version, updatedAt: cloudState.updatedAt });
     } catch (err) {
       return sendJson(req, res, 400, { ok: false, error: err.message });
+    }
+  }
+
+  if (pathname === '/api/backups/list' && req.method === 'GET') {
+    const auth = getAuthSession(req);
+    if (!auth || !isMaster(auth.user) || auth.user.mustChangePassword) {
+      return sendJson(req, res, 403, { ok: false, error: 'Apenas Administrador Master pode listar backups do servidor.' });
+    }
+    try {
+      const files = fs.readdirSync(BACKUPS_DIR)
+        .filter((f) => f.endsWith('.json'))
+        .map((f) => {
+          const full = path.join(BACKUPS_DIR, f);
+          const stat = fs.statSync(full);
+          let label = f.replace(/\.json$/i, '');
+          let kind = 'manual';
+          let createdBy = '-';
+          let athletesCount = 0;
+          let matchesCount = 0;
+          try {
+            const parsed = JSON.parse(fs.readFileSync(full, 'utf8'));
+            if (parsed.backupMeta) {
+              if (parsed.backupMeta.label) label = String(parsed.backupMeta.label);
+              if (parsed.backupMeta.kind) kind = String(parsed.backupMeta.kind);
+              if (parsed.backupMeta.exportedBy) createdBy = String(parsed.backupMeta.exportedBy);
+            }
+            if (Array.isArray(parsed.athletes)) athletesCount = parsed.athletes.length;
+            if (Array.isArray(parsed.matches)) matchesCount = parsed.matches.length;
+          } catch (_) {}
+          return {
+            filename: f,
+            sizeKb: Math.max(1, Math.round(stat.size / 1024)),
+            modifiedAt: stat.mtime.toISOString(),
+            label,
+            kind,
+            createdBy,
+            athletesCount,
+            matchesCount,
+            _mtime: stat.mtimeMs
+          };
+        })
+        .sort((a, b) => b._mtime - a._mtime)
+        .map(({ _mtime, ...item }) => item);
+      return sendJson(req, res, 200, { ok: true, backups: files, dir: 'data/backups/' });
+    } catch (_) {
+      return sendJson(req, res, 500, { ok: false, error: 'Erro ao listar backups no disco.' });
+    }
+  }
+
+  if (pathname === '/api/backups/save' && req.method === 'POST') {
+    const auth = getAuthSession(req);
+    if (!auth || !isMaster(auth.user) || auth.user.mustChangePassword) {
+      return sendJson(req, res, 403, { ok: false, error: 'Apenas Administrador Master pode salvar backups no servidor.' });
+    }
+    try {
+      const body = await readJsonBody(req);
+      const label = String((body && body.label) || 'Backup Manual').trim();
+      const kind = body && body.kind === 'auto' ? 'auto' : 'manual';
+      const snapToSave = (body && body.snapshot) || cloudState.snapshot;
+      if (!snapToSave) return sendJson(req, res, 400, { ok: false, error: 'Nenhum estado disponível para backup.' });
+      const saved = saveServerBackupFile(snapToSave, label, auth.user.name, kind);
+      if (cloudState.snapshot) {
+        appendAudit(auth.user.name, auth.user.role, 'SERVER_BACKUP_SAVE', `Gravou backup no servidor: ${saved.filename} (${label}).`);
+        saveState();
+      }
+      return sendJson(req, res, 200, { ok: true, backup: saved });
+    } catch (_) {
+      return sendJson(req, res, 400, { ok: false, error: 'Erro ao gravar backup no servidor.' });
+    }
+  }
+
+  if (pathname === '/api/backups/restore' && req.method === 'POST') {
+    const auth = getAuthSession(req);
+    if (!auth || !isMaster(auth.user) || auth.user.mustChangePassword) {
+      return sendJson(req, res, 403, { ok: false, error: 'Apenas Administrador Master pode restaurar backups do servidor.' });
+    }
+    try {
+      const body = await readJsonBody(req);
+      const fname = String((body && body.filename) || '').trim();
+      const mode = String((body && body.mode) || 'full').trim();
+      const targetPath = resolveSafeBackupPath(fname);
+      if (!targetPath || !fs.existsSync(targetPath)) {
+        return sendJson(req, res, 404, { ok: false, error: 'Backup não encontrado no servidor.' });
+      }
+      if (cloudState.snapshot) {
+        saveServerBackupFile(cloudState.snapshot, `Auto pre-restore (${fname})`, auth.user.name, 'auto');
+      }
+      const incoming = JSON.parse(fs.readFileSync(targetPath, 'utf8'));
+      delete incoming.backupMeta;
+      const safeUsers = loadAuthUsers().map(toSafeUser);
+
+      let nextSnap = cloudState.snapshot;
+      if (mode === 'full' || !nextSnap) {
+        nextSnap = incoming;
+      } else if (mode === 'results_only') {
+        if (Array.isArray(incoming.matches)) nextSnap.matches = incoming.matches;
+        if (incoming.podiums) nextSnap.podiums = incoming.podiums;
+        if (incoming.gincana) nextSnap.gincana = incoming.gincana;
+        if (Array.isArray(incoming.suspensions)) nextSnap.suspensions = incoming.suspensions;
+        if (Array.isArray(incoming.servedSuspensions)) nextSnap.servedSuspensions = incoming.servedSuspensions;
+      } else if (mode === 'rosters_only') {
+        if (Array.isArray(incoming.athletes)) nextSnap.athletes = incoming.athletes;
+        if (incoming.teamProfiles) nextSnap.teamProfiles = incoming.teamProfiles;
+        if (incoming.catalog) nextSnap.catalog = incoming.catalog;
+      } else {
+        return sendJson(req, res, 400, { ok: false, error: 'Modo de restauração inválido.' });
+      }
+      nextSnap.users = safeUsers;
+      cloudState.snapshot = nextSnap;
+      if (mode !== 'rosters_only' && incoming.liveState !== undefined) {
+        cloudState.liveState = incoming.liveState;
+      }
+      cloudState.version = (cloudState.version || 0) + 1;
+      cloudState.updatedAt = new Date().toISOString();
+      appendAudit(auth.user.name, auth.user.role, 'SERVER_BACKUP_RESTORE', `Restaurou backup do servidor (${fname}, modo: ${mode}).`);
+      saveState();
+
+      broadcastRealtime({
+        type: 'SYNC_UPDATE',
+        payload: { source: 'server-backup-restore', filename: fname, mode },
+        liveState: cloudState.liveState,
+        version: cloudState.version,
+        timestamp: Date.now()
+      });
+      return sendJson(req, res, 200, { ok: true, version: cloudState.version, snapshot: cloudState.snapshot });
+    } catch (_) {
+      return sendJson(req, res, 400, { ok: false, error: 'Erro ao restaurar backup do servidor.' });
+    }
+  }
+
+  if (pathname === '/api/backups/delete' && req.method === 'POST') {
+    const auth = getAuthSession(req);
+    if (!auth || !isMaster(auth.user) || auth.user.mustChangePassword) {
+      return sendJson(req, res, 403, { ok: false, error: 'Apenas Administrador Master pode excluir backups do servidor.' });
+    }
+    try {
+      const body = await readJsonBody(req);
+      const fname = String((body && body.filename) || '').trim();
+      const targetPath = resolveSafeBackupPath(fname);
+      if (!targetPath || !fs.existsSync(targetPath)) {
+        return sendJson(req, res, 404, { ok: false, error: 'Backup não encontrado.' });
+      }
+      fs.unlinkSync(targetPath);
+      if (cloudState.snapshot) {
+        appendAudit(auth.user.name, auth.user.role, 'SERVER_BACKUP_DELETE', `Excluiu backup do servidor: ${fname}.`);
+        saveState();
+      }
+      return sendJson(req, res, 200, { ok: true });
+    } catch (_) {
+      return sendJson(req, res, 400, { ok: false, error: 'Erro ao excluir backup do servidor.' });
     }
   }
 

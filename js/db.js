@@ -12,10 +12,13 @@
   'use strict';
 
   const DB_NAME = 'jip2027_db';
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
   const STORE_STATE = 'app_state';
   const STORE_QUEUE = 'sync_queue';
+  const STORE_SNAPSHOTS = 'backup_snapshots';
   const LS_BACKUP_KEY = 'jip2027_state_mirror_v1';
+  const LS_LAST_BKP_KEY = 'jip2027_last_bkp_export_v1';
+  const MAX_LOCAL_SNAPSHOTS = 12;
 
   let idb = null;
   let memoryState = null;
@@ -54,6 +57,9 @@
         }
         if (!db.objectStoreNames.contains(STORE_QUEUE)) {
           db.createObjectStore(STORE_QUEUE, { keyPath: 'id', autoIncrement: true });
+        }
+        if (!db.objectStoreNames.contains(STORE_SNAPSHOTS)) {
+          db.createObjectStore(STORE_SNAPSHOTS, { keyPath: 'id' });
         }
       };
       req.onsuccess = (e) => resolve(e.target.result);
@@ -134,6 +140,124 @@
         resolve();
       }
     });
+  }
+
+  function idbGetAllSnapshots() {
+    return new Promise((resolve) => {
+      if (!idb) return resolve([]);
+      try {
+        const tx = idb.transaction(STORE_SNAPSHOTS, 'readonly');
+        const req = tx.objectStore(STORE_SNAPSHOTS).getAll();
+        req.onsuccess = () => {
+          const list = Array.isArray(req.result) ? req.result : [];
+          list.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+          resolve(list);
+        };
+        req.onerror = () => resolve([]);
+      } catch (_) {
+        resolve([]);
+      }
+    });
+  }
+
+  function idbPutSnapshot(record) {
+    return new Promise((resolve) => {
+      if (!idb) return resolve(false);
+      try {
+        const tx = idb.transaction(STORE_SNAPSHOTS, 'readwrite');
+        tx.objectStore(STORE_SNAPSHOTS).put(record);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (_) {
+        resolve(false);
+      }
+    });
+  }
+
+  function idbGetSnapshot(id) {
+    return new Promise((resolve) => {
+      if (!idb) return resolve(null);
+      try {
+        const tx = idb.transaction(STORE_SNAPSHOTS, 'readonly');
+        const req = tx.objectStore(STORE_SNAPSHOTS).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  function idbDeleteSnapshot(id) {
+    return new Promise((resolve) => {
+      if (!idb) return resolve(false);
+      try {
+        const tx = idb.transaction(STORE_SNAPSHOTS, 'readwrite');
+        tx.objectStore(STORE_SNAPSHOTS).delete(id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (_) {
+        resolve(false);
+      }
+    });
+  }
+
+  function computeStateChecksum(stateObj) {
+    try {
+      const clone = JSON.parse(JSON.stringify(stateObj || {}));
+      delete clone.backupMeta;
+      stripSensitiveUserFields(clone);
+      const str = JSON.stringify(clone);
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 ^= c;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= (c + (i & 0xff));
+        h2 = Math.imul(h2, 0x85ebca6b);
+      }
+      const p1 = (h1 >>> 0).toString(16).padStart(8, '0');
+      const p2 = (h2 >>> 0).toString(16).padStart(8, '0');
+      return `fnv64:${p1}${p2}`;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function sanitizeTeamProfiles(teamProfiles) {
+    if (!teamProfiles || typeof teamProfiles !== 'object') return teamProfiles;
+    const rules = window.JIPRules || {};
+    Object.values(teamProfiles).forEach((tp) => {
+      if (!tp || typeof tp !== 'object') return;
+      if (typeof rules.sanitizeHexColor === 'function') {
+        tp.primaryColor = rules.sanitizeHexColor(tp.primaryColor, '#1D4ED8');
+        tp.accentColor = rules.sanitizeHexColor(tp.accentColor, '#FFFFFF');
+      }
+      if (typeof rules.sanitizeImageDataUrl === 'function') {
+        tp.jerseyImage = rules.sanitizeImageDataUrl(tp.jerseyImage);
+      }
+    });
+    return teamProfiles;
+  }
+
+  function markLastBackupExport(filename) {
+    try {
+      const info = { at: new Date().toISOString(), filename: String(filename || '') };
+      localStorage.setItem(LS_LAST_BKP_KEY, JSON.stringify(info));
+      return info;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function getLastBackupExport() {
+    try {
+      const raw = localStorage.getItem(LS_LAST_BKP_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   const TOKEN_KEY = 'jip2027_token_v1';
@@ -515,15 +639,176 @@
     },
 
     async replaceAllState(newSnapshot) {
-      memoryState = newSnapshot;
+      const clean = JSON.parse(JSON.stringify(newSnapshot));
+      delete clean.backupMeta;
+      sanitizeTeamProfiles(clean.teamProfiles);
+      stripSensitiveUserFields(clean);
+      if ((!Array.isArray(clean.users) || clean.users.length === 0) && memoryState && Array.isArray(memoryState.users)) {
+        clean.users = memoryState.users;
+      }
+      memoryState = clean;
       syncRulesCatalog();
       await this.saveState('RESTORE_BACKUP');
+    },
+
+    async applySelectiveRestore(parsedObj, mode = 'full') {
+      if (!parsedObj || typeof parsedObj !== 'object') {
+        throw new Error('Objeto de backup inválido.');
+      }
+      const incoming = JSON.parse(JSON.stringify(parsedObj));
+      delete incoming.backupMeta;
+      sanitizeTeamProfiles(incoming.teamProfiles);
+      stripSensitiveUserFields(incoming);
+
+      if (mode === 'full') {
+        if (!Array.isArray(incoming.athletes) || !Array.isArray(incoming.matches)) {
+          throw new Error('Este arquivo não possui base completa (atletas e partidas).');
+        }
+        if ((!Array.isArray(incoming.users) || incoming.users.length === 0) && memoryState && Array.isArray(memoryState.users)) {
+          incoming.users = memoryState.users;
+        }
+        memoryState = incoming;
+      } else if (mode === 'results_only') {
+        if (!Array.isArray(incoming.matches)) {
+          throw new Error('Este arquivo não contém partidas/resultados para restaurar.');
+        }
+        memoryState.matches = incoming.matches;
+        if (incoming.podiums && typeof incoming.podiums === 'object') memoryState.podiums = incoming.podiums;
+        if (incoming.gincana && typeof incoming.gincana === 'object') memoryState.gincana = incoming.gincana;
+        if (Array.isArray(incoming.suspensions)) memoryState.suspensions = incoming.suspensions;
+        if (Array.isArray(incoming.servedSuspensions)) memoryState.servedSuspensions = incoming.servedSuspensions;
+        if (incoming.liveState !== undefined) memoryState.liveState = incoming.liveState;
+      } else if (mode === 'rosters_only') {
+        if (!Array.isArray(incoming.athletes)) {
+          throw new Error('Este arquivo não contém atletas/turmas para restaurar.');
+        }
+        memoryState.athletes = incoming.athletes;
+        if (incoming.teamProfiles && typeof incoming.teamProfiles === 'object') {
+          memoryState.teamProfiles = incoming.teamProfiles;
+        }
+        if (incoming.catalog && typeof incoming.catalog === 'object') {
+          memoryState.catalog = incoming.catalog;
+        }
+      } else {
+        throw new Error('Modo de restauração desconhecido.');
+      }
+
+      syncRulesCatalog();
+      await this.saveState('RESTORE_BACKUP', { mode });
+      return memoryState;
+    },
+
+    buildExportPackage(mode = 'full', actorName = 'Master') {
+      const base = JSON.parse(JSON.stringify(memoryState || {}));
+      delete base.backupMeta;
+      stripSensitiveUserFields(base);
+
+      let pkg;
+      if (mode === 'rosters_only') {
+        pkg = {
+          meta: base.meta || { schemaVersion: '2027.5-sim' },
+          catalog: base.catalog || {},
+          athletes: base.athletes || [],
+          teamProfiles: base.teamProfiles || {}
+        };
+      } else {
+        pkg = base;
+      }
+
+      const checksum = computeStateChecksum(pkg);
+      pkg.backupMeta = {
+        app: 'Sistema JIP 2027',
+        mode: mode === 'rosters_only' ? 'rosters_only' : 'full',
+        schemaVersion: (base.meta && base.meta.schemaVersion) || '2027.5-sim',
+        exportedAt: new Date().toISOString(),
+        exportedBy: actorName || 'Master',
+        checksum
+      };
+      return pkg;
+    },
+
+    async createLocalSnapshot(label = 'Ponto de Restauração', kind = 'manual') {
+      if (!memoryState) return null;
+      const cloned = JSON.parse(JSON.stringify(memoryState));
+      delete cloned.backupMeta;
+      stripSensitiveUserFields(cloned);
+      const jsonStr = JSON.stringify(cloned);
+      const matches = Array.isArray(cloned.matches) ? cloned.matches : [];
+      const record = {
+        id: `snap_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        label: String(label || 'Ponto de Restauração').trim().slice(0, 80),
+        kind: kind === 'auto' ? 'auto' : 'manual',
+        createdAt: new Date().toISOString(),
+        sizeKb: Math.max(1, Math.round(jsonStr.length / 1024)),
+        athletesCount: Array.isArray(cloned.athletes) ? cloned.athletes.length : 0,
+        matchesCount: matches.length,
+        finalizedCount: matches.filter((m) => m.status === 'finalizada').length,
+        checksum: computeStateChecksum(cloned),
+        snapshot: cloned
+      };
+      const saved = await idbPutSnapshot(record);
+      if (!saved) return null;
+
+      // Mantém no máximo MAX_LOCAL_SNAPSHOTS (12) removendo os mais antigos
+      const all = await idbGetAllSnapshots();
+      if (all.length > MAX_LOCAL_SNAPSHOTS) {
+        const toDelete = all.slice(MAX_LOCAL_SNAPSHOTS);
+        for (const old of toDelete) {
+          await idbDeleteSnapshot(old.id);
+        }
+      }
+      const { snapshot, ...meta } = record;
+      return meta;
+    },
+
+    async listLocalSnapshots() {
+      const all = await idbGetAllSnapshots();
+      return all.map(({ snapshot, ...meta }) => meta);
+    },
+
+    async getLocalSnapshot(id) {
+      return idbGetSnapshot(id);
+    },
+
+    async deleteLocalSnapshot(id) {
+      return idbDeleteSnapshot(id);
+    },
+
+    getBackupHealthStats() {
+      const st = memoryState || {};
+      const matches = Array.isArray(st.matches) ? st.matches : [];
+      const athletes = Array.isArray(st.athletes) ? st.athletes : [];
+      const classes = st.catalog && Array.isArray(st.catalog.classes) ? st.catalog.classes : [];
+      const teamProfiles = st.teamProfiles && typeof st.teamProfiles === 'object' ? Object.values(st.teamProfiles) : [];
+      const customJerseysCount = teamProfiles.filter((tp) => tp && tp.jerseyImage).length;
+      const logsCount = Array.isArray(st.auditLogs) ? st.auditLogs.length : 0;
+      const suspensionsCount = Array.isArray(st.suspensions) ? st.suspensions.filter((s) => s.active !== false).length : 0;
+      let sizeKb = 0;
+      try {
+        sizeKb = Math.max(1, Math.round(JSON.stringify(st).length / 1024));
+      } catch (_) {}
+
+      return {
+        sizeKb,
+        classesCount: classes.length || 19,
+        athletesCount: athletes.length,
+        matchesCount: matches.length,
+        finalizedCount: matches.filter((m) => m.status === 'finalizada').length,
+        liveCount: matches.filter((m) => m.status === 'ao_vivo').length,
+        scheduledCount: matches.filter((m) => m.status === 'agendada').length,
+        customJerseysCount,
+        logsCount,
+        suspensionsCount,
+        lastExport: getLastBackupExport(),
+        pendingSyncCount,
+        serverOnline: serverAvailable && navigator.onLine
+      };
     },
 
     async resetResultsOnly() {
       if (!memoryState) return;
       const fresh = window.JIPSeed.createInitialDataset();
-      // Preserva atletas, usuários e logs anteriores, zera placares e pódios
+      // Preserva atletas, turmas, camisas, usuários e logs anteriores; zera placares, cartões, acréscimos, pênaltis e pódios
       memoryState.matches.forEach((m) => {
         m.scoreA = 0;
         m.scoreB = 0;
@@ -533,6 +818,8 @@
         m.blueCardTimers = [];
         m.redCardTimers = [];
         m.periodScores = [{ period: 1, scoreA: 0, scoreB: 0 }];
+        m.stoppageByPeriod = {};
+        m.penalties = null;
         m.signatures = { capA: '', capB: '' };
         m.observations = '';
         m.finalizedAt = null;
@@ -556,6 +843,9 @@
     pullFromServer,
     pullPublicLive,
     stripSensitiveUserFields,
+    computeStateChecksum,
+    markLastBackupExport,
+    getLastBackupExport,
     isServerOnline: () => serverAvailable && navigator.onLine
   };
 

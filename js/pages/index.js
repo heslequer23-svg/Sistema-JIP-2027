@@ -33,6 +33,7 @@
     const liveCount = matches.filter((m) => m.status === 'ao_vivo').length;
     const doneCount = matches.filter((m) => m.status === 'finalizada').length;
     const athletesCount = (state.athletes || []).length;
+    const classesCount = (window.JIPRules.TURMAS || []).length;
     const sportsCount = (window.JIPRules.MODALIDADES || []).length;
     const compsCount = (window.JIPRules.COMPETICOES_16 || []).length;
     const venuesCount = (window.JIPRules.VENUES || []).length;
@@ -44,8 +45,8 @@
     document.getElementById('hubKpis').innerHTML = `
       <div class="kpi-card navy">
         <div class="kpi-label">Turmas Participantes</div>
-        <div class="kpi-value">19 Turmas</div>
-        <div class="kpi-foot">6º A–D • 7º A–E • 8º A–E • 9º A–E (${athletesCount} atletas)</div>
+        <div class="kpi-value">${classesCount} ${classesCount === 1 ? 'Turma' : 'Turmas'}</div>
+        <div class="kpi-foot">${classesCount > 0 ? 'Equipes cadastradas no torneio' : 'Base zerada • cadastre em Times'} (${athletesCount} atletas)</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Esportes &amp; Modalidades</div>

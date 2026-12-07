@@ -153,6 +153,19 @@
     const state = window.JIPDB.getState();
     const comp = getSelectedComp();
     const pair = getCategoryPair(selectedGrade);
+
+    if (!COMPETICOES_16.length || !TURMAS.length || !comp.id) {
+      document.getElementById('art13Banner').innerHTML =
+        'ℹ️ <strong>Base zerada:</strong> cadastre primeiro suas <strong>Turmas / Times</strong> (em <em>Times &amp; Alunos</em>) e <strong>Esportes / Modalidades</strong> (na <em>Sala de Vidro</em>) para gerar o chaveamento e os confrontos.';
+      document.getElementById('groupTitle').textContent = 'Fase de Grupos — Aguardando Cadastro';
+      document.getElementById('groupSubtitle').textContent = 'Nenhuma turma ou competição cadastrada no momento.';
+      document.getElementById('groupStandingsWrap').innerHTML = '<div class="alert alert-info">Nenhuma turma cadastrada na base atual.</div>';
+      document.getElementById('groupMatchesList').innerHTML = '<div class="alert alert-info" style="grid-column:1/-1;">Nenhuma partida cadastrada.</div>';
+      document.getElementById('knockoutTitle').textContent = 'Cruzamento Olímpico & Finais';
+      document.getElementById('knockoutGrid').innerHTML = '<div class="alert alert-info" style="grid-column:1/-1;">As semifinais e finais são geradas automaticamente assim que houver jogos da Fase de Grupos.</div>';
+      return;
+    }
+
     const groupMatches = getGroupMatches(state, comp, selectedGrade);
     const qualInfo = computeGradeQualifiers(selectedGrade, groupMatches, comp.modality);
 
@@ -252,6 +265,19 @@
   }
 
   function renderBracketBox(m, label) {
+    if (!m) {
+      return `
+        <div class="bracket-match">
+          <div class="bracket-match-head">
+            <span>${escapeHtml(label)}</span>
+            <span class="chip">Aguardando</span>
+          </div>
+          <div style="padding:0.85rem;font-size:0.8rem;color:var(--text-muted);line-height:1.4;">
+            Confronto será criado automaticamente assim que a <strong>Fase de Grupos</strong> desta competição for gerada.
+          </div>
+        </div>
+      `;
+    }
     const out = window.JIPRules.getMatchOutcome(m);
     const winA = out.win === m.teamA;
     const winB = out.win === m.teamB;

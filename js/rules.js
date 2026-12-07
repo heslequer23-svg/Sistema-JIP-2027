@@ -804,7 +804,7 @@
    * e retorna também a definição automática de 3º/4º lugar (Art. 21º).
    */
   function syncBracketKnockout(state, compId, modalityName, category) {
-    if (!state || !Array.isArray(state.matches) || !category) {
+    if (!state || !Array.isArray(state.matches) || !category || !compId || !modalityName || TURMAS.length === 0) {
       return { sf1: null, sf2: null, finalM: null, thirdArt21: { resolved: false, candidates: [] }, changed: false };
     }
     const pair = category === '6º/7º'
@@ -824,14 +824,21 @@
         m.grade === grade
     );
 
-    const q1 = computeGradeQualifiers(pair.g1, getGroupMatchesFor(pair.g1), compObj.modality);
-    const q2 = computeGradeQualifiers(pair.g2, getGroupMatchesFor(pair.g2), compObj.modality);
-
     const findSlot = (slot) => state.matches.find(
       (m) => (m.competition === compObj.id || m.modality === compObj.modality) &&
         m.category === pair.category &&
         m.bracketSlot === slot
     );
+
+    const g1Matches = getGroupMatchesFor(pair.g1);
+    const g2Matches = getGroupMatchesFor(pair.g2);
+    const hasAnyGroupOrKo = g1Matches.length > 0 || g2Matches.length > 0 || Boolean(findSlot('SF1') || findSlot('SF2') || findSlot('FINAL'));
+    if (!hasAnyGroupOrKo) {
+      return { sf1: null, sf2: null, finalM: null, thirdArt21: { resolved: false, candidates: [] }, changed: false };
+    }
+
+    const q1 = computeGradeQualifiers(pair.g1, g1Matches, compObj.modality);
+    const q2 = computeGradeQualifiers(pair.g2, g2Matches, compObj.modality);
 
     const modCfg = getModalityConfig(compObj.modality);
     let changed = false;

@@ -2,7 +2,7 @@
  * JIP 2027 — Service Worker Offline-First
  * Estratégia: Precache de todos os módulos estáticos + Cache-First com revalidação em background.
  */
-const CACHE_NAME = 'jip-2027-v2.8.3';
+const CACHE_NAME = 'jip-2027-v2.8.4';
 const STATIC_ASSETS = [
   './',
   './login.html',

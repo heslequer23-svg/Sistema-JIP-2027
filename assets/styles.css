@@ -1283,6 +1283,30 @@ body.telao-body {
   min-height: 100vh;
 }
 
+/* Contraste garantido para selects escuros (Telão e Painel de Quadra) no Windows Chrome/Edge */
+.telao-dark-select,
+body.telao-body select,
+#penKickerA,
+#penKickerB,
+#scorerSelectA,
+#scorerSelectB {
+  background-color: #0F294A !important;
+  color: #F8FAFC !important;
+  border-color: rgba(147, 197, 253, 0.35) !important;
+  color-scheme: dark;
+}
+.telao-dark-select option,
+.telao-dark-select optgroup,
+body.telao-body select option,
+body.telao-body select optgroup,
+#penKickerA option,
+#penKickerB option,
+#scorerSelectA option,
+#scorerSelectB option {
+  background-color: #0B2545;
+  color: #F8FAFC;
+}
+
 .telao-stage {
   min-height: 100vh;
   display: grid;

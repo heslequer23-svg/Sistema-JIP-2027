@@ -56,7 +56,7 @@
       <div class="kpi-card gold">
         <div class="kpi-label">Período Oficial do Evento</div>
         <div class="kpi-value" style="font-size:1.5rem;">14 a 17 de Setembro</div>
-        <div class="kpi-foot">Terça a Sexta • 08:00 às 15:00 • ${venuesCount} Arenas</div>
+        <div class="kpi-foot">Terça a Sexta • 07:00 às 19:00 (fracionados) • ${venuesCount} Arenas</div>
       </div>
       <div class="kpi-card ${liveCount > 0 ? 'crimson' : 'emerald'}">
         <div class="kpi-label">Status das Partidas</div>

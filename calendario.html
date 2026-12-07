@@ -16,7 +16,7 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">Calendário Semanal &amp; Mapeamento de Quadras</h1>
-        <p class="page-subtitle">Grade horária 08:00 às 15:00 (Segunda a Sexta) • Arraste e solte os cards para remanejar horários/dias</p>
+        <p class="page-subtitle">Grade flexível 07:00 às 19:00 com horários fracionados (ex.: 08:15, 12:15, 16:30) • Arraste e solte para remanejar</p>
       </div>
       <div class="flex-row">
         <button type="button" class="btn btn-primary" id="btnNewMatch">+ Agendar Confronto</button>
@@ -41,10 +41,18 @@
           <option value="finalizada">Finalizada</option>
         </select>
       </div>
+      <div class="field">
+        <label for="calInterval">Intervalo da Grade</label>
+        <select id="calInterval" class="select">
+          <option value="auto">Inteligente (Cheios + Fracionados c/ jogos)</option>
+          <option value="30">A cada 30 min (07:00–19:00)</option>
+          <option value="15">A cada 15 min (07:00–19:00)</option>
+        </select>
+      </div>
     </section>
 
     <div class="alert alert-info" id="dragHint">
-      💡 <strong>Dica da Sala de Vidro:</strong> Arraste qualquer confronto para outro bloco de horário (08:00–15:00) ou clique no card para trocar a arena, o árbitro ou abrir o Painel de Quadra.
+      💡 <strong>Dica da Sala de Vidro:</strong> Arraste qualquer confronto para outro horário (inclusive fracionados de 15 em 15 min, como <strong>12:15</strong> ou <strong>16:30</strong>) ou clique no card para digitar qualquer minuto exato, trocar arena ou abrir o Painel de Quadra.
     </div>
 
     <div style="overflow-x:auto;">
@@ -93,8 +101,15 @@
               <select id="mDay" class="select" required></select>
             </div>
             <div class="field">
-              <label for="mTime">Horário</label>
-              <select id="mTime" class="select" required></select>
+              <label for="mTime">Horário (aceita fracionados)</label>
+              <input id="mTime" type="time" class="input" list="mTimeSuggestions" step="300" required>
+              <datalist id="mTimeSuggestions"></datalist>
+              <div class="flex-row" style="gap:0.25rem;margin-top:0.3rem;flex-wrap:wrap;" id="mTimeQuickMins">
+                <button type="button" class="btn btn-xs btn-outline" data-set-min="00" style="padding:0.15rem 0.4rem;font-size:0.7rem;">:00</button>
+                <button type="button" class="btn btn-xs btn-outline" data-set-min="15" style="padding:0.15rem 0.4rem;font-size:0.7rem;">:15</button>
+                <button type="button" class="btn btn-xs btn-outline" data-set-min="30" style="padding:0.15rem 0.4rem;font-size:0.7rem;">:30</button>
+                <button type="button" class="btn btn-xs btn-outline" data-set-min="45" style="padding:0.15rem 0.4rem;font-size:0.7rem;">:45</button>
+              </div>
             </div>
             <div class="field">
               <label for="mVenue">Arena / Local</label>

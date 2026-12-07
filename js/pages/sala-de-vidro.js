@@ -84,7 +84,7 @@
       EVENT_DAYS.map((d) => `<option value="${escapeHtml(d.key)}">${escapeHtml(d.label)} — ${escapeHtml(d.note)}</option>`).join('');
 
     const relTime = document.getElementById('relTime');
-    relTime.innerHTML = '<option value="all">Todos os horários (08:00–15:00)</option>' +
+    relTime.innerHTML = '<option value="all">Todos os horários (07:00–19:00 • frações 15 min)</option>' +
       TIME_SLOTS.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
 
     const dayOpts = '<option value="all">Todos os dias</option>' +
@@ -515,9 +515,7 @@
             </td>
             <td style="white-space:nowrap;">
               <div style="font-size:0.7rem;color:var(--text-muted);">${escapeHtml(getDayLabel(m.day))}</div>
-              <select class="select" data-single-time="${escapeHtml(m.id)}" style="min-height:28px;padding:0.2rem 0.35rem;font-size:0.74rem;width:auto;">
-                ${timeOptionsHtml(m.time)}
-              </select>
+              <input type="time" class="input" data-single-time="${escapeHtml(m.id)}" value="${escapeHtml(window.JIPRules.normalizeTimeString ? window.JIPRules.normalizeTimeString(m.time, '08:00') : m.time)}" step="300" style="min-height:28px;padding:0.15rem 0.35rem;font-size:0.74rem;width:96px;">
             </td>
             <td>
               <select class="select" data-single-venue="${escapeHtml(m.id)}" style="min-height:28px;padding:0.2rem 0.35rem;font-size:0.74rem;">
@@ -537,7 +535,8 @@
         const m = state.matches.find((x) => x.id === mid);
         if (!m) return;
         const newVenue = document.querySelector(`[data-single-venue="${CSS.escape(mid)}"]`).value;
-        const newTime = document.querySelector(`[data-single-time="${CSS.escape(mid)}"]`).value;
+        const rawTime = document.querySelector(`[data-single-time="${CSS.escape(mid)}"]`).value;
+        const newTime = window.JIPRules.normalizeTimeString ? window.JIPRules.normalizeTimeString(rawTime, m.time) : rawTime;
         if (m.venue === newVenue && m.time === newTime) {
           return toast('Nenhuma alteração de local ou horário selecionada.', 'info');
         }

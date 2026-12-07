@@ -9,7 +9,7 @@
   if (!boot.allowed) return;
 
   const { escapeHtml, can, toast } = window.JIPAuth;
-  const { VENUES, MODALIDADES, COMPETICOES_16, EVENT_DAYS, TIME_SLOTS, TURMAS, getModalityConfig, getTurmaInfo, generateNextMatchId } = window.JIPRules;
+  const { VENUES, MODALIDADES, COMPETICOES_16, EVENT_DAYS, TIME_SLOTS, buildTimeSlots, normalizeTimeString, TURMAS, getModalityConfig, getTurmaInfo, generateNextMatchId } = window.JIPRules;
 
   const canDrag = can('schedule_drag');
   if (!canDrag) {
@@ -17,21 +17,41 @@
     document.getElementById('dragHint').style.display = 'none';
   }
 
-  document.getElementById('mTeamA').innerHTML = TURMAS.map((t) => `<option value="${t.name}">${t.name}</option>`).join('');
-  document.getElementById('mTeamB').innerHTML = TURMAS.map((t) => `<option value="${t.name}">${t.name}</option>`).join('');
   document.getElementById('mDay').innerHTML = EVENT_DAYS.map((d) => `<option value="${d.key}">${d.label}</option>`).join('');
-  document.getElementById('mTime').innerHTML = TIME_SLOTS.map((t) => `<option value="${t}">${t}</option>`).join('');
+  const mTimeSuggestions = document.getElementById('mTimeSuggestions');
+  if (mTimeSuggestions) {
+    mTimeSuggestions.innerHTML = TIME_SLOTS.map((t) => `<option value="${t}"></option>`).join('');
+  }
+
+  // Botões rápidos :00 / :15 / :30 / :45 no modal para facilitar horários fracionados (ex.: 12:15, 16:30)
+  document.querySelectorAll('#mTimeQuickMins [data-set-min]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const inp = document.getElementById('mTime');
+      const cur = normalizeTimeString(inp.value, '08:00');
+      const hh = cur.slice(0, 2);
+      inp.value = `${hh}:${btn.getAttribute('data-set-min')}`;
+    });
+  });
 
   function refreshCatalogSelects() {
     const calVenue = document.getElementById('calVenue');
     const calSport = document.getElementById('calSport');
     const mMod = document.getElementById('mModality');
     const mVenue = document.getElementById('mVenue');
+    const mTeamA = document.getElementById('mTeamA');
+    const mTeamB = document.getElementById('mTeamB');
 
     const prevCalV = calVenue.value || 'all';
     const prevCalS = calSport.value || 'all';
     const prevMMod = mMod.value;
     const prevMVen = mVenue.value;
+    const prevTA = mTeamA.value;
+    const prevTB = mTeamB.value;
+
+    mTeamA.innerHTML = TURMAS.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join('');
+    mTeamB.innerHTML = TURMAS.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join('');
+    if (prevTA && TURMAS.some((t) => t.name === prevTA)) mTeamA.value = prevTA;
+    if (prevTB && TURMAS.some((t) => t.name === prevTB)) mTeamB.value = prevTB;
 
     calVenue.innerHTML =
       `<option value="all">Todas as Arenas (${VENUES.length} espaços)</option>` +
@@ -52,6 +72,25 @@
 
   let draggedMatchId = null;
 
+  function computeVisibleSlots(filteredMatches) {
+    const intervalSel = document.getElementById('calInterval');
+    const mode = intervalSel ? intervalSel.value : 'auto';
+    let baseSlots;
+    if (mode === '15') {
+      baseSlots = buildTimeSlots(15, 7, 19);
+    } else if (mode === '30') {
+      baseSlots = buildTimeSlots(30, 7, 19);
+    } else {
+      // Inteligente: horas cheias 07:00–19:00 + todos os horários fracionados presentes nos jogos filtrados
+      baseSlots = buildTimeSlots(60, 7, 19);
+    }
+    const set = new Set(baseSlots);
+    (filteredMatches || []).forEach((m) => {
+      if (m && m.time) set.add(normalizeTimeString(m.time, m.time));
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }
+
   function renderCalendar() {
     const state = window.JIPDB.getState();
     const fVenue = document.getElementById('calVenue').value;
@@ -65,16 +104,18 @@
       return true;
     });
 
+    const visibleSlots = computeVisibleSlots(filtered);
     const grid = document.getElementById('calendarMatrix');
     let html = `<div class="cal-head">Horário</div>`;
     EVENT_DAYS.forEach((d) => {
       html += `<div class="cal-head">${escapeHtml(d.label)}<small>${escapeHtml(d.note)}</small></div>`;
     });
 
-    TIME_SLOTS.forEach((slot) => {
-      html += `<div class="cal-time">${slot}</div>`;
+    visibleSlots.forEach((slot) => {
+      const isFractional = !slot.endsWith(':00');
+      html += `<div class="cal-time" style="${isFractional ? 'background:#F0F9FF;color:#0369A1;font-size:0.78rem;' : ''}">${escapeHtml(slot)}</div>`;
       EVENT_DAYS.forEach((day) => {
-        const cellMatches = filtered.filter((m) => m.day === day.key && m.time === slot);
+        const cellMatches = filtered.filter((m) => m.day === day.key && normalizeTimeString(m.time, m.time) === slot);
         const cardsHtml = cellMatches.map((m) => {
           const stClass = m.status === 'ao_vivo' ? 'live' : m.status === 'finalizada' ? 'finalizada' : '';
           const statusLbl = m.status === 'ao_vivo' ? '● AO VIVO' : m.status === 'finalizada' ? `✓ ${m.scoreA}×${m.scoreB}` : 'Agendado';
@@ -84,12 +125,12 @@
             <div class="cal-event ${stClass}" draggable="${canDrag ? 'true' : 'false'}" data-match-id="${escapeHtml(m.id)}">
               <div class="cal-event-title">${escapeHtml(lblA)} × ${escapeHtml(lblB)}</div>
               <div class="cal-event-meta"><strong>${escapeHtml(m.modality)}</strong> • ${escapeHtml(m.venue)}</div>
-              <div class="cal-event-meta">${escapeHtml(m.phase)} • <strong>${statusLbl}</strong></div>
+              <div class="cal-event-meta">🕒 ${escapeHtml(m.time)} • ${escapeHtml(m.phase)} • <strong>${statusLbl}</strong></div>
             </div>
           `;
         }).join('');
 
-        html += `<div class="cal-cell" data-day="${day.key}" data-time="${slot}">${cardsHtml}</div>`;
+        html += `<div class="cal-cell" data-day="${day.key}" data-time="${escapeHtml(slot)}">${cardsHtml}</div>`;
       });
     });
 
@@ -160,7 +201,7 @@
       document.getElementById('mTeamA').value = m.teamA;
       document.getElementById('mTeamB').value = m.teamB;
       document.getElementById('mDay').value = m.day;
-      document.getElementById('mTime').value = m.time;
+      document.getElementById('mTime').value = normalizeTimeString(m.time, '08:00');
       document.getElementById('mVenue').value = m.venue;
       document.getElementById('mReferee').value = m.referee || '';
       link.href = `painel.html?match=${encodeURIComponent(m.id)}`;
@@ -217,7 +258,7 @@
         m.teamA = teamA;
         m.teamB = teamB;
         m.day = document.getElementById('mDay').value;
-        m.time = document.getElementById('mTime').value;
+        m.time = normalizeTimeString(document.getElementById('mTime').value, '08:00');
         m.venue = document.getElementById('mVenue').value;
         const refInput = document.getElementById('mReferee').value.trim();
         const refUser = (state.users || []).find((u) => u.name.toLowerCase() === refInput.toLowerCase() || u.email.toLowerCase() === refInput.toLowerCase());
@@ -245,7 +286,7 @@
         scoreB: 0,
         woWinner: null,
         day: document.getElementById('mDay').value,
-        time: document.getElementById('mTime').value,
+        time: normalizeTimeString(document.getElementById('mTime').value, '08:00'),
         venue: document.getElementById('mVenue').value,
         status: 'agendada',
         referee: refUser ? refUser.name : (refInput || 'A definir'),
@@ -275,8 +316,9 @@
     renderCalendar();
   });
 
-  ['calVenue', 'calSport', 'calStatus'].forEach((id) => {
-    document.getElementById(id).addEventListener('change', renderCalendar);
+  ['calVenue', 'calSport', 'calStatus', 'calInterval'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', renderCalendar);
   });
 
   window.JIPDB.subscribe(() => {

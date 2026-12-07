@@ -199,7 +199,27 @@
     { key: '2027-09-17', label: 'Sex 17/Set', note: 'Dia 4 — Finais & Encerramento' }
   ];
 
-  const TIME_SLOTS = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00'];
+  function buildTimeSlots(stepMinutes = 15, startHour = 7, endHour = 19) {
+    const step = Math.max(5, Math.min(60, Number(stepMinutes) || 15));
+    const slots = [];
+    for (let totalMin = startHour * 60; totalMin <= endHour * 60; totalMin += step) {
+      const hh = String(Math.floor(totalMin / 60)).padStart(2, '0');
+      const mm = String(totalMin % 60).padStart(2, '0');
+      slots.push(`${hh}:${mm}`);
+    }
+    return slots;
+  }
+
+  function normalizeTimeString(raw, fallback = '08:00') {
+    const m = String(raw || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return fallback;
+    const hh = Math.max(0, Math.min(23, Number(m[1])));
+    const mm = Math.max(0, Math.min(59, Number(m[2])));
+    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  }
+
+  // Horários oficiais fracionados de 15 em 15 minutos (07:00 às 19:00 — ex.: 07:30, 08:15, 12:15, 16:30)
+  const TIME_SLOTS = buildTimeSlots(15, 7, 19);
 
   function getModalityConfig(name) {
     return MODALIDADES.find((m) => m.id === name || m.name === name) || MODALIDADES[0] || DEFAULT_MODALIDADES[0];
@@ -1100,6 +1120,8 @@
     DEFAULT_VENUES_DETAIL,
     EVENT_DAYS,
     TIME_SLOTS,
+    buildTimeSlots,
+    normalizeTimeString,
     ensureCatalog,
     syncFromState,
     getModalityConfig,

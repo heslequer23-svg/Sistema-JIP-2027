@@ -1180,12 +1180,13 @@ try {
               break
             }
           } catch {
-            $lastErr = $_.Exception.Message
+            $webEx = if ($_.Exception.InnerException) { $_.Exception.InnerException } else { $_.Exception }
+            $lastErr = $webEx.Message
             $statusCode = 0
-            if ($_.Exception.Response) {
-              try { $statusCode = [int]$_.Exception.Response.StatusCode } catch {}
+            if ($webEx.Response) {
+              try { $statusCode = [int]$webEx.Response.StatusCode } catch {}
             }
-            if ($statusCode -eq 503 -or $statusCode -eq 429) { continue }
+            if ($statusCode -eq 503 -or $statusCode -eq 429 -or $lastErr -match '503|429') { continue }
             break
           }
         }

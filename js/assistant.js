@@ -664,32 +664,38 @@
       return text;
     }
 
-    // 2. Chamada direta via Interactions API v1 (GitHub Pages / chave local no dispositivo)
+    // 2. Chamada direta via Interactions API v1 (GitHub Pages / chave local no dispositivo) com fallback automático em 503/429
     const apiKey = explicitKey || getGeminiConfig().apiKey;
     if (!apiKey) throw new Error('Chave Gemini API não configurada.');
 
-    const res = await fetch('https://generativelanguage.googleapis.com/v1/interactions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify({
-        model,
-        system_instruction: systemInstruction,
-        store: false,
-        input: promptText
-      })
-    });
-
-    if (!res.ok) {
-      const errTxt = await res.text().catch(() => '');
-      throw new Error(`Gemini API HTTP ${res.status}: ${errTxt.slice(0, 140)}`);
+    const tryModels = [model, ...['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-4-hydrogen'].filter((m) => m !== model)];
+    let lastErr = '';
+    for (const candModel of tryModels) {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1/interactions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        body: JSON.stringify({
+          model: candModel,
+          system_instruction: systemInstruction,
+          store: false,
+          input: promptText
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const text = extractInteractionText(data);
+        if (text) return text;
+      } else {
+        const errTxt = await res.text().catch(() => '');
+        lastErr = `Gemini API HTTP ${res.status}: ${errTxt.slice(0, 140)}`;
+        if (res.status === 503 || res.status === 429) continue;
+        throw new Error(lastErr);
+      }
     }
-    const data = await res.json();
-    const text = extractInteractionText(data);
-    if (!text) throw new Error('Resposta vazia da Gemini API.');
-    return text;
+    throw new Error(lastErr || 'Resposta vazia da Gemini API.');
   }
 
   function simpleMarkdownToHtml(md) {

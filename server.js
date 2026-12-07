@@ -938,15 +938,27 @@ const server = http.createServer(async (req, res) => {
       const useModel = String(body.model || cfg.model || 'gemini-4-hydrogen').trim();
       const promptInput = String(body.input || '').trim();
       if (!promptInput) return sendJson(req, res, 400, { ok: false, error: 'Pergunta vazia.' });
-      const gResp = await callGeminiInteractions(useKey, {
-        model: useModel,
-        system_instruction: String(body.systemInstruction || 'Você é o Assistente Oficial do Sistema JIP 2027 (Colégio Poliedro). Responda em português do Brasil.'),
-        store: false,
-        input: promptInput
-      });
-      const text = extractGeminiInteractionText(gResp);
-      if (!text) return sendJson(req, res, 502, { ok: false, error: 'Resposta vazia da Gemini API.' });
-      return sendJson(req, res, 200, { ok: true, text, model: useModel });
+      const tryModels = [useModel, ...['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-4-hydrogen'].filter((m) => m !== useModel)];
+      let text = '';
+      let usedModel = useModel;
+      let lastErr = null;
+      for (const cand of tryModels) {
+        try {
+          const gResp = await callGeminiInteractions(useKey, {
+            model: cand,
+            system_instruction: String(body.systemInstruction || 'Você é o Assistente Oficial do Sistema JIP 2027 (Colégio Poliedro). Responda em português do Brasil.'),
+            store: false,
+            input: promptInput
+          });
+          text = extractGeminiInteractionText(gResp);
+          if (text) { usedModel = cand; break; }
+        } catch (err) {
+          lastErr = err;
+          if (!/HTTP (503|429)/.test(String(err.message))) break;
+        }
+      }
+      if (!text) return sendJson(req, res, 502, { ok: false, error: (lastErr && lastErr.message) || 'Resposta vazia da Gemini API.' });
+      return sendJson(req, res, 200, { ok: true, text, model: usedModel });
     } catch (err) {
       return sendJson(req, res, 502, { ok: false, error: err.message });
     }

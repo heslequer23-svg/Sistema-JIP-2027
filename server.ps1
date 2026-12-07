@@ -1150,26 +1150,51 @@ try {
         }
         $sysInstr = if ($body.systemInstruction) { [string]$body.systemInstruction } else { "Você é o Assistente Oficial do Sistema JIP 2027 (Colégio Poliedro). Responda em português do Brasil." }
 
-        $payloadObj = [PSCustomObject]@{
-          model              = $useModel
-          system_instruction = $sysInstr
-          store              = $false
-          input              = $promptInput
+        $tryModels = @($useModel)
+        foreach ($fb in @("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-4-hydrogen")) {
+          if ($tryModels -notcontains $fb) { $tryModels += $fb }
         }
-        $payloadBytes = [System.Text.Encoding]::UTF8.GetBytes(($payloadObj | ConvertTo-Json -Depth 6 -Compress))
-        $gResp = Invoke-RestMethod -Uri "https://generativelanguage.googleapis.com/v1/interactions" `
-          -Method Post `
-          -Headers @{ "x-goog-api-key" = $useKey } `
-          -ContentType "application/json; charset=utf-8" `
-          -Body $payloadBytes `
-          -TimeoutSec 25
 
-        $replyText = Extract-GeminiInteractionText $gResp
+        $replyText = ""
+        $usedModel = $useModel
+        $lastErr = ""
+        foreach ($candModel in $tryModels) {
+          $payloadObj = [PSCustomObject]@{
+            model              = $candModel
+            system_instruction = $sysInstr
+            store              = $false
+            input              = $promptInput
+          }
+          $payloadBytes = [System.Text.Encoding]::UTF8.GetBytes(($payloadObj | ConvertTo-Json -Depth 6 -Compress))
+          try {
+            $wc = New-Object System.Net.WebClient
+            $wc.Headers.Add("Content-Type", "application/json; charset=utf-8")
+            $wc.Headers.Add("x-goog-api-key", $useKey)
+            $respBytes = $wc.UploadData("https://generativelanguage.googleapis.com/v1/interactions", "POST", $payloadBytes)
+            $wc.Dispose()
+            $respText = [System.Text.Encoding]::UTF8.GetString($respBytes)
+            $gResp = $respText | ConvertFrom-Json
+            $replyText = Extract-GeminiInteractionText $gResp
+            if ($replyText) {
+              $usedModel = $candModel
+              break
+            }
+          } catch {
+            $lastErr = $_.Exception.Message
+            $statusCode = 0
+            if ($_.Exception.Response) {
+              try { $statusCode = [int]$_.Exception.Response.StatusCode } catch {}
+            }
+            if ($statusCode -eq 503 -or $statusCode -eq 429) { continue }
+            break
+          }
+        }
+
         if (-not $replyText) {
-          Send-JsonResponse $res 502 @{ ok=$false; error="A Gemini API retornou resposta vazia." }
+          Send-JsonResponse $res 502 @{ ok=$false; error="Falha ao consultar Gemini API: $lastErr" }
           continue
         }
-        Send-JsonResponse $res 200 @{ ok=$true; text=$replyText; model=$useModel }
+        Send-JsonResponse $res 200 @{ ok=$true; text=$replyText; model=$usedModel }
       } catch {
         $msg = $_.Exception.Message
         Send-JsonResponse $res 502 @{ ok=$false; error="Falha ao consultar Gemini API: $msg" }

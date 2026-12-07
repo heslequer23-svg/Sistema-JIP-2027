@@ -33,7 +33,7 @@
 
   function getSelectedComp() {
     const id = compSelect.value;
-    return COMPETICOES_16.find((c) => c.id === id) || COMPETICOES_16[0];
+    return COMPETICOES_16.find((c) => c.id === id) || COMPETICOES_16[0] || { id: '', label: 'Sem competições cadastradas', modality: '', gender: '' };
   }
 
   function getCategoryPair(grade) {

@@ -122,6 +122,7 @@
     { id: 'ven_ginasio_sup', name: 'Ginásio Superior', type: 'Coberta', status: 'disponivel', note: 'Espaço coberto principal (Basquete, Vôlei, Tênis de Mesa, Cultural).', active: true, isDefault: true }
   ];
 
+  const DEFAULT_TURMAS = TURMAS.map((t) => JSON.parse(JSON.stringify(t)));
   const DEFAULT_MODALIDADES = MODALIDADES.map((m) => JSON.parse(JSON.stringify(m)));
   const DEFAULT_COMPETICOES = COMPETICOES_16.map((c) => JSON.parse(JSON.stringify(c)));
   const VENUES_CATALOG = DEFAULT_VENUES_DETAIL.map((v) => ({ ...v }));
@@ -134,20 +135,26 @@
     if (!state || typeof state !== 'object') return null;
     if (!state.catalog || typeof state.catalog !== 'object') {
       state.catalog = {
+        allowEmpty: false,
+        classes: cloneList(DEFAULT_TURMAS),
         sports: cloneList(DEFAULT_MODALIDADES),
         competitions: cloneList(DEFAULT_COMPETICOES),
         venues: cloneList(DEFAULT_VENUES_DETAIL),
         relocationHistory: []
       };
     } else {
-      if (!Array.isArray(state.catalog.sports) || state.catalog.sports.length === 0) {
-        state.catalog.sports = cloneList(DEFAULT_MODALIDADES);
+      const allowEmpty = Boolean(state.catalog.allowEmpty);
+      if (!Array.isArray(state.catalog.classes) || (!allowEmpty && state.catalog.classes.length === 0)) {
+        state.catalog.classes = allowEmpty ? [] : cloneList(DEFAULT_TURMAS);
       }
-      if (!Array.isArray(state.catalog.competitions) || state.catalog.competitions.length === 0) {
-        state.catalog.competitions = cloneList(DEFAULT_COMPETICOES);
+      if (!Array.isArray(state.catalog.sports) || (!allowEmpty && state.catalog.sports.length === 0)) {
+        state.catalog.sports = allowEmpty ? [] : cloneList(DEFAULT_MODALIDADES);
       }
-      if (!Array.isArray(state.catalog.venues) || state.catalog.venues.length === 0) {
-        state.catalog.venues = cloneList(DEFAULT_VENUES_DETAIL);
+      if (!Array.isArray(state.catalog.competitions) || (!allowEmpty && state.catalog.competitions.length === 0)) {
+        state.catalog.competitions = allowEmpty ? [] : cloneList(DEFAULT_COMPETICOES);
+      }
+      if (!Array.isArray(state.catalog.venues) || (!allowEmpty && state.catalog.venues.length === 0)) {
+        state.catalog.venues = allowEmpty ? [] : cloneList(DEFAULT_VENUES_DETAIL);
       }
       if (!Array.isArray(state.catalog.relocationHistory)) {
         state.catalog.relocationHistory = [];
@@ -170,6 +177,7 @@
       if (s.redCardRecoveryOnGoal === undefined && def.redCardRecoveryOnGoal !== undefined) s.redCardRecoveryOnGoal = def.redCardRecoveryOnGoal;
     });
 
+    TURMAS.splice(0, TURMAS.length, ...cloneList(cat.classes));
     MODALIDADES.splice(0, MODALIDADES.length, ...cloneList(cat.sports));
     COMPETICOES_16.splice(0, COMPETICOES_16.length, ...cloneList(cat.competitions));
     VENUES_CATALOG.splice(0, VENUES_CATALOG.length, ...cloneList(cat.venues));
@@ -194,7 +202,7 @@
   const TIME_SLOTS = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00'];
 
   function getModalityConfig(name) {
-    return MODALIDADES.find((m) => m.id === name || m.name === name) || MODALIDADES[0];
+    return MODALIDADES.find((m) => m.id === name || m.name === name) || MODALIDADES[0] || DEFAULT_MODALIDADES[0];
   }
 
   function getTurmaInfo(nameOrId) {

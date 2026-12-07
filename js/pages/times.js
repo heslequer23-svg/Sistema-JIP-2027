@@ -59,19 +59,24 @@
 
   function refreshTurmaSelects() {
     const state = window.JIPDB.getState();
+    const firstTurma = TURMAS[0] ? TURMAS[0].name : '';
     const prevFT = fTurma.value || 'all';
-    const prevCT = convTurma.value || TURMAS[0].name;
-    const prevEC = editClassSel.value || TURMAS[0].name;
+    const prevCT = convTurma.value || firstTurma;
+    const prevEC = editClassSel.value || firstTurma;
 
-    fTurma.innerHTML = '<option value="all">Todas as 19 Turmas</option>' +
+    fTurma.innerHTML = `<option value="all">Todas as ${TURMAS.length} Turmas</option>` +
       TURMAS.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(formatTeamLabel(state, t.name))} (${escapeHtml(t.grade)})</option>`).join('');
     fTurma.value = (prevFT === 'all' || TURMAS.some((t) => t.name === prevFT)) ? prevFT : 'all';
 
-    convTurma.innerHTML = TURMAS.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(formatTeamLabel(state, t.name))} (${escapeHtml(t.grade)})</option>`).join('');
-    convTurma.value = TURMAS.some((t) => t.name === prevCT) ? prevCT : TURMAS[0].name;
+    convTurma.innerHTML = TURMAS.length
+      ? TURMAS.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(formatTeamLabel(state, t.name))} (${escapeHtml(t.grade)})</option>`).join('')
+      : '<option value="">Nenhuma turma cadastrada</option>';
+    convTurma.value = TURMAS.some((t) => t.name === prevCT) ? prevCT : firstTurma;
 
-    editClassSel.innerHTML = TURMAS.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(formatTeamLabel(state, t.name))}</option>`).join('');
-    editClassSel.value = TURMAS.some((t) => t.name === prevEC) ? prevEC : TURMAS[0].name;
+    editClassSel.innerHTML = TURMAS.length
+      ? TURMAS.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(formatTeamLabel(state, t.name))}</option>`).join('')
+      : '<option value="">Nenhuma turma cadastrada</option>';
+    editClassSel.value = TURMAS.some((t) => t.name === prevEC) ? prevEC : firstTurma;
   }
   refreshTurmaSelects();
 
@@ -695,6 +700,21 @@
 
     const list = TURMAS.filter((t) => gradeFilter === 'all' || t.grade === gradeFilter);
     const grid = document.getElementById('teamIdentityGrid');
+    const btnAddTurmaEl = document.getElementById('btnAddTurma');
+    if (btnAddTurmaEl) btnAddTurmaEl.style.display = canEdit ? '' : 'none';
+
+    if (!list.length) {
+      grid.innerHTML = `
+        <div class="card" style="grid-column:1 / -1;text-align:center;padding:2rem 1rem;">
+          <div style="font-size:2rem;margin-bottom:0.4rem;">👕</div>
+          <h3 style="margin-bottom:0.35rem;color:var(--navy-900);">Nenhuma turma ou time cadastrado</h3>
+          <p class="text-muted" style="font-size:0.84rem;max-width:480px;margin:0 auto 0.85rem;">
+            Clique em <strong>➕ Nova Turma / Time</strong> acima para começar a cadastrar suas turmas, seleções e camisas do zero.
+          </p>
+        </div>
+      `;
+      return;
+    }
 
     grid.innerHTML = list.map((t) => {
       const p = getTeamProfile(state, t.name) || {
@@ -727,8 +747,9 @@
               ${p.isCustomPhoto ? '📷 Foto da camisa' : '👕 Camisa ilustrada'} • ${countAth} atletas
             </div>
             ${canEdit ? `
-              <div style="margin-top:0.5rem;">
+              <div class="flex-row" style="margin-top:0.5rem;gap:0.35rem;">
                 <button type="button" class="btn btn-xs btn-outline" data-edit-team="${escapeHtml(t.name)}">✏️ Editar Nome &amp; Camisa</button>
+                <button type="button" class="btn btn-xs btn-outline" data-del-team="${escapeHtml(t.name)}" style="color:var(--danger);border-color:#FECACA;" title="Remover turma">🗑️</button>
               </div>
             ` : ''}
           </div>
@@ -738,6 +759,47 @@
 
     grid.querySelectorAll('[data-edit-team]').forEach((btn) => {
       btn.addEventListener('click', () => openTeamModal(btn.getAttribute('data-edit-team')));
+    });
+    grid.querySelectorAll('[data-del-team]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const clsName = btn.getAttribute('data-del-team');
+        if (!confirm(`Remover a turma "${clsName}" do catálogo?`)) return;
+        const st = window.JIPDB.getState();
+        st.catalog = st.catalog || { allowEmpty: true, classes: [], sports: [], competitions: [], venues: [], relocationHistory: [] };
+        st.catalog.allowEmpty = true;
+        st.catalog.classes = (st.catalog.classes || []).filter((c) => c.name !== clsName);
+        if (st.teamProfiles) delete st.teamProfiles[clsName];
+        await window.JIPDB.saveState('DELETE_CLASS', { className: clsName });
+        refreshTurmaSelects();
+        renderIdentidade();
+        toast(`Turma ${clsName} removida.`, 'warn');
+      });
+    });
+  }
+
+  const btnAddTurma = document.getElementById('btnAddTurma');
+  if (btnAddTurma) {
+    btnAddTurma.addEventListener('click', async () => {
+      if (!canEdit) return toast('Sem permissão para criar turmas.', 'error');
+      const rawName = prompt('Nome da Turma / Equipe (ex: "6º A", "7º B", "Equipe Alfa"):');
+      if (!rawName || !rawName.trim()) return;
+      const name = rawName.trim().slice(0, 24);
+      const st = window.JIPDB.getState();
+      st.catalog = st.catalog || { allowEmpty: true, classes: [], sports: [], competitions: [], venues: [], relocationHistory: [] };
+      st.catalog.classes = st.catalog.classes || [];
+      if (st.catalog.classes.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+        return toast('Já existe uma turma/time com este nome.', 'warn');
+      }
+      const gradeRaw = prompt('Série da turma (6º Ano, 7º Ano, 8º Ano ou 9º Ano):', /^9/.test(name) ? '9º Ano' : (/^8/.test(name) ? '8º Ano' : (/^7/.test(name) ? '7º Ano' : '6º Ano')));
+      if (gradeRaw === null) return;
+      const grade = gradeRaw.trim() || '6º Ano';
+      const category = (grade.startsWith('8') || grade.startsWith('9')) ? '8º/9º' : '6º/7º';
+      const id = name.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 8) || ('T' + Date.now().toString().slice(-4));
+      st.catalog.classes.push({ id, name, grade, category, group9: grade.startsWith('9') ? 'A' : null });
+      await window.JIPDB.saveState('ADD_CLASS', { className: name });
+      refreshTurmaSelects();
+      renderIdentidade();
+      toast(`Turma "${name}" criada! Clique em Editar para personalizar o nome do time e a camisa.`, 'success');
     });
   }
 

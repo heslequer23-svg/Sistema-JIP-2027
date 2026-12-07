@@ -466,7 +466,7 @@
         return false;
       }
 
-      if (data.snapshot && data.snapshot.athletes && data.snapshot.athletes.length > 0 && remoteVer !== lastServerVersion) {
+      if (data.snapshot && Array.isArray(data.snapshot.athletes) && Array.isArray(data.snapshot.matches) && remoteVer !== lastServerVersion) {
         lastServerVersion = remoteVer;
         memoryState = stripSensitiveUserFields(data.snapshot);
         if (data.liveState) {
@@ -524,8 +524,12 @@
         stored = window.JIPSeed.createInitialDataset();
         await idbSet('main', stripSensitiveUserFields(stored));
       }
-      if (!stored.teamProfiles && window.JIPSeed && typeof window.JIPSeed.buildInitialTeamProfiles === 'function') {
+      const isEmptyReset = Boolean(stored.catalog && stored.catalog.allowEmpty);
+      if (!isEmptyReset && !stored.teamProfiles && window.JIPSeed && typeof window.JIPSeed.buildInitialTeamProfiles === 'function') {
         stored.teamProfiles = window.JIPSeed.buildInitialTeamProfiles();
+      }
+      if (isEmptyReset && !stored.teamProfiles) {
+        stored.teamProfiles = {};
       }
       stripSensitiveUserFields(stored);
 
@@ -778,7 +782,10 @@
       const st = memoryState || {};
       const matches = Array.isArray(st.matches) ? st.matches : [];
       const athletes = Array.isArray(st.athletes) ? st.athletes : [];
-      const classes = st.catalog && Array.isArray(st.catalog.classes) ? st.catalog.classes : [];
+      const cat = st.catalog || {};
+      const classes = Array.isArray(cat.classes) ? cat.classes : [];
+      const sports = Array.isArray(cat.sports) ? cat.sports : [];
+      const venues = Array.isArray(cat.venues) ? cat.venues : [];
       const teamProfiles = st.teamProfiles && typeof st.teamProfiles === 'object' ? Object.values(st.teamProfiles) : [];
       const customJerseysCount = teamProfiles.filter((tp) => tp && tp.jerseyImage).length;
       const logsCount = Array.isArray(st.auditLogs) ? st.auditLogs.length : 0;
@@ -790,7 +797,9 @@
 
       return {
         sizeKb,
-        classesCount: classes.length || 19,
+        classesCount: classes.length,
+        sportsCount: sports.length,
+        venuesCount: venues.length,
         athletesCount: athletes.length,
         matchesCount: matches.length,
         finalizedCount: matches.filter((m) => m.status === 'finalizada').length,
@@ -803,6 +812,54 @@
         pendingSyncCount,
         serverOnline: serverAvailable && navigator.onLine
       };
+    },
+
+    async factoryResetAll(actorName = 'Master', actorRole = 'master') {
+      const preservedUsers = memoryState && Array.isArray(memoryState.users)
+        ? JSON.parse(JSON.stringify(memoryState.users))
+        : [];
+      const nowIso = new Date().toISOString();
+      const emptyState = {
+        meta: {
+          schemaVersion: '2027.5-sim',
+          eventTitle: 'JIP 2027 — Base Zerada',
+          teamTheme: 'Personalizado',
+          factoryResetAt: nowIso,
+          resetBy: actorName || 'Master'
+        },
+        catalog: {
+          allowEmpty: true,
+          classes: [],
+          sports: [],
+          competitions: [],
+          venues: [],
+          relocationHistory: []
+        },
+        athletes: [],
+        teamProfiles: {},
+        matches: [],
+        podiums: {},
+        gincana: {},
+        suspensions: [],
+        servedSuspensions: [],
+        liveState: null,
+        users: preservedUsers,
+        auditLogs: [
+          {
+            id: 'log_' + Date.now() + '_factory',
+            timestamp: nowIso,
+            actor: actorName || 'Master',
+            role: actorRole || 'master',
+            action: 'FACTORY_RESET_ALL',
+            details: 'Executou Reset Completo do Sistema (base 100% zerada: alunos, turmas/times, camisas, esportes, locais, partidas, súmulas, Gincana e pódios removidos).'
+          }
+        ]
+      };
+      stripSensitiveUserFields(emptyState);
+      memoryState = emptyState;
+      syncRulesCatalog();
+      await this.saveState('FACTORY_RESET_ALL');
+      return memoryState;
     },
 
     async resetResultsOnly() {

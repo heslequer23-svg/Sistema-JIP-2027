@@ -522,7 +522,7 @@
       <div class="kpi-card">
         <div class="kpi-label">⚽ Dados Esportivos</div>
         <div class="kpi-value">${stats.matchesCount} jogos</div>
-        <div class="kpi-sub">${stats.finalizedCount} finaliz. • ${stats.liveCount} ao vivo • ${stats.athletesCount} atletas</div>
+        <div class="kpi-sub">${stats.athletesCount} atletas • ${stats.classesCount} turmas • ${stats.sportsCount} esportes • ${stats.venuesCount} locais</div>
       </div>
       <div class="kpi-card" style="${age.warn ? 'border-color:#F59E0B;background:#FFFBEB;' : 'border-color:#86EFAC;background:#F0FDF4;'}">
         <div class="kpi-label">${age.warn ? '⚠️' : '✅'} Último Backup JSON</div>
@@ -955,6 +955,46 @@
     const sess = window.JIPAuth.getSession();
     await window.JIPDB.addAuditLog(sess.name, sess.role, 'RELOAD_SIMULATION', 'Restaurou base completa de simulação JIP 2027 (124 partidas, 19 Seleções Olímpicas).');
     toast('Base completa de simulação JIP 2027 restaurada (snapshot automático salvo)!', 'success');
+    render();
+  });
+
+  // Reset Completo do Sistema (Apagar Tudo: alunos, turmas/times, camisas, esportes, locais, jogos, pódios, Gincana)
+  document.getElementById('btnFactoryResetAll').addEventListener('click', async () => {
+    const typed = prompt(
+      '💣 RESET COMPLETO DO SISTEMA (BASE 100% ZERADA)\n\n' +
+      'Isso APAGARÁ TODAS as informações do banco de dados:\n' +
+      '• Todos os alunos e convocações\n' +
+      '• Todas as turmas, times e camisas\n' +
+      '• Todos os esportes / modalidades e competições\n' +
+      '• Todos os locais / quadras\n' +
+      '• Todas as partidas, súmulas, cartões, pódios e Gincana\n\n' +
+      'Apenas suas contas de acesso (operadores) permanecem preservadas.\n' +
+      'Um snapshot automático de segurança será gravado antes de apagar.\n\n' +
+      'Para confirmar, digite exatamente: APAGAR TUDO'
+    );
+    if (typed === null) return;
+    if (typed.trim().toUpperCase() !== 'APAGAR TUDO') {
+      return toast('Reset cancelado: você precisa digitar exatamente APAGAR TUDO.', 'warn');
+    }
+
+    const sess = window.JIPAuth.getSession();
+    // Cria snapshot de segurança local + no disco do servidor (se online) antes de zerar
+    await window.JIPDB.createLocalSnapshot('[Auto] Antes do Reset Completo (Apagar Tudo)', 'auto');
+    if (!isStaticDemoSession()) {
+      try {
+        await apiFetch('/api/backups/save', {
+          method: 'POST',
+          body: JSON.stringify({
+            label: 'Auto pre-reset-completo',
+            kind: 'auto',
+            snapshot: window.JIPDB.getState()
+          })
+        });
+      } catch (_) {}
+    }
+
+    await window.JIPDB.factoryResetAll(sess.name, sess.role);
+    toast('Reset completo concluído! Base 100% zerada (snapshot de segurança salvo).', 'warn');
     render();
   });
 

@@ -162,10 +162,13 @@
 
         <div class="card" style="border-color:#FCA5A5;">
           <h2 class="card-title mb-2" style="color:#B91C1C;">⚠️ Zona de Reset Controlado</h2>
-          <p class="text-muted mb-2" style="font-size:0.82rem;">Exige confirmação digitada (<code>ZERAR</code> ou <code>SIMULACAO</code>) e cria um <strong>snapshot automático</strong> antes de limpar qualquer dado.</p>
-          <button type="button" class="btn btn-danger mb-2" id="btnResetResults" style="width:100%;">🧹 Zerar Placares e Súmulas</button>
-          <div class="text-muted mb-2" style="font-size:0.74rem;line-height:1.35;">Zera placares, cartões, acréscimos, pênaltis e pódios, <strong>mantendo as 19 turmas, atletas e camisas intactos</strong>.</div>
-          <button type="button" class="btn btn-outline" id="btnReloadSimulation" style="width:100%;">🔄 Restaurar Simulação (124 Jogos • 19 Seleções)</button>
+          <p class="text-muted mb-2" style="font-size:0.82rem;">Exige confirmação digitada (<code>ZERAR</code>, <code>SIMULACAO</code> ou <code>APAGAR TUDO</code>) e cria um <strong>snapshot automático</strong> antes de limpar.</p>
+          <button type="button" class="btn btn-danger mb-1" id="btnResetResults" style="width:100%;">🧹 Zerar Placares e Súmulas</button>
+          <div class="text-muted mb-2" style="font-size:0.72rem;line-height:1.3;">Limpa placares, cartões, acréscimos, pênaltis e pódios (mantém turmas, atletas e camisas).</div>
+          <button type="button" class="btn btn-outline mb-2" id="btnReloadSimulation" style="width:100%;">🔄 Restaurar Simulação (124 Jogos • 19 Seleções)</button>
+          <hr style="border:none;border-top:1px dashed #FCA5A5;margin:0.55rem 0;">
+          <button type="button" class="btn btn-danger mb-1" id="btnFactoryResetAll" style="width:100%;background:#7F1D1D;border-color:#7F1D1D;">💣 Reset Completo do Sistema (Apagar Tudo)</button>
+          <div class="text-muted" style="font-size:0.72rem;line-height:1.3;color:#991B1B;">Apaga <strong>100% da base</strong>: alunos, turmas/times, camisas, esportes, locais, partidas, súmulas, Gincana e pódios (mantém apenas seu acesso de operador).</div>
         </div>
       </section>
 

@@ -241,6 +241,18 @@
     return teamProfiles;
   }
 
+  function sanitizeMatchSignatures(matches) {
+    if (!Array.isArray(matches)) return matches;
+    const rules = window.JIPRules || {};
+    if (typeof rules.sanitizeImageDataUrl !== 'function') return matches;
+    matches.forEach((m) => {
+      if (!m || !m.signatures || typeof m.signatures !== 'object') return;
+      if (m.signatures.capA) m.signatures.capA = rules.sanitizeImageDataUrl(m.signatures.capA);
+      if (m.signatures.capB) m.signatures.capB = rules.sanitizeImageDataUrl(m.signatures.capB);
+    });
+    return matches;
+  }
+
   function markLastBackupExport(filename) {
     try {
       const info = { at: new Date().toISOString(), filename: String(filename || '') };
@@ -670,6 +682,7 @@
       const clean = JSON.parse(JSON.stringify(newSnapshot));
       delete clean.backupMeta;
       sanitizeTeamProfiles(clean.teamProfiles);
+      sanitizeMatchSignatures(clean.matches);
       stripSensitiveUserFields(clean);
       if ((!Array.isArray(clean.users) || clean.users.length === 0) && memoryState && Array.isArray(memoryState.users)) {
         clean.users = memoryState.users;
@@ -686,6 +699,7 @@
       const incoming = JSON.parse(JSON.stringify(parsedObj));
       delete incoming.backupMeta;
       sanitizeTeamProfiles(incoming.teamProfiles);
+      sanitizeMatchSignatures(incoming.matches);
       stripSensitiveUserFields(incoming);
 
       if (mode === 'full') {

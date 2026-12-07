@@ -285,8 +285,11 @@
         </div>
       `;
     } else if (currentTab === 'arbitragem') {
-      const sigA = m.signatures && m.signatures.capA ? `<img src="${m.signatures.capA}" alt="Assinatura Capitão A" style="max-height:85px;border:1px solid var(--border);border-radius:8px;">` : '<span class="text-muted">Pendente</span>';
-      const sigB = m.signatures && m.signatures.capB ? `<img src="${m.signatures.capB}" alt="Assinatura Capitão B" style="max-height:85px;border:1px solid var(--border);border-radius:8px;">` : '<span class="text-muted">Pendente</span>';
+      const safeSig = (raw) => (window.JIPRules && window.JIPRules.sanitizeImageDataUrl ? window.JIPRules.sanitizeImageDataUrl(raw) : '');
+      const capAUrl = m.signatures ? safeSig(m.signatures.capA) : '';
+      const capBUrl = m.signatures ? safeSig(m.signatures.capB) : '';
+      const sigA = capAUrl ? `<img src="${escapeHtml(capAUrl)}" alt="Assinatura Capitão A" style="max-height:85px;border:1px solid var(--border);border-radius:8px;">` : '<span class="text-muted">Pendente</span>';
+      const sigB = capBUrl ? `<img src="${escapeHtml(capBUrl)}" alt="Assinatura Capitão B" style="max-height:85px;border:1px solid var(--border);border-radius:8px;">` : '<span class="text-muted">Pendente</span>';
       container.innerHTML = `
         <div class="grid-2 mb-2">
           <div class="card">
@@ -404,11 +407,11 @@
 
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;text-align:center;margin-top:16px;">
           <div>
-            ${m.signatures && m.signatures.capA ? `<img src="${m.signatures.capA}" style="height:52px;"><br>` : '<div style="height:52px;"></div>'}
+            ${m.signatures && window.JIPRules.sanitizeImageDataUrl(m.signatures.capA) ? `<img src="${escapeHtml(window.JIPRules.sanitizeImageDataUrl(m.signatures.capA))}" style="height:52px;"><br>` : '<div style="height:52px;"></div>'}
             <div style="border-top:1px solid #000;padding-top:3px;font-size:8.5pt;">Capitão ${escapeHtml(m.teamA)}</div>
           </div>
           <div>
-            ${m.signatures && m.signatures.capB ? `<img src="${m.signatures.capB}" style="height:52px;"><br>` : '<div style="height:52px;"></div>'}
+            ${m.signatures && window.JIPRules.sanitizeImageDataUrl(m.signatures.capB) ? `<img src="${escapeHtml(window.JIPRules.sanitizeImageDataUrl(m.signatures.capB))}" style="height:52px;"><br>` : '<div style="height:52px;"></div>'}
             <div style="border-top:1px solid #000;padding-top:3px;font-size:8.5pt;">Capitão ${escapeHtml(m.teamB)}</div>
           </div>
           <div>

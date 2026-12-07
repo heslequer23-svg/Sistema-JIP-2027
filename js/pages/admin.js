@@ -19,6 +19,7 @@
 
   let loadedBackupObj = null;
   let loadedBackupFileName = '';
+  let loadedBackupChecksumMismatch = false;
   let modalSelectedRole = 'arbitro';
   const VALID_ADMIN_TABS = ['operacao', 'auditoria', 'manutencao'];
 
@@ -817,12 +818,14 @@
 
     // Verifica selo de integridade (checksum)
     const meta = parsed.backupMeta || null;
+    loadedBackupChecksumMismatch = false;
     let integrityHtml = '<span class="chip" style="background:#FEF3C7;color:#92400E;">⚠️ Backup legado (sem checksum)</span>';
     if (meta && meta.checksum) {
       const expected = window.JIPDB.computeStateChecksum(parsed);
       if (expected === meta.checksum) {
         integrityHtml = '<span class="chip" style="background:#DCFCE7;color:#166534;">✅ Checksum válido</span>';
       } else {
+        loadedBackupChecksumMismatch = true;
         integrityHtml = '<span class="chip" style="background:#FEE2E2;color:#991B1B;">❌ Checksum divergente (arquivo alterado)</span>';
       }
     }
@@ -907,7 +910,10 @@
       results_only: 'Somente Partidas, Placares, Pódios & Gincana',
       rosters_only: 'Somente Turmas, Atletas & Camisas'
     };
-    if (!confirm(`Confirmar restauração no modo "${modeLabels[mode] || mode}"?\n\n• Um snapshot automático de segurança será salvo antes de aplicar.\n• Senhas oficiais no servidor permanecem protegidas.`)) return;
+    const warnMismatch = loadedBackupChecksumMismatch
+      ? '\n\n⚠️ ALERTA DE INTEGRIDADE: o checksum deste arquivo NÃO confere — ele pode ter sido editado manualmente ou corrompido!'
+      : '';
+    if (!confirm(`Confirmar restauração no modo "${modeLabels[mode] || mode}"?\n\n• Um snapshot automático de segurança será salvo antes de aplicar.\n• Senhas oficiais no servidor permanecem protegidas.${warnMismatch}`)) return;
 
     try {
       await window.JIPDB.createLocalSnapshot(`[Auto] Antes de restaurar (${loadedBackupFileName || 'JSON'})`, 'auto');

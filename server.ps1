@@ -796,6 +796,27 @@ try {
         $ver = [int]($current.version) + 1
 
         $nextSnapshot = if ($null -ne $incoming.snapshot) { $incoming.snapshot } else { $current.snapshot }
+
+        # Proteção RBAC no servidor: não-Master não pode executar reset/restore destrutivo nem zerar base via /api/sync
+        if (-not (Test-IsMaster $auth.user)) {
+          $syncType = ([string]$incoming.type).ToUpper()
+          if ($syncType -in @("FACTORY_RESET_ALL", "RESTORE_BACKUP", "RESET_RESULTS")) {
+            Send-JsonResponse $res 403 @{ ok=$false; error="Operação destrutiva restrita ao Administrador Master." }
+            continue
+          }
+          if ($null -ne $nextSnapshot -and $null -ne $current.snapshot) {
+            $oldAthCount = if ($null -ne $current.snapshot.athletes) { @($current.snapshot.athletes).Count } else { 0 }
+            $newAthCount = if ($null -ne $nextSnapshot.athletes) { @($nextSnapshot.athletes).Count } else { 0 }
+            $oldMatCount = if ($null -ne $current.snapshot.matches) { @($current.snapshot.matches).Count } else { 0 }
+            $newMatCount = if ($null -ne $nextSnapshot.matches) { @($nextSnapshot.matches).Count } else { 0 }
+            $wantsEmpty = ($null -ne $nextSnapshot.catalog -and [bool]$nextSnapshot.catalog.allowEmpty)
+            if ($wantsEmpty -or ($oldAthCount -gt 0 -and $newAthCount -eq 0) -or ($oldMatCount -gt 0 -and $newMatCount -eq 0)) {
+              Send-JsonResponse $res 403 @{ ok=$false; error="Apenas Administrador Master pode zerar atletas, partidas ou o catálogo." }
+              continue
+            }
+          }
+        }
+
         if ($null -ne $nextSnapshot) {
           # Sempre preserva a lista oficial de usuários sanitizada do servidor (nunca aceita pass/passHash via sync)
           $safeUsers = @($authUsers | ForEach-Object { To-SafeUser $_ })

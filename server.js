@@ -615,6 +615,22 @@ const server = http.createServer(async (req, res) => {
     if (auth.user.mustChangePassword) return sendJson(req, res, 403, { ok: false, error: 'Troque sua senha provisória antes de operar.' });
     try {
       const body = await readJsonBody(req);
+      if (!isMaster(auth.user)) {
+        const syncType = String(body.type || '').toUpperCase();
+        if (['FACTORY_RESET_ALL', 'RESTORE_BACKUP', 'RESET_RESULTS'].includes(syncType)) {
+          return sendJson(req, res, 403, { ok: false, error: 'Operação destrutiva restrita ao Administrador Master.' });
+        }
+        if (body.snapshot && cloudState.snapshot) {
+          const oldAth = Array.isArray(cloudState.snapshot.athletes) ? cloudState.snapshot.athletes.length : 0;
+          const newAth = Array.isArray(body.snapshot.athletes) ? body.snapshot.athletes.length : 0;
+          const oldMat = Array.isArray(cloudState.snapshot.matches) ? cloudState.snapshot.matches.length : 0;
+          const newMat = Array.isArray(body.snapshot.matches) ? body.snapshot.matches.length : 0;
+          const wantsEmpty = Boolean(body.snapshot.catalog && body.snapshot.catalog.allowEmpty);
+          if (wantsEmpty || (oldAth > 0 && newAth === 0) || (oldMat > 0 && newMat === 0)) {
+            return sendJson(req, res, 403, { ok: false, error: 'Apenas Administrador Master pode zerar atletas, partidas ou catálogo.' });
+          }
+        }
+      }
       cloudState.version = (cloudState.version || 0) + 1;
       cloudState.updatedAt = new Date().toISOString();
       if (body.snapshot) {

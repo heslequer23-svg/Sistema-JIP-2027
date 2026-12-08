@@ -9,9 +9,15 @@
   if (!boot.allowed) return;
 
   const { escapeHtml, toast, getUserCategories, isMatchAssignedToUser } = window.JIPAuth;
-  const { EVENT_DAYS, TIME_SLOTS, ensureCatalog } = window.JIPRules;
+  const {
+    EVENT_DAYS, TIME_SLOTS, TURMAS, COMPETICOES_16, MODALIDADES, VENUES,
+    buildTimeSlots, normalizeTimeString, getModalityConfig, getTurmaInfo,
+    generateNextMatchId, formatTeamLabel, ensureCatalog
+  } = window.JIPRules;
 
-  const VALID_TABS = ['remanejar', 'arbitragem', 'locais', 'esportes', 'modalidades'];
+  const VALID_TABS = ['remanejar', 'grade', 'arbitragem', 'locais', 'esportes', 'modalidades'];
+  let svDraggedMatchId = null;
+  let lastQuickGridMove = null;
 
   const SCORE_PRESETS = {
     gol: [{ label: '+1 GOL', pts: 1, eventType: 'gol' }],
@@ -441,6 +447,8 @@
     const openMatches = matches.filter((m) => m.status !== 'finalizada' && !String(m.teamA || '').startsWith('A definir'));
     const unassignedOpen = openMatches.filter((m) => !getAssignedRefUser(m, refUsers)).length;
 
+    const badgeGrade = document.getElementById('badgeGrade');
+    if (badgeGrade) badgeGrade.textContent = String(pendingMatches);
     document.getElementById('badgeArbitragem').textContent = String(openMatches.length);
     document.getElementById('badgeLocais').textContent = String(cat.venues.length);
     document.getElementById('badgeEsportes').textContent = String(cat.sports.length);
@@ -473,6 +481,9 @@
     const undoBtn = document.getElementById('btnUndoRelocation');
     const lastRel = (cat.relocationHistory || [])[0];
     undoBtn.disabled = !lastRel;
+
+    // Grade Rápida Visual (Aba 1B — Movimentação & Reagendamento)
+    renderQuickGrid(state);
     undoBtn.title = lastRel
       ? `Reverter: ${lastRel.summary} (${lastRel.items.length} jogo(s))`
       : 'Nenhum remanejamento registrado para desfazer';
@@ -1427,6 +1438,402 @@
     render();
   });
 
+  // =========================================================================
+  // ABA 1B: GRADE RÁPIDA VISUAL (MOVIMENTAÇÃO, ARRASTAR & SOLTAR, CONFLITOS)
+  // =========================================================================
+  function syncQuickGridSelects(state) {
+    const gv = document.getElementById('svGridVenue');
+    const gs = document.getElementById('svGridSport');
+    if (!gv || !gs) return;
+
+    const prevV = gv.value || 'all';
+    const prevS = gs.value || 'all';
+    gv.innerHTML = `<option value="all">Todas as Arenas (${VENUES.length} espaços)</option>` +
+      VENUES.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+    gs.innerHTML = '<option value="all">Todas as Modalidades</option>' +
+      MODALIDADES.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}</option>`).join('');
+    gv.value = (prevV === 'all' || VENUES.includes(prevV)) ? prevV : 'all';
+    gs.value = (prevS === 'all' || MODALIDADES.some((m) => m.id === prevS)) ? prevS : 'all';
+
+    // Selects do modal Agendar / Mover Confronto
+    const mMod = document.getElementById('svMModality');
+    const mVen = document.getElementById('svMVenue');
+    const mA = document.getElementById('svMTeamA');
+    const mB = document.getElementById('svMTeamB');
+    const mDay = document.getElementById('svMDay');
+    const timeSug = document.getElementById('svMTimeSuggestions');
+    const refSug = document.getElementById('svRefSuggestions');
+
+    if (mMod) {
+      const p = mMod.value;
+      mMod.innerHTML = COMPETICOES_16.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.label)} (${escapeHtml(c.gender)})</option>`).join('');
+      if (p && COMPETICOES_16.some((c) => c.id === p)) mMod.value = p;
+    }
+    if (mVen) {
+      const p = mVen.value;
+      mVen.innerHTML = VENUES.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+      if (p && VENUES.includes(p)) mVen.value = p;
+    }
+    if (mA && mB) {
+      const pA = mA.value;
+      const pB = mB.value;
+      const opts = TURMAS.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join('');
+      mA.innerHTML = opts;
+      mB.innerHTML = opts;
+      if (pA && TURMAS.some((t) => t.name === pA)) mA.value = pA;
+      if (pB && TURMAS.some((t) => t.name === pB)) mB.value = pB;
+    }
+    if (mDay && !mDay.options.length) {
+      mDay.innerHTML = EVENT_DAYS.map((d) => `<option value="${escapeHtml(d.key)}">${escapeHtml(d.label)}</option>`).join('');
+    }
+    if (timeSug && !timeSug.options.length) {
+      timeSug.innerHTML = TIME_SLOTS.map((t) => `<option value="${t}"></option>`).join('');
+    }
+    if (refSug) {
+      const refs = getRefereeUsers(state);
+      refSug.innerHTML = refs.map((u) => `<option value="${escapeHtml(u.name)}"></option>`).join('');
+    }
+  }
+
+  function computeQuickGridSlots(filteredMatches) {
+    const intSel = document.getElementById('svGridInterval');
+    const mode = intSel ? intSel.value : 'auto';
+    let baseSlots;
+    if (mode === '15') baseSlots = buildTimeSlots(15, 7, 19);
+    else if (mode === '30') baseSlots = buildTimeSlots(30, 7, 19);
+    else baseSlots = buildTimeSlots(60, 7, 19);
+
+    const set = new Set(baseSlots);
+    (filteredMatches || []).forEach((m) => {
+      if (m && m.time) set.add(normalizeTimeString(m.time, m.time));
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }
+
+  function renderQuickGrid(state) {
+    const grid = document.getElementById('svCalendarMatrix');
+    if (!grid) return;
+    syncQuickGridSelects(state);
+
+    const fVenue = document.getElementById('svGridVenue').value;
+    const fSport = document.getElementById('svGridSport').value;
+    const fStatus = document.getElementById('svGridStatus').value;
+
+    // Detecta conflitos de arena entre partidas ativas (não finalizadas)
+    const activeBySlot = new Map();
+    (state.matches || []).forEach((m) => {
+      if (m.status === 'finalizada') return;
+      const k = `${m.day}|${normalizeTimeString(m.time, m.time)}|${m.venue}`;
+      activeBySlot.set(k, (activeBySlot.get(k) || 0) + 1);
+    });
+    let totalClashes = 0;
+    activeBySlot.forEach((cnt) => { if (cnt > 1) totalClashes++; });
+    const clashChip = document.getElementById('svGridConflictChip');
+    if (clashChip) {
+      if (totalClashes > 0) {
+        clashChip.className = 'chip chip-susp';
+        clashChip.textContent = `⚠️ ${totalClashes} conflito(s) de arena`;
+      } else {
+        clashChip.className = 'chip chip-done';
+        clashChip.textContent = '✅ 0 conflitos';
+      }
+    }
+
+    const undoQuickBtn = document.getElementById('btnSvUndoMove');
+    if (undoQuickBtn) undoQuickBtn.disabled = !lastQuickGridMove;
+
+    const filtered = (state.matches || []).filter((m) => {
+      if (fVenue !== 'all' && m.venue !== fVenue) return false;
+      if (fSport !== 'all' && m.modality !== fSport) return false;
+      if (fStatus === 'open' && m.status === 'finalizada') return false;
+      if (fStatus !== 'all' && fStatus !== 'open' && m.status !== fStatus) return false;
+      return true;
+    });
+
+    const visibleSlots = computeQuickGridSlots(filtered);
+    let html = '<div class="cal-head">Horário</div>';
+    EVENT_DAYS.forEach((d) => {
+      html += `<div class="cal-head">${escapeHtml(d.label)}<small>${escapeHtml(d.note)}</small></div>`;
+    });
+
+    visibleSlots.forEach((slot) => {
+      const isFrac = !slot.endsWith(':00');
+      html += `<div class="cal-time" style="${isFrac ? 'background:#F0F9FF;color:#0369A1;font-size:0.78rem;' : ''}">${escapeHtml(slot)}</div>`;
+      EVENT_DAYS.forEach((day) => {
+        const cellMatches = filtered.filter((m) => m.day === day.key && normalizeTimeString(m.time, m.time) === slot);
+        const cardsHtml = cellMatches.map((m) => {
+          const stClass = m.status === 'ao_vivo' ? 'live' : m.status === 'finalizada' ? 'finalizada' : '';
+          const statusLbl = m.status === 'ao_vivo' ? '● AO VIVO' : m.status === 'finalizada' ? `✓ ${m.scoreA}×${m.scoreB}` : 'Agendado';
+          const lblA = formatTeamLabel(state, m.teamA, { short: true });
+          const lblB = formatTeamLabel(state, m.teamB, { short: true });
+          const slotKey = `${m.day}|${normalizeTimeString(m.time, m.time)}|${m.venue}`;
+          const hasClash = m.status !== 'finalizada' && (activeBySlot.get(slotKey) || 0) > 1;
+          return `
+            <div class="cal-event ${stClass}" draggable="true" data-sv-match-id="${escapeHtml(m.id)}" style="${hasClash ? 'border-left-color:#DC2626;background:#FEF2F2;' : ''}">
+              <div class="cal-event-title">${escapeHtml(lblA)} × ${escapeHtml(lblB)}</div>
+              <div class="cal-event-meta"><strong>${escapeHtml(m.modality)}</strong> • ${escapeHtml(m.venue)}</div>
+              <div class="cal-event-meta">🕒 ${escapeHtml(m.time)} • ${escapeHtml(m.phase)} • <strong>${statusLbl}</strong></div>
+              ${hasClash ? '<div style="font-size:0.68rem;font-weight:800;color:#B91C1C;margin-top:0.15rem;">⚠️ Conflito de arena neste horário</div>' : ''}
+            </div>
+          `;
+        }).join('');
+        html += `<div class="cal-cell" data-sv-day="${day.key}" data-sv-time="${escapeHtml(slot)}">${cardsHtml}</div>`;
+      });
+    });
+
+    grid.innerHTML = html;
+
+    grid.querySelectorAll('[data-sv-match-id]').forEach((card) => {
+      const id = card.getAttribute('data-sv-match-id');
+      card.addEventListener('click', () => openSvMatchModal(id));
+      card.addEventListener('dragstart', (e) => {
+        svDraggedMatchId = id;
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', id);
+      });
+    });
+
+    grid.querySelectorAll('[data-sv-day]').forEach((cell) => {
+      cell.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        cell.classList.add('drag-over');
+      });
+      cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
+      cell.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        cell.classList.remove('drag-over');
+        const id = e.dataTransfer.getData('text/plain') || svDraggedMatchId;
+        if (!id) return;
+        const newDay = cell.getAttribute('data-sv-day');
+        const newTime = cell.getAttribute('data-sv-time');
+        const stNow = window.JIPDB.getState();
+        const match = (stNow.matches || []).find((m) => m.id === id);
+        if (!match) return;
+
+        const filterV = document.getElementById('svGridVenue').value;
+        const targetVenue = filterV !== 'all' ? filterV : match.venue;
+        if (match.day === newDay && normalizeTimeString(match.time, match.time) === newTime && match.venue === targetVenue) return;
+
+        if (match.status === 'finalizada' && !confirm(`A partida ${match.id} já está FINALIZADA. Deseja mesmo alterar a data/horário dela?`)) {
+          return;
+        }
+
+        // Checa conflito de arena no destino
+        const venueClash = (stNow.matches || []).find(
+          (x) => x.id !== match.id && x.status !== 'finalizada' && x.day === newDay && normalizeTimeString(x.time, x.time) === newTime && x.venue === targetVenue
+        );
+        if (venueClash && !confirm(`⚠️ Conflito de Arena: ${venueClash.id} (${venueClash.teamA} × ${venueClash.teamB}) já está em ${targetVenue} às ${newTime}. Mover mesmo assim?`)) {
+          return;
+        }
+
+        // Checa conflito de árbitro no destino
+        const refs = getRefereeUsers(stNow);
+        const assignedRef = getAssignedRefUser(match, refs);
+        const refClash = assignedRef ? findRefConflict(stNow.matches, assignedRef, newDay, newTime, match.id) : null;
+        if (refClash && !confirm(`⚠️ Conflito de Árbitro: ${assignedRef.name} já está escalado em ${refClash.id} (${refClash.venue}) às ${newTime}. Mover mesmo assim?`)) {
+          return;
+        }
+
+        const prevSnap = { matchId: match.id, day: match.day, time: match.time, venue: match.venue };
+        lastQuickGridMove = prevSnap;
+
+        match.day = newDay;
+        match.time = newTime;
+        match.venue = targetVenue;
+        if (stNow.liveState && stNow.liveState.matchId === match.id) {
+          stNow.liveState.venue = targetVenue;
+        }
+
+        const catNow = getCatalog(stNow);
+        const sess = window.JIPAuth.getSession();
+        catNow.relocationHistory.unshift({
+          id: 'rel_' + Date.now(),
+          timestamp: new Date().toISOString(),
+          actor: sess ? sess.name : 'Sala de Vidro',
+          mode: 'single',
+          summary: `${match.id}: ${prevSnap.venue} (${prevSnap.day.slice(5)} ${prevSnap.time}) → ${targetVenue} (${newDay.slice(5)} ${newTime})`,
+          reason: 'Movimentação rápida na Grade da Sala de Vidro',
+          items: [{ matchId: match.id, prevVenue: prevSnap.venue, prevDay: prevSnap.day, prevTime: prevSnap.time, newVenue: targetVenue, newDay, newTime }]
+        });
+
+        await window.JIPDB.addAuditLog(sess.name, sess.role, 'RESCHEDULE_DRAG', `Moveu ${match.id} (${match.teamA} × ${match.teamB}) para ${newDay} ${newTime} (${targetVenue}) na Sala de Vidro.`);
+        toast(`Partida ${match.id} movida para ${getDayLabel(newDay)} às ${newTime} (${targetVenue})!`, 'success');
+        render();
+      });
+    });
+  }
+
+  function openSvMatchModal(matchId = null) {
+    const state = window.JIPDB.getState();
+    syncQuickGridSelects(state);
+    const modal = document.getElementById('svMatchModal');
+    const link = document.getElementById('svMOpenPanelLink');
+
+    if (matchId) {
+      const m = (state.matches || []).find((x) => x.id === matchId);
+      if (!m) return;
+      document.getElementById('svMatchModalTitle').textContent = `Mover / Editar ${m.id}`;
+      document.getElementById('svMId').value = m.id;
+      const compVal = COMPETICOES_16.some((c) => c.id === m.competition) ? m.competition : (COMPETICOES_16.find((c) => c.modality === m.modality) || COMPETICOES_16[0] || {}).id || m.modality;
+      document.getElementById('svMModality').value = compVal;
+      document.getElementById('svMPhase').value = m.phase;
+      document.getElementById('svMTeamA').value = m.teamA;
+      document.getElementById('svMTeamB').value = m.teamB;
+      document.getElementById('svMDay').value = m.day;
+      document.getElementById('svMTime').value = normalizeTimeString(m.time, '08:00');
+      document.getElementById('svMVenue').value = m.venue;
+      document.getElementById('svMReferee').value = m.referee && m.referee !== 'A definir' ? m.referee : '';
+      link.href = `painel.html?match=${encodeURIComponent(m.id)}`;
+      link.style.display = 'inline-flex';
+    } else {
+      document.getElementById('svMatchModalTitle').textContent = 'Agendar Novo Confronto';
+      document.getElementById('svMId').value = '';
+      document.getElementById('svMModality').value = (COMPETICOES_16.find((c) => c.id === 'Futebol Society') || COMPETICOES_16[0] || {}).id || '';
+      document.getElementById('svMPhase').value = 'Fase de Grupos';
+      document.getElementById('svMTeamA').value = (TURMAS[0] && TURMAS[0].name) || '';
+      document.getElementById('svMTeamB').value = (TURMAS[1] && TURMAS[1].name) || (TURMAS[0] && TURMAS[0].name) || '';
+      document.getElementById('svMDay').value = '2027-09-14';
+      document.getElementById('svMTime').value = '08:00';
+      document.getElementById('svMVenue').value = VENUES[0] || '';
+      document.getElementById('svMReferee').value = '';
+      link.style.display = 'none';
+    }
+    modal.classList.add('open');
+  }
+
+  function closeSvMatchModal() {
+    document.getElementById('svMatchModal').classList.remove('open');
+  }
+
+  document.getElementById('btnSvNewMatch').addEventListener('click', () => openSvMatchModal(null));
+  document.getElementById('closeSvMatchModal').addEventListener('click', closeSvMatchModal);
+  document.getElementById('cancelSvMatchModal').addEventListener('click', closeSvMatchModal);
+
+  document.querySelectorAll('#svMTimeQuickMins [data-sv-min]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const inp = document.getElementById('svMTime');
+      const cur = normalizeTimeString(inp.value, '08:00');
+      inp.value = `${cur.slice(0, 2)}:${btn.getAttribute('data-sv-min')}`;
+    });
+  });
+
+  document.getElementById('btnSvUndoMove').addEventListener('click', async () => {
+    if (!lastQuickGridMove) return;
+    const stNow = window.JIPDB.getState();
+    const m = (stNow.matches || []).find((x) => x.id === lastQuickGridMove.matchId);
+    if (!m) { lastQuickGridMove = null; return render(); }
+    m.day = lastQuickGridMove.day;
+    m.time = lastQuickGridMove.time;
+    m.venue = lastQuickGridMove.venue;
+    const revertedId = m.id;
+    lastQuickGridMove = null;
+    const sess = window.JIPAuth.getSession();
+    await window.JIPDB.addAuditLog(sess.name, sess.role, 'UNDO_RESCHEDULE', `Desfez movimentação rápida de ${revertedId} (retornou para ${m.day} ${m.time} • ${m.venue}).`);
+    toast(`Movimentação de ${revertedId} desfeita!`, 'info');
+    render();
+  });
+
+  document.getElementById('svMatchForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const state = window.JIPDB.getState();
+    const id = document.getElementById('svMId').value;
+    const compId = document.getElementById('svMModality').value;
+    const compObj = COMPETICOES_16.find((c) => c.id === compId);
+    const mod = compObj ? compObj.modality : compId;
+    const compGender = compObj ? compObj.gender : 'Misto (Fem/Masc)';
+    const teamA = document.getElementById('svMTeamA').value;
+    const teamB = document.getElementById('svMTeamB').value;
+    if (!teamA || !teamB || teamA === teamB) return toast('Selecione duas turmas diferentes.', 'warn');
+
+    const newDay = document.getElementById('svMDay').value;
+    const newTime = normalizeTimeString(document.getElementById('svMTime').value, '08:00');
+    const newVenue = document.getElementById('svMVenue').value;
+    const refInput = document.getElementById('svMReferee').value.trim();
+    const refUser = (state.users || []).find((u) => u.name.toLowerCase() === refInput.toLowerCase() || u.email.toLowerCase() === refInput.toLowerCase());
+
+    const venueClash = (state.matches || []).find(
+      (x) => x.id !== id && x.status !== 'finalizada' && x.day === newDay && normalizeTimeString(x.time, x.time) === newTime && x.venue === newVenue
+    );
+    if (venueClash && !confirm(`⚠️ Conflito de Arena: ${venueClash.id} (${venueClash.teamA} × ${venueClash.teamB}) já está em ${newVenue} às ${newTime}. Salvar mesmo assim?`)) {
+      return;
+    }
+
+    const infoA = getTurmaInfo(teamA);
+    const modCfg = getModalityConfig(mod);
+    const sess = window.JIPAuth.getSession();
+
+    if (id) {
+      const m = (state.matches || []).find((x) => x.id === id);
+      if (m) {
+        lastQuickGridMove = { matchId: m.id, day: m.day, time: m.time, venue: m.venue };
+        m.modality = mod;
+        m.competition = compId;
+        m.gender = compGender;
+        m.phase = document.getElementById('svMPhase').value;
+        m.teamA = teamA;
+        m.teamB = teamB;
+        m.day = newDay;
+        m.time = newTime;
+        m.venue = newVenue;
+        m.referee = refUser ? refUser.name : (refInput || 'A definir');
+        m.refereeId = refUser ? refUser.id : '';
+        m.refereeEmail = refUser ? refUser.email : '';
+        await window.JIPDB.addAuditLog(sess.name, sess.role, 'UPDATE_SCHEDULE', `Atualizou agendamento de ${m.id} (${newDay} ${newTime} • ${newVenue}) via Sala de Vidro.`);
+      }
+    } else {
+      const newId = generateNextMatchId(state.matches);
+      state.matches.push({
+        id: newId,
+        competition: compId,
+        modality: mod,
+        gender: compGender,
+        grade: infoA.grade,
+        category: infoA.category,
+        phase: document.getElementById('svMPhase').value,
+        bracketSlot: null,
+        teamA,
+        teamB,
+        scoreA: 0,
+        scoreB: 0,
+        woWinner: null,
+        day: newDay,
+        time: newTime,
+        venue: newVenue,
+        status: 'agendada',
+        referee: refUser ? refUser.name : (refInput || 'A definir'),
+        refereeId: refUser ? refUser.id : '',
+        refereeEmail: refUser ? refUser.email : '',
+        scorer: sess.name,
+        currentPeriod: 1,
+        clockSeconds: modCfg.periodSeconds,
+        clockRunning: false,
+        periodScores: [{ period: 1, scoreA: 0, scoreB: 0 }],
+        stoppageByPeriod: {},
+        penalties: null,
+        presentA: [],
+        presentB: [],
+        checklistDone: false,
+        events: [],
+        blueCardTimers: [],
+        redCardTimers: [],
+        signatures: { capA: '', capB: '' },
+        observations: '',
+        finalizedAt: null,
+        rectifiedHistory: []
+      });
+      await window.JIPDB.addAuditLog(sess.name, sess.role, 'CREATE_MATCH', `Agendou ${newId}: ${teamA} × ${teamB} (${newDay} ${newTime} • ${newVenue}) via Sala de Vidro.`);
+    }
+
+    closeSvMatchModal();
+    toast('Agenda atualizada com sucesso!', 'success');
+    render();
+  });
+
+  ['svGridVenue', 'svGridSport', 'svGridStatus', 'svGridInterval'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', () => renderQuickGrid(window.JIPDB.getState()));
+  });
+
   // ---- Listeners de Filtros e Prévia ----
   ['relMode', 'relFromVenue', 'relToVenue', 'relDay', 'relTime', 'relStatusScope'].forEach((id) => {
     document.getElementById(id).addEventListener('change', () => renderRelocationPreview(window.JIPDB.getState()));
@@ -1447,4 +1854,11 @@
 
   window.JIPDB.subscribe(() => render());
   render();
+
+  // Se veio do Calendário clicando em "Mover na Sala de Vidro" (?match=JIP-XXX#grade)
+  const urlMatchId = new URLSearchParams(window.location.search).get('match');
+  if (urlMatchId) {
+    setActiveTab('grade', false);
+    openSvMatchModal(urlMatchId);
+  }
 })();

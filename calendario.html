@@ -16,10 +16,10 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">Calendário Semanal &amp; Mapeamento de Quadras</h1>
-        <p class="page-subtitle">Grade flexível 07:00 às 19:00 com horários fracionados (ex.: 08:15, 12:15, 16:30) • Arraste e solte para remanejar</p>
+        <p class="page-subtitle">Grade oficial travada (Modo Consulta • 07:00 às 19:00 com horários fracionados) • Alterações centralizadas na Sala de Vidro</p>
       </div>
       <div class="flex-row">
-        <button type="button" class="btn btn-primary" id="btnNewMatch">+ Agendar Confronto</button>
+        <a href="sala-de-vidro.html#grade" class="btn btn-primary" id="btnGoSalaVidro" style="display:none;">🏢 Mover / Agendar na Sala de Vidro</a>
       </div>
     </div>
 
@@ -51,8 +51,8 @@
       </div>
     </section>
 
-    <div class="alert alert-info" id="dragHint">
-      💡 <strong>Dica da Sala de Vidro:</strong> Arraste qualquer confronto para outro horário (inclusive fracionados de 15 em 15 min, como <strong>12:15</strong> ou <strong>16:30</strong>) ou clique no card para digitar qualquer minuto exato, trocar arena ou abrir o Painel de Quadra.
+    <div class="alert alert-info" id="lockedCalendarHint">
+      🔒 <strong>Grade Travada (Modo Consulta):</strong> a movimentação de jogos foi bloqueada nesta aba para evitar alterações acidentais de horário. Clique em qualquer confronto para ver detalhes — para mover ou reagendar jogos, use a <strong>Sala de Vidro → 🗓️ Grade Rápida</strong>.
     </div>
 
     <div style="overflow-x:auto;">
@@ -60,73 +60,20 @@
     </div>
   </main>
 
-  <!-- Modal Agendar / Editar Confronto -->
+  <!-- Modal Somente-Leitura: Detalhes do Confronto -->
   <div class="modal-backdrop" id="matchModal">
     <div class="modal modal-sm">
       <div class="modal-header">
-        <h3 id="matchModalTitle">Editar Agendamento</h3>
+        <h3 id="matchModalTitle">Detalhes do Confronto</h3>
         <button type="button" class="btn btn-sm btn-outline" id="closeMatchModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
       </div>
-      <form id="matchForm">
-        <div class="modal-body">
-          <input type="hidden" id="mId">
-          <div class="grid-2 mb-2">
-            <div class="field">
-              <label for="mModality">Modalidade</label>
-              <select id="mModality" class="select" required></select>
-            </div>
-            <div class="field">
-              <label for="mPhase">Fase</label>
-              <select id="mPhase" class="select" required>
-                <option value="Fase de Grupos">Fase de Grupos</option>
-                <option value="Semifinal">Semifinal</option>
-                <option value="Disputa de Bronze">Disputa de Bronze</option>
-                <option value="Final">Final</option>
-              </select>
-            </div>
-          </div>
-          <div class="grid-2 mb-2">
-            <div class="field">
-              <label for="mTeamA">Turma A</label>
-              <select id="mTeamA" class="select" required></select>
-            </div>
-            <div class="field">
-              <label for="mTeamB">Turma B</label>
-              <select id="mTeamB" class="select" required></select>
-            </div>
-          </div>
-          <div class="grid-3 mb-2">
-            <div class="field">
-              <label for="mDay">Dia</label>
-              <select id="mDay" class="select" required></select>
-            </div>
-            <div class="field">
-              <label for="mTime">Horário (aceita fracionados)</label>
-              <input id="mTime" type="time" class="input" list="mTimeSuggestions" step="300" required>
-              <datalist id="mTimeSuggestions"></datalist>
-              <div class="flex-row" style="gap:0.25rem;margin-top:0.3rem;flex-wrap:wrap;" id="mTimeQuickMins">
-                <button type="button" class="btn btn-xs btn-outline" data-set-min="00" style="padding:0.15rem 0.4rem;font-size:0.7rem;">:00</button>
-                <button type="button" class="btn btn-xs btn-outline" data-set-min="15" style="padding:0.15rem 0.4rem;font-size:0.7rem;">:15</button>
-                <button type="button" class="btn btn-xs btn-outline" data-set-min="30" style="padding:0.15rem 0.4rem;font-size:0.7rem;">:30</button>
-                <button type="button" class="btn btn-xs btn-outline" data-set-min="45" style="padding:0.15rem 0.4rem;font-size:0.7rem;">:45</button>
-              </div>
-            </div>
-            <div class="field">
-              <label for="mVenue">Arena / Local</label>
-              <select id="mVenue" class="select" required></select>
-            </div>
-          </div>
-          <div class="field">
-            <label for="mReferee">Árbitro Designado</label>
-            <input id="mReferee" class="input" placeholder="Ex: Prof. Marcelo Rocha">
-          </div>
-        </div>
-        <div class="modal-footer">
-          <a id="mOpenPanelLink" href="painel.html" class="btn btn-cyan" style="margin-right:auto;display:none;">⏱️ Arbitrar</a>
-          <button type="button" class="btn btn-outline" id="cancelMatchModal">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Salvar Agendamento</button>
-        </div>
-      </form>
+      <div class="modal-body" id="matchDetailBody"></div>
+      <div class="modal-footer">
+        <a id="mOpenPanelLink" href="painel.html" class="btn btn-cyan" style="display:none;">⏱️ Painel de Quadra</a>
+        <a id="mOpenSumulaLink" href="sumulas.html" class="btn btn-outline" style="display:none;">📄 Súmula</a>
+        <a id="mGoSalaVidroLink" href="sala-de-vidro.html#grade" class="btn btn-primary" style="display:none;">🏢 Mover na Sala de Vidro</a>
+        <button type="button" class="btn btn-outline" id="cancelMatchModal" style="margin-left:auto;">Fechar</button>
+      </div>
     </div>
   </div>
 

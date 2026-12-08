@@ -406,13 +406,24 @@
       let sigB = '';
       let observations = item.obs || '';
 
-      if ((item.status === 'finalizada' || item.status === 'ao_vivo') && !item.woWinner) {
-        const athA1 = pickAthlete(item.a, 'Feminino', idx, item.mod);
-        const athA2 = pickAthlete(item.a, 'Masculino', idx + 1, item.mod);
-        const athB1 = pickAthlete(item.b, 'Feminino', idx + 2, item.mod);
-        const athB2 = pickAthlete(item.b, 'Masculino', idx + 3, item.mod);
+      let mvp = null;
 
-        if (athA1) {
+      if ((item.status === 'finalizada' || item.status === 'ao_vivo') && !item.woWinner) {
+        // Usa índices concentrados (0..2) para que artilheiros/cestinhas acumulem números realistas ao longo das rodadas
+        const athA1 = pickAthlete(item.a, 'Feminino', idx % 3, item.mod);
+        const athA2 = pickAthlete(item.a, 'Masculino', (idx + 1) % 3, item.mod);
+        const athB1 = pickAthlete(item.b, 'Feminino', (idx + 1) % 3, item.mod);
+        const athB2 = pickAthlete(item.b, 'Masculino', idx % 3, item.mod);
+
+        const evType = (pts) => {
+          if (item.mod === 'Basquetebol') return pts >= 3 ? 'cesta_3' : pts === 2 ? 'cesta_2' : 'cesta_1';
+          if (item.mod === 'Voleibol') return 'ponto_volei';
+          if (item.mod === 'Queimada') return 'queimado';
+          return 'gol';
+        };
+
+        if (athA1 && item.sA > 0) {
+          const pts1 = item.mod === 'Basquetebol' ? 3 : 1;
           events.push({
             id: `ev_${id}_1`,
             minute: '03:15',
@@ -420,12 +431,27 @@
             team: item.a,
             athleteId: athA1.id,
             athleteName: `#${athA1.number} ${athA1.fullName}`,
-            type: item.mod === 'Basquetebol' ? 'cesta_3' : item.mod === 'Voleibol' ? 'ponto_volei' : item.mod === 'Queimada' ? 'queimado' : 'gol',
-            points: item.mod === 'Basquetebol' ? 3 : 1,
+            type: evType(pts1),
+            points: pts1,
             note: '1º Tempo/Set Feminino'
           });
+          if ((item.sA >= 3 && item.mod !== 'Voleibol') || (item.mod === 'Basquetebol' && item.sA >= 16)) {
+            const extraPts = item.mod === 'Basquetebol' ? 2 : 1;
+            events.push({
+              id: `ev_${id}_1b`,
+              minute: '06:05',
+              period: 1,
+              team: item.a,
+              athleteId: athA1.id,
+              athleteName: `#${athA1.number} ${athA1.fullName}`,
+              type: evType(extraPts),
+              points: extraPts,
+              note: 'Jogada coletiva'
+            });
+          }
         }
-        if (athB1) {
+        if (athB1 && item.sB > 0) {
+          const ptsB1 = item.mod === 'Basquetebol' ? 2 : 1;
           events.push({
             id: `ev_${id}_2`,
             minute: '06:40',
@@ -433,12 +459,13 @@
             team: item.b,
             athleteId: athB1.id,
             athleteName: `#${athB1.number} ${athB1.fullName}`,
-            type: item.mod === 'Basquetebol' ? 'cesta_2' : item.mod === 'Voleibol' ? 'ponto_volei' : item.mod === 'Queimada' ? 'queimado' : 'gol',
-            points: item.mod === 'Basquetebol' ? 2 : 1,
+            type: evType(ptsB1),
+            points: ptsB1,
             note: 'Lance em quadra'
           });
         }
-        if (athA2 && modCfg.periods >= 2) {
+        if (athA2 && modCfg.periods >= 2 && item.sA >= 2) {
+          const ptsA2 = item.mod === 'Basquetebol' ? 2 : 1;
           events.push({
             id: `ev_${id}_3`,
             minute: '14:20',
@@ -446,10 +473,54 @@
             team: item.a,
             athleteId: athA2.id,
             athleteName: `#${athA2.number} ${athA2.fullName}`,
-            type: item.mod === 'Basquetebol' ? 'cesta_2' : item.mod === 'Voleibol' ? 'ponto_volei' : 'gol',
-            points: item.mod === 'Basquetebol' ? 2 : 1,
+            type: evType(ptsA2),
+            points: ptsA2,
             note: '2º Tempo/Set Masculino'
           });
+          if (item.mod === 'Basquetebol' && item.sA >= 20) {
+            events.push({
+              id: `ev_${id}_3b`,
+              minute: '16:45',
+              period: 2,
+              team: item.a,
+              athleteId: athA2.id,
+              athleteName: `#${athA2.number} ${athA2.fullName}`,
+              type: 'cesta_3',
+              points: 3,
+              note: 'Arremesso de 3 pontos'
+            });
+          }
+        }
+        if (athB2 && modCfg.periods >= 2 && item.sB >= 2) {
+          const ptsB2 = item.mod === 'Basquetebol' ? 3 : 1;
+          events.push({
+            id: `ev_${id}_4`,
+            minute: '15:10',
+            period: 2,
+            team: item.b,
+            athleteId: athB2.id,
+            athleteName: `#${athB2.number} ${athB2.fullName}`,
+            type: evType(ptsB2),
+            points: ptsB2,
+            note: '2º Tempo/Set Masculino'
+          });
+        }
+
+        // Destaque da Partida (MVP) nas partidas finalizadas
+        if (item.status === 'finalizada') {
+          const winIsB = item.sB > item.sA;
+          const mvpAth = winIsB
+            ? (idx % 2 === 0 ? (athB1 || athB2) : (athB2 || athB1))
+            : (idx % 2 === 0 ? (athA1 || athA2) : (athA2 || athA1));
+          if (mvpAth) {
+            mvp = {
+              athleteId: mvpAth.id,
+              athleteName: `#${mvpAth.number} ${mvpAth.fullName}`,
+              team: mvpAth.className,
+              number: mvpAth.number,
+              gender: mvpAth.gender
+            };
+          }
         }
 
         // Cartões oficiais cobrindo todas as regras do Regulamento!
@@ -626,6 +697,7 @@
         blueCardTimers,
         redCardTimers,
         signatures: { capA: sigA, capB: sigB },
+        mvp,
         observations,
         finalizedAt: item.status === 'finalizada' ? `${item.day}T${item.time}:00-03:00` : null,
         rectifiedHistory: []
@@ -775,6 +847,115 @@
     return profiles;
   }
 
+  function buildInitialAwards(athletes) {
+    const pick = (cls, gender, offset = 0) => {
+      const list = athletes.filter((a) => a.className === cls && (!gender || a.gender === gender));
+      return list[offset % Math.max(1, list.length)] || null;
+    };
+    const gk67 = pick('6º A', 'Masculino', 3);
+    const gk89 = pick('9º A', 'Feminino', 2);
+    const rev67 = pick('7º A', 'Feminino', 1);
+    const rev89 = pick('8º A', 'Masculino', 2);
+    const fpInd = pick('6º D', 'Feminino', 0);
+
+    const list = [];
+    if (gk67) {
+      list.push({
+        id: 'awd_sim_1',
+        presetId: 'melhor_goleiro',
+        title: 'Melhor Goleiro(a)',
+        category: '6º/7º',
+        modality: 'Futebol Society',
+        recipientType: 'athlete',
+        athleteId: gk67.id,
+        recipientName: `#${gk67.number} ${gk67.fullName}`,
+        team: gk67.className,
+        note: 'Defesa menos vazada da fase de grupos e defesas decisivas na semifinal.',
+        createdBy: 'Coord. Ana Paula (Sala de Vidro)',
+        createdAt: '2027-09-16T18:00:00-03:00'
+      });
+    }
+    if (gk89) {
+      list.push({
+        id: 'awd_sim_2',
+        presetId: 'melhor_goleiro',
+        title: 'Melhor Goleiro(a)',
+        category: '8º/9º',
+        modality: 'Handebol',
+        recipientType: 'athlete',
+        athleteId: gk89.id,
+        recipientName: `#${gk89.number} ${gk89.fullName}`,
+        team: gk89.className,
+        note: 'Alto índice de defesas de tiros de 7 metros.',
+        createdBy: 'Coord. Ana Paula (Sala de Vidro)',
+        createdAt: '2027-09-16T18:05:00-03:00'
+      });
+    }
+    if (rev67) {
+      list.push({
+        id: 'awd_sim_3',
+        presetId: 'revelacao',
+        title: 'Atleta Revelação',
+        category: '6º/7º',
+        modality: 'Voleibol',
+        recipientType: 'athlete',
+        athleteId: rev67.id,
+        recipientName: `#${rev67.number} ${rev67.fullName}`,
+        team: rev67.className,
+        note: 'Destaque técnico na campanha do título do Voleibol 6º/7º.',
+        createdBy: 'Coord. Carlos Eduardo (Mesário)',
+        createdAt: '2027-09-17T10:15:00-03:00'
+      });
+    }
+    if (rev89) {
+      list.push({
+        id: 'awd_sim_4',
+        presetId: 'revelacao',
+        title: 'Atleta Revelação',
+        category: '8º/9º',
+        modality: 'Basquetebol',
+        recipientType: 'athlete',
+        athleteId: rev89.id,
+        recipientName: `#${rev89.number} ${rev89.fullName}`,
+        team: rev89.className,
+        note: 'Regularidade defensiva e liderança em quadra.',
+        createdBy: 'Coord. Carlos Eduardo (Mesário)',
+        createdAt: '2027-09-16T18:20:00-03:00'
+      });
+    }
+    if (fpInd) {
+      list.push({
+        id: 'awd_sim_5',
+        presetId: 'fair_play_ind',
+        title: 'Destaque Fair Play Individual',
+        category: '6º/7º',
+        modality: 'Geral',
+        recipientType: 'athlete',
+        athleteId: fpInd.id,
+        recipientName: `#${fpInd.number} ${fpInd.fullName}`,
+        team: fpInd.className,
+        note: 'Conduta exemplar, respeito à arbitragem e incentivo aos adversários.',
+        createdBy: 'Prof. Heitor (Admin Master)',
+        createdAt: '2027-09-16T18:30:00-03:00'
+      });
+    }
+    list.push({
+      id: 'awd_sim_6',
+      presetId: 'melhor_torcida',
+      title: 'Melhor Torcida / Espírito Olímpico',
+      category: '8º/9º',
+      modality: 'Geral',
+      recipientType: 'team',
+      athleteId: '',
+      recipientName: '9º A (França)',
+      team: '9º A',
+      note: 'Animação, organização das bandeiras e apoio positivo em todas as arenas.',
+      createdBy: 'Prof. Heitor (Admin Master)',
+      createdAt: '2027-09-17T12:00:00-03:00'
+    });
+    return list;
+  }
+
   function createInitialDataset() {
     const users = buildInitialUsers();
     const catalog = buildInitialCatalog();
@@ -800,7 +981,7 @@
         dates: '14 a 17 de setembro de 2027',
         totalClasses: 19,
         totalModalities: catalog.sports.length,
-        schemaVersion: '2027.6-sim',
+        schemaVersion: '2027.7-sim',
         createdAt: new Date().toISOString()
       },
       catalog,
@@ -809,6 +990,7 @@
       matches,
       gincana: buildInitialGincana(),
       podiums: buildInitialPodiums(),
+      awards: buildInitialAwards(athletes),
       suspensions,
       servedSuspensions: [],
       users,

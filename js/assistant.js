@@ -284,6 +284,17 @@
       ]
     },
     {
+      keys: ['score', 'artilheiro', 'artilharia', 'cestinha', 'fair play', 'menos cartoes', 'mvp', 'destaque da partida', 'premiacao', 'premiacoes', 'melhor goleiro', 'defesa menos vazada'],
+      title: 'Aba Score — Artilheiros, Troféu Fair Play, MVP e Premiações Individuais',
+      perm: 'view_hub',
+      link: { href: 'score.html', label: '⭐ Abrir Aba Score' },
+      steps: [
+        'Acesse <strong>Score</strong> no menu superior para consultar <strong>Artilheiros &amp; Cestinhas</strong>, <strong>Troféu Fair Play</strong> (equipes com menos cartões), <strong>⭐ Destaques (MVP)</strong> e <strong>Defesa Menos Vazada</strong>.',
+        'Os árbitros podem indicar opcionalmente o <strong>⭐ Destaque da Partida</strong> ao encerrar a súmula no <em>Painel do Árbitro</em>, somando votos automaticamente.',
+        'A Coordenação/Master pode oficializar prêmios individuais (ou importar líderes em 1 clique) e clicar em <strong>🖨️ Boletim de Premiações (A4)</strong> para o cerimonial.'
+      ]
+    },
+    {
       keys: ['backup', 'restaurar', 'zerar', 'reset', 'simulacao', 'gemini', 'ia', 'chave api'],
       title: 'Backup JSON, Reset e Configuração da IA (Admin)',
       perm: 'view_admin',

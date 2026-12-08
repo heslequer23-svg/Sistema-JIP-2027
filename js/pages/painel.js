@@ -1329,6 +1329,18 @@
       ? evaluatePenaltyShootout(m.penalties, m.teamA, m.teamB, m.modality)
       : null;
 
+    const buildMvpOptGroup = (teamName) => {
+      const presentIds = teamName === m.teamA ? (m.presentA || []) : (m.presentB || []);
+      const enrolled = (state.athletes || []).filter((a) => a.className === teamName && isEligibleForMatchModality(a, m));
+      const list = (presentIds.length ? enrolled.filter((a) => presentIds.includes(a.id)) : enrolled)
+        .sort((a, b) => Number(a.number) - Number(b.number));
+      if (!list.length) return '';
+      const curMvpId = m.mvp && m.mvp.athleteId ? m.mvp.athleteId : '';
+      return `<optgroup label="${escapeHtml(formatTeamLabel(state, teamName))}">${list.map((a) =>
+        `<option value="${escapeHtml(a.id)}" ${a.id === curMvpId ? 'selected' : ''}>#${escapeHtml(a.number)} ${escapeHtml(a.fullName)} (${escapeHtml(a.className)} • ${a.gender[0]})</option>`
+      ).join('')}</optgroup>`;
+    };
+
     content.innerHTML = `
       <div class="card mb-2">
         <h3 class="card-title mb-2">Resumo para Fechamento da Súmula</h3>
@@ -1337,6 +1349,19 @@
           <div class="score-pill">${m.scoreA} × ${m.scoreB}${penSummary ? ` <span style="font-size:0.78rem;color:#FDE047;">(${penSummary.cfg.shortLabel}: ${penSummary.goalsA}×${penSummary.goalsB})</span>` : ''}</div>
           <div class="team-side right">${renderTeamInlineHtml(state, m.teamB, { size: 'sm' })}</div>
         </div>
+
+        <div class="field mb-2" style="background:linear-gradient(135deg,#FFFBEB,#FEF3C7);border:1.5px solid #F59E0B;border-radius:12px;padding:0.75rem 0.9rem;">
+          <label for="closeMvpSelect" style="color:#92400E;font-weight:800;">⭐ Destaque da Partida (MVP — Opcional)</label>
+          <select id="closeMvpSelect" class="select" ${isFinal ? 'disabled' : ''}>
+            <option value="">— Opcional (não indicar destaque nesta partida) —</option>
+            ${buildMvpOptGroup(m.teamA)}
+            ${buildMvpOptGroup(m.teamB)}
+          </select>
+          <small style="font-size:0.74rem;color:#92400E;margin-top:0.25rem;display:block;">
+            O atleta indicado soma automaticamente 1 voto no ranking de <strong>⭐ Destaques (MVP)</strong> na aba <strong>Score</strong>.
+          </small>
+        </div>
+
         <div class="field">
           <label for="closeObs">Relatório / Observações da Arbitragem</label>
           <textarea id="closeObs" class="textarea" placeholder="Descreva a normalidade da partida, trocas obrigatórias (Art. 11º) ou ocorrências disciplinares..." ${isFinal ? 'disabled' : ''}>${escapeHtml(m.observations || 'Partida transcorreu dentro da normalidade esportiva.')}</textarea>
@@ -1363,7 +1388,7 @@
       <div class="card flex-between">
         <div>
           <strong>Lacrar Súmula Oficial</strong>
-          <div class="text-muted" style="font-size:0.82rem;">Após o encerramento, os resultados alimentam automaticamente Chaveamento, Classificação e Súmulas A4.</div>
+          <div class="text-muted" style="font-size:0.82rem;">Após o encerramento, os resultados alimentam automaticamente Chaveamento, Classificação, Score e Súmulas A4.</div>
         </div>
         <button type="button" class="btn btn-success btn-lg" id="btnFinalizeMatch" ${isFinal ? 'disabled' : ''}>
           🔒 Encerrar Partida &amp; Salvar Súmula
@@ -1388,6 +1413,17 @@
         if (!confirm('Uma ou ambas as assinaturas dos capitães estão em branco. Deseja encerrar a súmula mesmo assim?')) return;
       }
 
+      const mvpSel = document.getElementById('closeMvpSelect');
+      const mvpId = mvpSel ? mvpSel.value : '';
+      const mvpAth = mvpId ? (state.athletes || []).find((a) => a.id === mvpId) : null;
+      m.mvp = mvpAth ? {
+        athleteId: mvpAth.id,
+        athleteName: `#${mvpAth.number} ${mvpAth.fullName}`,
+        team: mvpAth.className,
+        number: mvpAth.number,
+        gender: mvpAth.gender
+      } : null;
+
       m.clockRunning = false;
       m.status = 'finalizada';
       m.finalizedAt = new Date().toISOString();
@@ -1404,7 +1440,8 @@
       }
       window.JIPAudio.buzzer();
 
-      await window.JIPDB.addAuditLog(sess.name, sess.role, 'FINALIZE_MATCH', `Encerrou súmula ${m.id}: ${m.teamA} ${m.scoreA} × ${m.scoreB} ${m.teamB}.`);
+      const mvpLogNote = m.mvp ? ` | Destaque (MVP): ${m.mvp.athleteName} (${m.mvp.team})` : '';
+      await window.JIPDB.addAuditLog(sess.name, sess.role, 'FINALIZE_MATCH', `Encerrou súmula ${m.id}: ${m.teamA} ${m.scoreA} × ${m.scoreB} ${m.teamB}.${mvpLogNote}`);
       await syncToTelao(m, { kind: 'goal', sound: 'buzzer', title: 'FIM DE JOGO!', subtitle: `${m.teamA} ${m.scoreA} × ${m.scoreB} ${m.teamB}` });
       toast('Súmula oficial encerrada e arquivada com sucesso!', 'success');
       populateMatchDropdown();

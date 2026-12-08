@@ -186,6 +186,7 @@
           <div class="card">
             <div class="kpi-label">Vencedor Oficial</div>
             <div style="font-size:1.15rem;font-weight:900;color:var(--emerald-600);margin-top:0.25rem;">🏆 ${escapeHtml(getWinnerLabel(m))}</div>
+            ${m.mvp && m.mvp.athleteName ? `<div style="margin-top:0.45rem;padding:0.35rem 0.6rem;background:#FFFBEB;border:1px solid #F59E0B;border-radius:8px;font-size:0.84rem;color:#92400E;"><strong>⭐ Destaque da Partida (MVP):</strong> ${escapeHtml(m.mvp.athleteName)} (${escapeHtml(m.mvp.team || '')})</div>` : ''}
             <div class="text-muted mt-1" style="font-size:0.84rem;">Status: <strong>${escapeHtml(m.status.toUpperCase())}</strong> ${m.finalizedAt ? `• Encerrada em ${new Date(m.finalizedAt).toLocaleString('pt-BR')}` : ''}</div>
           </div>
           <div class="card">
@@ -402,6 +403,7 @@
           <strong>Observações da Arbitragem (${escapeHtml(m.referee)} / Mesa: ${escapeHtml(m.scorer)}):</strong>
           <div style="border:1px solid #CBD5E1;padding:6px;font-size:9pt;margin-top:4px;">
             ${escapeHtml(m.observations || 'Partida transcorreu dentro da normalidade esportiva.')}
+            ${m.mvp && m.mvp.athleteName ? `<br><strong>⭐ Destaque da Partida (MVP):</strong> ${escapeHtml(m.mvp.athleteName)} (${escapeHtml(m.mvp.team || '')})` : ''}
           </div>
         </div>
 

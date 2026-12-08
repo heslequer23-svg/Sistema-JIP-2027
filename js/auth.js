@@ -221,6 +221,7 @@
     { href: 'calendario.html', label: 'Calendário', perm: 'view_calendario' },
     { href: 'chaveamento.html', label: 'Chaveamento', perm: 'view_chaveamento' },
     { href: 'classificacao.html', label: 'Classificação', perm: 'view_classificacao' },
+    { href: 'score.html', label: 'Score', perm: 'view_hub' },
     { href: 'sumulas.html', label: 'Súmulas', perm: 'view_sumulas' },
     { href: 'painel.html', label: 'Painel Árbitro', perm: 'view_painel' },
     { href: 'regulamento.html', label: 'Regulamento', perm: 'view_hub' },

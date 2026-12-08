@@ -1110,6 +1110,340 @@
     });
   }
 
+  const FAIR_PLAY_WEIGHTS = {
+    yellow: 1,
+    blue: 2,
+    red: 3,
+    avSep: 4,
+    suspension: 4,
+    wo: 5
+  };
+
+  const AWARD_PRESETS = [
+    { id: 'artilheiro', icon: '⚽', label: 'Artilheiro(a)', autoHint: 'scorer' },
+    { id: 'cestinha', icon: '🏀', label: 'Cestinha (Basquete)', autoHint: 'basketball' },
+    { id: 'mvp', icon: '⭐', label: 'MVP / Melhor Atleta', autoHint: 'mvp' },
+    { id: 'melhor_goleiro', icon: '🧤', label: 'Melhor Goleiro(a)', autoHint: 'defense' },
+    { id: 'revelacao', icon: '🌟', label: 'Atleta Revelação', autoHint: 'manual' },
+    { id: 'fair_play_ind', icon: '🤝', label: 'Destaque Fair Play Individual', autoHint: 'manual' },
+    { id: 'melhor_torcida', icon: '📣', label: 'Melhor Torcida / Espírito Olímpico', autoHint: 'team' },
+    { id: 'personalizado', icon: '🏅', label: 'Premiação Especial / Personalizada', autoHint: 'manual' }
+  ];
+
+  function getScoreUnitLabel(modality) {
+    if (modality === 'Basquetebol') return 'pts';
+    if (modality === 'Voleibol') return 'pts';
+    if (modality === 'Queimada') return 'queimados';
+    if (modality === 'Futebol Society' || modality === 'Handebol' || modality === 'FIFA') return 'gols';
+    return 'pts';
+  }
+
+  function computeTopScorers(state, filters = {}) {
+    const fCat = filters.category || 'all';
+    const fMod = filters.modality || 'all';
+    const fGender = filters.gender || 'all';
+    const athletes = (state && state.athletes) || [];
+    const matches = (state && state.matches) || [];
+    const athById = new Map(athletes.map((a) => [a.id, a]));
+
+    const teamModPlayed = new Map();
+    const bucket = new Map();
+
+    matches.forEach((m) => {
+      if (!m || (m.status !== 'finalizada' && m.status !== 'ao_vivo') || m.woWinner) return;
+      if (fCat !== 'all' && m.category !== fCat) return;
+      if (fMod !== 'all' && m.modality !== fMod) return;
+
+      [m.teamA, m.teamB].forEach((team) => {
+        if (!team || !getTurmaInfo(team)) return;
+        const tk = `${team}|${m.modality}`;
+        teamModPlayed.set(tk, (teamModPlayed.get(tk) || 0) + 1);
+      });
+
+      (m.events || []).forEach((ev) => {
+        if (!ev || !ev.athleteId) return;
+        if (String(ev.type || '').startsWith('cartao_') || ev.type === 'acrescimo') return;
+        const pts = Number(ev.points || 0);
+        if (pts <= 0) return;
+
+        const ath = athById.get(ev.athleteId);
+        const gender = ath ? ath.gender : '';
+        if (fGender !== 'all' && gender !== fGender) return;
+
+        const team = (ath && ath.className) || ev.team || '';
+        const tInfo = getTurmaInfo(team);
+        const cat = m.category || (tInfo ? tInfo.category : '');
+        if (fCat !== 'all' && cat !== fCat) return;
+
+        const key = `${ev.athleteId}|${m.modality}`;
+        if (!bucket.has(key)) {
+          bucket.set(key, {
+            athleteId: ev.athleteId,
+            fullName: ath ? ath.fullName : String(ev.athleteName || 'Atleta').replace(/^#\d+\s*/, ''),
+            backName: ath ? ath.backName : '',
+            number: ath ? ath.number : '',
+            gender: gender || '—',
+            team,
+            category: cat,
+            modality: m.modality,
+            unitLabel: getScoreUnitLabel(m.modality),
+            points: 0,
+            scoringPlays: 0,
+            matchIds: new Set()
+          });
+        }
+        const rec = bucket.get(key);
+        rec.points += pts;
+        rec.scoringPlays += 1;
+        rec.matchIds.add(m.id);
+      });
+    });
+
+    return Array.from(bucket.values())
+      .map((r) => {
+        const teamGames = teamModPlayed.get(`${r.team}|${r.modality}`) || r.matchIds.size || 1;
+        const matchesScored = r.matchIds.size;
+        return {
+          athleteId: r.athleteId,
+          fullName: r.fullName,
+          backName: r.backName,
+          number: r.number,
+          gender: r.gender,
+          team: r.team,
+          category: r.category,
+          modality: r.modality,
+          unitLabel: r.unitLabel,
+          points: r.points,
+          scoringPlays: r.scoringPlays,
+          matchesScored,
+          teamGames,
+          avgPerGame: +(r.points / Math.max(1, teamGames)).toFixed(2)
+        };
+      })
+      .sort((a, b) =>
+        b.points - a.points ||
+        b.scoringPlays - a.scoringPlays ||
+        b.avgPerGame - a.avgPerGame ||
+        a.fullName.localeCompare(b.fullName, 'pt-BR')
+      );
+  }
+
+  function computeFairPlayRanking(state, filters = {}) {
+    const fCat = filters.category || 'all';
+    const fMod = filters.modality || 'all';
+    const matches = (state && state.matches) || [];
+    const suspensions = (state && state.suspensions) || [];
+
+    const rows = new Map();
+    TURMAS.forEach((t) => {
+      if (fCat !== 'all' && t.name && t.category !== fCat) return;
+      rows.set(t.name, {
+        className: t.name,
+        grade: t.grade,
+        category: t.category,
+        matchesPlayed: 0,
+        yellow: 0,
+        blue: 0,
+        red: 0,
+        avSep: 0,
+        manualSuspensions: 0,
+        woLosses: 0,
+        totalCards: 0,
+        penaltyPoints: 0,
+        fairPlayIndex: 0
+      });
+    });
+
+    matches.forEach((m) => {
+      if (!m || m.status !== 'finalizada') return;
+      if (fMod !== 'all' && m.modality !== fMod) return;
+      if (fCat !== 'all' && m.category !== fCat) return;
+
+      const rA = rows.get(m.teamA);
+      const rB = rows.get(m.teamB);
+      if (rA) rA.matchesPlayed += 1;
+      if (rB) rB.matchesPlayed += 1;
+
+      if (m.woWinner) {
+        if (m.woWinner === m.teamA && rB) rB.woLosses += 1;
+        else if (m.woWinner === m.teamB && rA) rA.woLosses += 1;
+      }
+
+      (m.events || []).forEach((ev) => {
+        if (!ev || !String(ev.type || '').startsWith('cartao_')) return;
+        const r = rows.get(ev.team);
+        if (!r) return;
+        if (ev.type === 'cartao_amarelo') r.yellow += 1;
+        else if (ev.type === 'cartao_azul') r.blue += 1;
+        else if (ev.type === 'cartao_vermelho' || ev.type === 'cartao_av_juntos') r.red += 1;
+        else if (ev.type === 'cartao_av_separados') r.avSep += 1;
+      });
+    });
+
+    const athById = new Map(((state && state.athletes) || []).map((a) => [a.id, a]));
+    suspensions.forEach((s) => {
+      if (!s || s.active === false) return;
+      if (fMod !== 'all' && s.modality && s.modality !== 'Todas' && s.modality !== fMod) return;
+      const ath = s.athleteId ? athById.get(s.athleteId) : null;
+      const teamName = s.team || (ath && ath.className) || '';
+      const r = rows.get(teamName);
+      if (r) r.manualSuspensions += 1;
+    });
+
+    const list = Array.from(rows.values()).map((r) => {
+      r.totalCards = r.yellow + r.blue + r.red + r.avSep;
+      r.penaltyPoints =
+        r.yellow * FAIR_PLAY_WEIGHTS.yellow +
+        r.blue * FAIR_PLAY_WEIGHTS.blue +
+        r.red * FAIR_PLAY_WEIGHTS.red +
+        r.avSep * FAIR_PLAY_WEIGHTS.avSep +
+        r.manualSuspensions * FAIR_PLAY_WEIGHTS.suspension +
+        r.woLosses * FAIR_PLAY_WEIGHTS.wo;
+      r.fairPlayIndex = r.matchesPlayed > 0
+        ? +(r.penaltyPoints / r.matchesPlayed).toFixed(2)
+        : 999;
+      return r;
+    }).sort((a, b) => {
+      const aElig = a.matchesPlayed > 0 ? 0 : 1;
+      const bElig = b.matchesPlayed > 0 ? 0 : 1;
+      if (aElig !== bElig) return aElig - bElig;
+      return (
+        a.fairPlayIndex - b.fairPlayIndex ||
+        a.penaltyPoints - b.penaltyPoints ||
+        a.totalCards - b.totalCards ||
+        b.matchesPlayed - a.matchesPlayed ||
+        a.className.localeCompare(b.className, 'pt-BR')
+      );
+    });
+
+    const eligible = list.filter((r) => r.matchesPlayed > 0);
+    return {
+      rows: list,
+      best67: eligible.find((r) => r.category === '6º/7º') || null,
+      best89: eligible.find((r) => r.category === '8º/9º') || null,
+      bestOverall: eligible[0] || null
+    };
+  }
+
+  function computeBestDefense(state, filters = {}) {
+    const fCat = filters.category || 'all';
+    const fMod = filters.modality || 'all';
+    const matches = (state && state.matches) || [];
+    const GOAL_SPORTS = ['Futebol Society', 'Handebol'];
+    const map = new Map();
+
+    matches.forEach((m) => {
+      if (!m || m.status !== 'finalizada' || m.woWinner) return;
+      if (fCat !== 'all' && m.category !== fCat) return;
+      if (fMod === 'all') {
+        if (!GOAL_SPORTS.includes(m.modality)) return;
+      } else if (m.modality !== fMod) {
+        return;
+      }
+
+      const pairs = [
+        { team: m.teamA, gf: Number(m.scoreA || 0), ga: Number(m.scoreB || 0) },
+        { team: m.teamB, gf: Number(m.scoreB || 0), ga: Number(m.scoreA || 0) }
+      ];
+      pairs.forEach(({ team, gf, ga }) => {
+        const tInfo = getTurmaInfo(team);
+        if (!tInfo) return;
+        const key = `${team}|${m.modality}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            className: team,
+            category: tInfo.category,
+            modality: m.modality,
+            matchesPlayed: 0,
+            goalsConceded: 0,
+            goalsScored: 0,
+            cleanSheets: 0
+          });
+        }
+        const rec = map.get(key);
+        rec.matchesPlayed += 1;
+        rec.goalsConceded += ga;
+        rec.goalsScored += gf;
+        if (ga === 0) rec.cleanSheets += 1;
+      });
+    });
+
+    return Array.from(map.values())
+      .map((r) => ({
+        ...r,
+        avgConceded: +(r.goalsConceded / Math.max(1, r.matchesPlayed)).toFixed(2)
+      }))
+      .sort((a, b) =>
+        a.avgConceded - b.avgConceded ||
+        a.goalsConceded - b.goalsConceded ||
+        b.cleanSheets - a.cleanSheets ||
+        b.matchesPlayed - a.matchesPlayed ||
+        a.className.localeCompare(b.className, 'pt-BR')
+      );
+  }
+
+  function computeMatchMvpRanking(state, filters = {}) {
+    const fCat = filters.category || 'all';
+    const fMod = filters.modality || 'all';
+    const fGender = filters.gender || 'all';
+    const athletes = (state && state.athletes) || [];
+    const matches = (state && state.matches) || [];
+    const athById = new Map(athletes.map((a) => [a.id, a]));
+    const bucket = new Map();
+
+    matches.forEach((m) => {
+      if (!m || m.status !== 'finalizada' || !m.mvp || !m.mvp.athleteId) return;
+      if (fCat !== 'all' && m.category !== fCat) return;
+      if (fMod !== 'all' && m.modality !== fMod) return;
+
+      const ath = athById.get(m.mvp.athleteId);
+      const gender = (ath && ath.gender) || m.mvp.gender || '—';
+      if (fGender !== 'all' && gender !== fGender) return;
+
+      const team = (ath && ath.className) || m.mvp.team || '';
+      const tInfo = getTurmaInfo(team);
+      const cat = m.category || (tInfo ? tInfo.category : '');
+      if (fCat !== 'all' && cat !== fCat) return;
+
+      const key = m.mvp.athleteId;
+      if (!bucket.has(key)) {
+        bucket.set(key, {
+          athleteId: m.mvp.athleteId,
+          fullName: (ath && ath.fullName) || String(m.mvp.athleteName || 'Atleta').replace(/^#\d+\s*/, ''),
+          number: (ath && ath.number) || m.mvp.number || '',
+          gender,
+          team,
+          category: cat,
+          votes: 0,
+          modalities: new Set(),
+          matchIds: []
+        });
+      }
+      const rec = bucket.get(key);
+      rec.votes += 1;
+      rec.modalities.add(m.modality);
+      rec.matchIds.push(m.id);
+    });
+
+    return Array.from(bucket.values())
+      .map((r) => ({
+        athleteId: r.athleteId,
+        fullName: r.fullName,
+        number: r.number,
+        gender: r.gender,
+        team: r.team,
+        category: r.category,
+        votes: r.votes,
+        modalities: Array.from(r.modalities),
+        matchIds: r.matchIds
+      }))
+      .sort((a, b) =>
+        b.votes - a.votes ||
+        b.modalities.length - a.modalities.length ||
+        a.fullName.localeCompare(b.fullName, 'pt-BR')
+      );
+  }
+
   window.JIPRules = {
     TURMAS,
     MODALIDADES,
@@ -1122,6 +1456,8 @@
     DEFAULT_VENUES_DETAIL,
     EVENT_DAYS,
     TIME_SLOTS,
+    FAIR_PLAY_WEIGHTS,
+    AWARD_PRESETS,
     buildTimeSlots,
     normalizeTimeString,
     ensureCatalog,
@@ -1140,6 +1476,11 @@
     generateNextMatchId,
     computeGincanaRanking,
     computeGeneralStandings,
+    getScoreUnitLabel,
+    computeTopScorers,
+    computeFairPlayRanking,
+    computeBestDefense,
+    computeMatchMvpRanking,
     formatClock,
     sanitizeHexColor,
     sanitizeImageDataUrl,

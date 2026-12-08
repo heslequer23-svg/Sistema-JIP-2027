@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B2545">
+  <title>Score, Artilharia, Fair Play &amp; Premiações — Sistema JIP 2027</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+  <style>
+    .score-podium-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1rem;
+    }
+    .score-podium-card {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      position: relative;
+      box-shadow: var(--shadow-sm);
+    }
+    .score-podium-card.gold {
+      border-color: #F59E0B;
+      background: linear-gradient(180deg, #FFFBEB 0%, #FFFFFF 60%);
+    }
+    .score-podium-card.silver {
+      border-color: #94A3B8;
+      background: linear-gradient(180deg, #F8FAFC 0%, #FFFFFF 60%);
+    }
+    .score-podium-card.bronze {
+      border-color: #D97706;
+      background: linear-gradient(180deg, #FFF7ED 0%, #FFFFFF 60%);
+    }
+    .score-big-num {
+      font-size: 1.85rem;
+      font-weight: 900;
+      color: var(--navy-900);
+      line-height: 1.05;
+    }
+    .fp-trophy-card {
+      background: linear-gradient(135deg, #0B2545 0%, #163C6B 100%);
+      color: #FFFFFF;
+      border-radius: 16px;
+      padding: 1.15rem 1.25rem;
+      border: 1.5px solid rgba(250, 204, 21, 0.55);
+      box-shadow: var(--shadow-md);
+    }
+    .fp-trophy-card .fp-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(250, 204, 21, 0.2);
+      color: #FDE047;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .awards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 0.9rem;
+    }
+    .award-card {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border);
+      border-top: 4px solid var(--gold-500);
+      border-radius: 14px;
+      padding: 0.95rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .print-only { display: none; }
+    @media (max-width: 860px) {
+      .score-podium-grid { grid-template-columns: 1fr; }
+    }
+    @media print {
+      #jip-topbar, .no-print, .jip-ai-fab, .jip-ai-drawer, .modal-backdrop { display: none !important; }
+      body { background: #FFFFFF !important; }
+      .container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      .print-only { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="jip-topbar"></div>
+
+  <main class="container">
+    <div class="page-header no-print">
+      <div>
+        <h1 class="page-title">Score, Artilharia, Fair Play &amp; Premiações</h1>
+        <p class="page-subtitle">Principais artilheiros e cestinhas • Troféu Fair Play (equipes com menos cartões) • ⭐ Destaques das partidas (MVP) • Premiações individuais oficiais</p>
+      </div>
+      <div class="flex-row">
+        <button type="button" class="btn btn-outline" id="btnPrintScoreA4">🖨️ Boletim de Premiações (A4)</button>
+        <button type="button" class="btn btn-primary" id="btnNewAward">🏅 + Registrar Premiação</button>
+      </div>
+    </div>
+
+    <section class="kpi-grid no-print" id="scoreKpis"></section>
+
+    <!-- Filtros Globais -->
+    <section class="card mb-2 no-print">
+      <div class="grid-4" style="gap:0.75rem;align-items:end;">
+        <div class="field" style="margin:0;">
+          <label for="scoreCategory">Categoria</label>
+          <select id="scoreCategory" class="select">
+            <option value="all">Todas as Categorias</option>
+            <option value="6º/7º">Categoria 6º e 7º Ano</option>
+            <option value="8º/9º">Categoria 8º e 9º Ano</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="scoreModality">Modalidade</label>
+          <select id="scoreModality" class="select"></select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="scoreGender">Gênero (Atletas)</label>
+          <select id="scoreGender" class="select">
+            <option value="all">Todos (Masc. e Fem.)</option>
+            <option value="Feminino">Feminino</option>
+            <option value="Masculino">Masculino</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="scoreSearch">Buscar Atleta ou Turma</label>
+          <input id="scoreSearch" class="input" type="search" placeholder="Nome, camisa ou turma (ex: 6º A)...">
+        </div>
+      </div>
+    </section>
+
+    <!-- Navegação das 4 Sub-abas -->
+    <div class="tabs-bar mb-2 no-print" id="scoreTabs">
+      <button type="button" class="tab-btn active" data-score-tab="scorers">⚽ Artilheiros &amp; Cestinhas</button>
+      <button type="button" class="tab-btn" data-score-tab="fairplay">🤝 Troféu Fair Play (Cartões)</button>
+      <button type="button" class="tab-btn" data-score-tab="mvp">⭐ Destaques (MVP) &amp; 🧤 Defesa</button>
+      <button type="button" class="tab-btn" data-score-tab="awards">🏆 Premiações Individuais</button>
+    </div>
+
+    <!-- Conteúdo Dinâmico -->
+    <section id="scoreContent" class="no-print"></section>
+
+    <!-- Folha A4 para Impressão do Cerimonial -->
+    <section id="scorePrintSheet" class="print-only"></section>
+  </main>
+
+  <!-- Modal Registrar / Editar Premiação Individual -->
+  <div class="modal-backdrop" id="awardModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="awardModalTitle">🏅 Registrar Premiação Individual / Especial</h3>
+        <button type="button" class="btn btn-sm btn-outline" id="closeAwardModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+      </div>
+      <form id="awardForm">
+        <input type="hidden" id="awardEditId" value="">
+        <div class="modal-body">
+          <div class="field mb-2">
+            <label for="awardPreset">Tipo de Premiação</label>
+            <select id="awardPreset" class="select" required></select>
+          </div>
+          <div class="field mb-2">
+            <label for="awardTitle">Título Oficial do Prêmio / Troféu</label>
+            <input id="awardTitle" class="input" required placeholder="Ex: Artilheiro do Futebol Society">
+          </div>
+          <div class="grid-2 mb-2">
+            <div class="field" style="margin:0;">
+              <label for="awardCategory">Categoria</label>
+              <select id="awardCategory" class="select" required>
+                <option value="6º/7º">6º/7º Ano</option>
+                <option value="8º/9º">8º/9º Ano</option>
+                <option value="Geral">Geral (Todo o JIP)</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="awardModality">Modalidade</label>
+              <select id="awardModality" class="select" required></select>
+            </div>
+          </div>
+          <div class="grid-2 mb-2">
+            <div class="field" style="margin:0;">
+              <label for="awardRecipientType">Tipo de Premiado</label>
+              <select id="awardRecipientType" class="select">
+                <option value="athlete">Atleta Individual</option>
+                <option value="team">Equipe / Turma</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="awardTeam">Turma / Seleção</label>
+              <select id="awardTeam" class="select" required></select>
+            </div>
+          </div>
+          <div class="field mb-2" id="awardAthleteWrap">
+            <label for="awardAthlete">Atleta Premiado(a)</label>
+            <select id="awardAthlete" class="select"></select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="awardNote">Justificativa / Destaque para o Cerimonial</label>
+            <textarea id="awardNote" class="textarea" rows="2" placeholder="Ex: 7 gols em 4 jogos, destaque técnico e espírito esportivo exemplar."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="cancelAwardModal">Cancelar</button>
+          <button type="submit" class="btn btn-success">💾 Salvar Premiação</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./js/rules.js"></script>
+  <script src="./js/seed.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/assistant.js"></script>
+  <script src="./js/pages/score.js"></script>
+</body>
+</html>

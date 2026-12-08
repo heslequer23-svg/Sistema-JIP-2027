@@ -555,12 +555,14 @@
         } catch (_) {}
       }
 
-      const OUTDATED_SCHEMAS = ['2027.1', '2027.2-sim', '2027.3-sim', '2027.4-sim', '2027.5-sim'];
-      if (!stored || !stored.athletes || !stored.matches || (stored.meta && OUTDATED_SCHEMAS.includes(stored.meta.schemaVersion))) {
+      const OUTDATED_SCHEMAS = ['2027.1', '2027.2-sim', '2027.3-sim', '2027.4-sim', '2027.5-sim', '2027.6-sim'];
+      const isStoredEmptyReset = Boolean(stored && stored.catalog && stored.catalog.allowEmpty);
+      if (!stored || !stored.athletes || !stored.matches || (!isStoredEmptyReset && stored.meta && OUTDATED_SCHEMAS.includes(stored.meta.schemaVersion))) {
         stored = window.JIPSeed.createInitialDataset();
         await idbSet('main', stripSensitiveUserFields(stored));
       }
       const isEmptyReset = Boolean(stored.catalog && stored.catalog.allowEmpty);
+      if (!Array.isArray(stored.awards)) stored.awards = [];
       if (!isEmptyReset && !stored.teamProfiles && window.JIPSeed && typeof window.JIPSeed.buildInitialTeamProfiles === 'function') {
         stored.teamProfiles = window.JIPSeed.buildInitialTeamProfiles();
       }
@@ -717,6 +719,7 @@
         memoryState.matches = incoming.matches;
         if (incoming.podiums && typeof incoming.podiums === 'object') memoryState.podiums = incoming.podiums;
         if (incoming.gincana && typeof incoming.gincana === 'object') memoryState.gincana = incoming.gincana;
+        if (Array.isArray(incoming.awards)) memoryState.awards = incoming.awards;
         if (Array.isArray(incoming.suspensions)) memoryState.suspensions = incoming.suspensions;
         if (Array.isArray(incoming.servedSuspensions)) memoryState.servedSuspensions = incoming.servedSuspensions;
         if (incoming.liveState !== undefined) memoryState.liveState = incoming.liveState;
@@ -859,7 +862,7 @@
       const nowIso = new Date().toISOString();
       const emptyState = {
         meta: {
-          schemaVersion: '2027.6-sim',
+          schemaVersion: '2027.7-sim',
           eventTitle: 'JIP 2027 — Base Zerada',
           teamTheme: 'Personalizado',
           factoryResetAt: nowIso,
@@ -878,6 +881,7 @@
         matches: [],
         podiums: {},
         gincana: {},
+        awards: [],
         suspensions: [],
         servedSuspensions: [],
         liveState: null,
@@ -915,6 +919,7 @@
         m.periodScores = [{ period: 1, scoreA: 0, scoreB: 0 }];
         m.stoppageByPeriod = {};
         m.penalties = null;
+        m.mvp = null;
         m.signatures = { capA: '', capB: '' };
         m.observations = '';
         m.finalizedAt = null;
@@ -924,6 +929,7 @@
         m.clockRunning = false;
       });
       memoryState.podiums = {};
+      memoryState.awards = [];
       memoryState.suspensions = [];
       memoryState.servedSuspensions = [];
       memoryState.liveState = fresh.liveState ? { ...fresh.liveState, scoreA: 0, scoreB: 0, clockRunning: false } : null;

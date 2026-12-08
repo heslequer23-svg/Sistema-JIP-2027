@@ -947,7 +947,7 @@
       modality: 'Geral',
       recipientType: 'team',
       athleteId: '',
-      recipientName: '9º A (França)',
+      recipientName: '9º A (Estados Unidos)',
       team: '9º A',
       note: 'Animação, organização das bandeiras e apoio positivo em todas as arenas.',
       createdBy: 'Prof. Heitor (Admin Master)',

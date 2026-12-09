@@ -13,8 +13,20 @@
     getTeamProfile, formatTeamLabel, renderTeamInlineHtml, makeJerseySvgDataUrl, compressTeamImageFile
   } = window.JIPRules;
 
-  const VALID_TABS = ['elencos', 'convocacao', 'identidade'];
+  const VALID_TABS = ['elencos', 'convocacao', 'identidade', 'inscricoes'];
   const canEdit = can('edit_times');
+  const canInscricoes = can('view_inscricoes');
+
+  const tabBtnInsc = document.getElementById('tabBtnInscricoes');
+  const btnQuickInsc = document.getElementById('btnQuickGoInscricoes');
+  if (tabBtnInsc) tabBtnInsc.style.display = canInscricoes ? '' : 'none';
+  if (btnQuickInsc) {
+    btnQuickInsc.style.display = canInscricoes ? '' : 'none';
+    btnQuickInsc.addEventListener('click', () => setActiveTab('inscricoes'));
+  }
+  if (canInscricoes && typeof window.JIPInitInscricoes === 'function') {
+    window.JIPInitInscricoes();
+  }
 
   // Estado da Aba Convocação
   let convDraftIds = new Set();
@@ -27,7 +39,8 @@
 
   // ---- Navegação por Abas ----
   function setActiveTab(tabId, updateHash = true) {
-    const target = VALID_TABS.includes(tabId) ? tabId : 'elencos';
+    const requested = VALID_TABS.includes(tabId) ? tabId : 'elencos';
+    const target = (requested === 'inscricoes' && !canInscricoes) ? 'elencos' : requested;
     document.querySelectorAll('#timesTabs [data-times-tab]').forEach((btn) => {
       const isActive = btn.getAttribute('data-times-tab') === target;
       btn.classList.toggle('active', isActive);

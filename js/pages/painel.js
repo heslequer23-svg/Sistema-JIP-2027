@@ -227,11 +227,7 @@
 
     await window.JIPDB.saveState('APPLY_CARD');
     await syncToTelao(m, popup);
-    if (rerenderTab === 'discipline' || (rerenderTab === 'current' && activeSubTab === 'discipline')) {
-      renderDiscipline(m, state, cfg);
-    } else {
-      renderScoreboard(m, state, cfg);
-    }
+    renderScoreboard(m, state, cfg);
   }
 
   function openQuickAthletePicker(opts) {
@@ -641,9 +637,8 @@
       <!-- Navegação de Etapas Touch-First -->
       <div class="tabs" id="panelSubTabs" style="margin-bottom:0.9rem;">
         <button type="button" class="tab-btn ${activeSubTab === 'checklist' ? 'active' : ''}" data-sub="checklist">1. Chamada ${m.checklistDone ? '✓' : ''}</button>
-        <button type="button" class="tab-btn ${activeSubTab === 'scoreboard' ? 'active' : ''}" data-sub="scoreboard">2. Placar &amp; Tempo</button>
-        <button type="button" class="tab-btn ${activeSubTab === 'discipline' ? 'active' : ''}" data-sub="discipline">3. Cartões</button>
-        <button type="button" class="tab-btn ${activeSubTab === 'close' ? 'active' : ''}" data-sub="close">4. Encerrar</button>
+        <button type="button" class="tab-btn ${activeSubTab === 'scoreboard' ? 'active' : ''}" data-sub="scoreboard">2. Placar, Tempo &amp; Cartões</button>
+        <button type="button" class="tab-btn ${activeSubTab === 'close' ? 'active' : ''}" data-sub="close">3. Encerrar</button>
       </div>
 
       <div id="panelSubContent"></div>
@@ -665,9 +660,8 @@
     });
 
     if (activeSubTab === 'checklist') renderChecklist(m, state);
-    else if (activeSubTab === 'scoreboard') renderScoreboard(m, state, cfg);
-    else if (activeSubTab === 'discipline') renderDiscipline(m, state, cfg);
     else if (activeSubTab === 'close') renderClosing(m, state);
+    else renderScoreboard(m, state, cfg);
   }
 
   // ---- ABA 1: CHECKLIST PRÉ-JOGO (LIMPO — APENAS CONVOCADOS NA MODALIDADE) ----
@@ -1058,19 +1052,60 @@
         ` : ''}
       </section>
 
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">Linha do Tempo Recente</h3>
-          <span class="chip">${(m.events || []).length} registros</span>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Linha do Tempo Recente</h3>
+            <span class="chip">${(m.events || []).length} registros</span>
+          </div>
+          <div style="max-height:220px;overflow-y:auto;">
+            ${(m.events || []).length ? [...m.events].reverse().slice(0, 12).map((e) => `
+              <div style="padding:0.45rem 0;border-bottom:1px solid var(--border);font-size:0.84rem;display:flex;justify-content:space-between;gap:0.5rem;">
+                <span><strong class="text-mono">[${escapeHtml(e.minute)}]</strong> <strong>${escapeHtml(e.team)}</strong> — ${escapeHtml(e.type.replace(/_/g, ' ').toUpperCase())} (${escapeHtml(e.athleteName || 'Equipe')})</span>
+                <span class="text-muted">${e.period}ºT</span>
+              </div>
+            `).join('') : '<div class="text-muted">Nenhum lançamento nesta partida ainda.</div>'}
+          </div>
         </div>
-        <div style="max-height:220px;overflow-y:auto;">
-          ${(m.events || []).length ? [...m.events].reverse().slice(0, 12).map((e) => `
-            <div style="padding:0.45rem 0;border-bottom:1px solid var(--border);font-size:0.84rem;display:flex;justify-content:space-between;gap:0.5rem;">
-              <span><strong class="text-mono">[${escapeHtml(e.minute)}]</strong> <strong>${escapeHtml(e.team)}</strong> — ${escapeHtml(e.type.replace(/_/g, ' ').toUpperCase())} (${escapeHtml(e.athleteName || 'Equipe')})</span>
-              <span class="text-muted">${e.period}ºT</span>
+
+        ${(() => {
+          const cards = (m.events || []).filter((e) => e.type.startsWith('cartao_'));
+          const cardRuleTip = m.modality === 'Voleibol'
+            ? 'Arts. 40º–44º: Amarelo (+1 pt adv.); Vermelho (set); A+V separados (+1 jogo susp.).'
+            : cfg.hasBlueCard
+              ? 'Art. 73º: Azul = 2:00 min; Vermelho = 3:00 min (ou 1 gol) + 1 jogo susp.'
+              : cfg.redCardRecoverySeconds
+                ? `Arts. 58º–59º/85º–86º: 2 amarelos ou 1 vermelho = 1 jogo susp. (Vermelho: 3:00 min${cfg.redCardRecoveryOnGoal ? ' ou 1 gol' : ''}).`
+                : 'Use os botões de cartão abaixo do placar de cada equipe.';
+          return `
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">🟨🟥 Cartões desta Partida</h3>
+                <span class="chip ${cards.length ? 'chip-susp' : 'chip-done'}">${cards.length} cartão(ões)</span>
+              </div>
+              <div style="max-height:190px;overflow-y:auto;">
+                ${cards.length ? cards.map((c) => {
+                  const lbl = c.type === 'cartao_amarelo'
+                    ? (isVolley ? '🟨 Amarelo (+1 pt)' : '🟨 Amarelo')
+                    : c.type === 'cartao_vermelho'
+                      ? (isVolley ? '🟥 Vermelho (Set)' : '🟥 Vermelho')
+                      : c.type === 'cartao_av_juntos'
+                        ? '🟨🟥 A+V Juntos'
+                        : c.type === 'cartao_av_separados'
+                          ? '🟨|🟥 A+V Sep. (+1j)'
+                          : '🟦 Azul (2m)';
+                  return `
+                    <div style="padding:0.42rem 0;border-bottom:1px solid var(--border);font-size:0.82rem;">
+                      <div><strong class="text-mono">[${escapeHtml(c.minute)}]</strong> <strong>${lbl}</strong> • <strong>${escapeHtml(c.team)}</strong> — ${escapeHtml(c.athleteName || '')}</div>
+                      ${c.note ? `<div class="text-muted" style="font-size:0.75rem;">${escapeHtml(c.note)}</div>` : ''}
+                    </div>
+                  `;
+                }).join('') : '<div class="text-muted" style="font-size:0.84rem;">✓ Fair Play — nenhum cartão aplicado nesta partida.</div>'}
+              </div>
+              <div class="text-muted mt-1" style="font-size:0.74rem;border-top:1px dashed var(--border);padding-top:0.4rem;">${cardRuleTip}</div>
             </div>
-          `).join('') : '<div class="text-muted">Nenhum lançamento nesta partida ainda.</div>'}
-        </div>
+          `;
+        })()}
       </div>
     `;
 
@@ -1347,115 +1382,7 @@
     }
   }
 
-  // ---- ABA 3: MÓDULO DISCIPLINAR EM QUADRA ----
-  function renderDiscipline(m, state, cfg) {
-    const content = document.getElementById('panelSubContent');
-    const isFinal = m.status === 'finalizada';
-    const cards = (m.events || []).filter((e) => e.type.startsWith('cartao_'));
-
-    content.innerHTML = `
-      <div class="card mb-2">
-        <div class="flex-between mb-2" style="flex-wrap:wrap;gap:0.4rem;">
-          <div>
-            <h3 class="card-title" style="margin:0;">Aplicar Cartão / Penalidade em Quadra</h3>
-            <div class="text-muted" style="font-size:0.8rem;">Escolha a equipe e toque no cartão — a grade de atletas abre automaticamente em 1 toque.</div>
-          </div>
-        </div>
-        <div class="grid-2 mb-2">
-          <div class="field" style="margin:0;">
-            <label for="cardTeam">Equipe</label>
-            <select id="cardTeam" class="select">
-              <option value="${escapeHtml(m.teamA)}">${escapeHtml(formatTeamLabel(state, m.teamA))}</option>
-              <option value="${escapeHtml(m.teamB)}">${escapeHtml(formatTeamLabel(state, m.teamB))}</option>
-            </select>
-          </div>
-          <div class="field" style="margin:0;">
-            <label for="cardNote">Motivo / Observação (opcional — também editável ao escolher o atleta)</label>
-            <input id="cardNote" class="input" placeholder="Ex: Falta antidesportiva, reclamação...">
-          </div>
-        </div>
-
-        <div class="flex-row">
-          ${m.modality === 'Voleibol' ? `
-            <button type="button" class="btn btn-warning" data-apply-card="cartao_amarelo" ${isFinal ? 'disabled' : ''}>🟨 Amarelo (+1 pt e saque adv.)</button>
-            <button type="button" class="btn btn-danger" data-apply-card="cartao_vermelho" ${isFinal ? 'disabled' : ''}>🟥 Vermelho (Exclusão do Set)</button>
-            <button type="button" class="btn btn-outline" data-apply-card="cartao_av_juntos" ${isFinal ? 'disabled' : ''}>🟨🟥 A+V Juntos (Desq. Partida)</button>
-            <button type="button" class="btn btn-danger" data-apply-card="cartao_av_separados" ${isFinal ? 'disabled' : ''}>🟨|🟥 A+V Separados (+1 Jogo Susp.)</button>
-          ` : `
-            <button type="button" class="btn btn-warning btn-lg" data-apply-card="cartao_amarelo" ${isFinal ? 'disabled' : ''}>🟨 Cartão Amarelo</button>
-            <button type="button" class="btn btn-danger btn-lg" data-apply-card="cartao_vermelho" ${isFinal ? 'disabled' : ''}>🟥 Cartão Vermelho (Expulsão)</button>
-            ${cfg.hasBlueCard ? `<button type="button" class="btn btn-blue btn-lg" data-apply-card="cartao_azul" ${isFinal ? 'disabled' : ''}>🟦 Cartão Azul — Handebol (2:00 min)</button>` : ''}
-          `}
-        </div>
-        ${m.modality === 'Voleibol'
-          ? `<div class="text-muted mt-1" style="font-size:0.8rem;">Arts. 40º–44º (Voleibol): Amarelo soma +1 ponto automático ao adversário; Vermelho exclui apenas do set atual; A+V juntos desqualifica da partida; apenas <strong>A+V separados</strong> gera 1 jogo de suspensão.</div>`
-          : cfg.hasBlueCard
-            ? `<div class="text-muted mt-1" style="font-size:0.8rem;">Art. 73º (Handebol): Cartão Azul dispara cronômetro de 2:00 min (sem suspensão); Vermelho dispara recomposição de 3:00 min (ou 1 gol sofrido) + 1 jogo de suspensão.</div>`
-            : cfg.redCardRecoverySeconds
-              ? `<div class="text-muted mt-1" style="font-size:0.8rem;">Arts. 58º–59º/85º–86º: 2 amarelos ou 1 vermelho = 1 jogo de suspensão. Cartão Vermelho dispara cronômetro de recomposição de 3:00 min${cfg.redCardRecoveryOnGoal ? ' (ou 1 gol sofrido)' : ''}.</div>`
-              : ''}
-      </div>
-
-      <div id="blueTimersContainer" class="mb-2"></div>
-
-      <div class="card">
-        <h3 class="card-title mb-2">Cartões Aplicados nesta Partida (${cards.length})</h3>
-        ${cards.length ? `
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Tempo</th><th>Cartão</th><th>Turma</th><th>Atleta</th><th>Motivo</th></tr></thead>
-              <tbody>
-                ${cards.map((c) => {
-                  const lbl = c.type === 'cartao_amarelo'
-                    ? (m.modality === 'Voleibol' ? '🟨 Amarelo (+1 pt adv.)' : '🟨 Amarelo')
-                    : c.type === 'cartao_vermelho'
-                      ? (m.modality === 'Voleibol' ? '🟥 Vermelho (Set)' : '🟥 Vermelho')
-                      : c.type === 'cartao_av_juntos'
-                        ? '🟨🟥 A+V Juntos (Partida)'
-                        : c.type === 'cartao_av_separados'
-                          ? '🟨|🟥 A+V Separados (+1 jogo)'
-                          : '🟦 Azul (2 min)';
-                  return `
-                    <tr>
-                      <td class="text-mono">${escapeHtml(c.minute)}</td>
-                      <td><strong>${lbl}</strong></td>
-                      <td>${escapeHtml(c.team)}</td>
-                      <td>${escapeHtml(c.athleteName)}</td>
-                      <td>${escapeHtml(c.note)}</td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        ` : '<div class="text-muted">Nenhum cartão aplicado até o momento.</div>'}
-      </div>
-    `;
-
-    content.querySelectorAll('[data-zoom-jersey]').forEach((btn) => {
-      btn.addEventListener('click', () => openJerseyLightbox(btn.getAttribute('data-zoom-jersey')));
-    });
-
-    renderBlueTimersDom(m);
-
-    content.querySelectorAll('[data-apply-card]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        window.JIPAudio.unlock();
-        const cardType = btn.getAttribute('data-apply-card');
-        const team = document.getElementById('cardTeam').value;
-        const note = document.getElementById('cardNote').value.trim();
-        openQuickAthletePicker({
-          mode: 'card',
-          m, state, cfg,
-          side: team === m.teamA ? 'A' : 'B',
-          team, cardType, initialNote: note,
-          rerenderTab: 'discipline'
-        });
-      });
-    });
-  }
-
-  // ---- ABA 4: ASSINATURAS DIGITAIS (CANVAS HTML5) & ENCERRAMENTO ----
+  // ---- ABA 3: ASSINATURAS DIGITAIS (CANVAS HTML5) & ENCERRAMENTO ----
   function initSignatureCanvas(canvasId, existingDataUrl) {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return;

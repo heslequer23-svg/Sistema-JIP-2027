@@ -1,15 +1,19 @@
 /**
- * Tela 8: Inscrições & Importação por Planilha (inscricoes.html)
+ * Módulo de Inscrições & Importação por Planilha (integrado em times.html#inscricoes)
  * Cadastro manual de alunos + Importação/Exportação em lote via Planilha Excel (.CSV / Ctrl+V).
  */
-(async function () {
+(function (window) {
   'use strict';
 
-  const boot = await window.JIPAuth.bootPage({ pageFile: 'inscricoes.html', requiredPerm: 'view_inscricoes' });
-  if (!boot.allowed) return;
+  let initialized = false;
 
-  const { escapeHtml, toast, downloadFile } = window.JIPAuth;
-  const { TURMAS, MODALIDADES, getTurmaInfo } = window.JIPRules;
+  function initInscricoesModule() {
+    if (initialized) return;
+    if (!document.getElementById('manualAthleteForm')) return;
+    initialized = true;
+
+    const { escapeHtml, toast, downloadFile } = window.JIPAuth;
+    const { TURMAS, MODALIDADES, getTurmaInfo } = window.JIPRules;
 
   let parsedPreview = [];
 
@@ -517,4 +521,15 @@
     }
   });
   renderMetrics();
-})();
+  }
+
+  window.JIPInitInscricoes = initInscricoesModule;
+
+  // Fallback se aberto fora de times.html
+  if (!document.getElementById('panelInscricoes')) {
+    (async () => {
+      const boot = await window.JIPAuth.bootPage({ pageFile: 'inscricoes.html', requiredPerm: 'view_inscricoes' });
+      if (boot.allowed) initInscricoesModule();
+    })();
+  }
+})(window);

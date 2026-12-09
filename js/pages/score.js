@@ -420,7 +420,6 @@
           ${canManageAwards ? `
             <div class="flex-row">
               <button type="button" class="btn btn-sm btn-outline" id="btnAutoImportLeaders">✨ Sugerir Líderes Automáticos</button>
-              <button type="button" class="btn btn-sm btn-primary" id="btnAddAwardInside">🏅 + Nova Premiação</button>
             </div>
           ` : ''}
         </div>
@@ -668,9 +667,6 @@
 
     const btnAuto = document.getElementById('btnAutoImportLeaders');
     if (btnAuto) btnAuto.addEventListener('click', autoImportLeaders);
-
-    const btnAddIn = document.getElementById('btnAddAwardInside');
-    if (btnAddIn) btnAddIn.addEventListener('click', () => openAwardModal());
 
     content.querySelectorAll('[data-edit-award]').forEach((btn) => {
       btn.addEventListener('click', () => {

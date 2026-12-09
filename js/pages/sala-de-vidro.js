@@ -164,13 +164,6 @@
       selTo.value = (covered || other || activeVenues[0] || {}).name || '';
     }
 
-    // Filtro de local no remanejamento pontual
-    const singleVenueSel = document.getElementById('singleMatchVenue');
-    const prevSingleV = singleVenueSel.value || 'all';
-    singleVenueSel.innerHTML = '<option value="all">Todos os locais</option>' +
-      allVenueNames.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
-    singleVenueSel.value = allVenueNames.includes(prevSingleV) ? prevSingleV : 'all';
-
     // Filtro de esporte na aba Modalidades
     const compFilterSel = document.getElementById('compSportFilter');
     const prevCompF = compFilterSel.value || 'all';
@@ -494,96 +487,6 @@
 
     // Aba 2: Convocar Arbitragem (Cartões de Escala + Tabela Partida a Partida)
     renderArbitragemTab(state, refUsers, unassignedOpen);
-
-    // Aba 1: Remanejamento Pontual
-    const qSingle = document.getElementById('singleMatchSearch').value.trim().toLowerCase();
-    const vSingle = document.getElementById('singleMatchVenue').value;
-    const singleMatches = matches
-      .filter((m) => m.status !== 'finalizada')
-      .filter((m) => vSingle === 'all' || m.venue === vSingle)
-      .filter((m) => !qSingle || `${m.id} ${m.teamA} ${m.teamB} ${m.modality} ${m.venue}`.toLowerCase().includes(qSingle))
-      .sort((a, b) => `${a.day}${a.time}`.localeCompare(`${b.day}${b.time}`));
-
-    const venueOptionsHtml = (selected) => {
-      const hasSelected = activeVenues.some((v) => v.name === selected);
-      const extra = (!hasSelected && selected)
-        ? `<option value="${escapeHtml(selected)}" selected>${escapeHtml(selected)} (Inativo)</option>`
-        : '';
-      return extra + activeVenues.map((v) =>
-        `<option value="${escapeHtml(v.name)}" ${v.name === selected ? 'selected' : ''}>${escapeHtml(v.name)}</option>`
-      ).join('');
-    };
-
-    const timeOptionsHtml = (selected) => TIME_SLOTS.map((t) =>
-      `<option value="${escapeHtml(t)}" ${t === selected ? 'selected' : ''}>${escapeHtml(t)}</option>`
-    ).join('');
-
-    document.getElementById('singleRelocateBody').innerHTML = singleMatches.length
-      ? singleMatches.slice(0, 40).map((m) => `
-          <tr data-single-row="${escapeHtml(m.id)}">
-            <td>
-              <strong>${escapeHtml(m.teamA)} × ${escapeHtml(m.teamB)}</strong>
-              <div class="text-muted" style="font-size:0.68rem;">${escapeHtml(m.id)} • ${escapeHtml(m.modality)}</div>
-            </td>
-            <td style="white-space:nowrap;">
-              <div style="font-size:0.7rem;color:var(--text-muted);">${escapeHtml(getDayLabel(m.day))}</div>
-              <input type="time" class="input" data-single-time="${escapeHtml(m.id)}" value="${escapeHtml(window.JIPRules.normalizeTimeString ? window.JIPRules.normalizeTimeString(m.time, '08:00') : m.time)}" step="300" style="min-height:28px;padding:0.15rem 0.35rem;font-size:0.74rem;width:96px;">
-            </td>
-            <td>
-              <select class="select" data-single-venue="${escapeHtml(m.id)}" style="min-height:28px;padding:0.2rem 0.35rem;font-size:0.74rem;">
-                ${venueOptionsHtml(m.venue)}
-              </select>
-            </td>
-            <td style="text-align:right;">
-              <button type="button" class="btn btn-xs btn-primary" data-single-apply="${escapeHtml(m.id)}">Mover</button>
-            </td>
-          </tr>
-        `).join('')
-      : `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:0.9rem;">Nenhuma partida em aberto para os filtros atuais.</td></tr>`;
-
-    document.querySelectorAll('[data-single-apply]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const mid = btn.getAttribute('data-single-apply');
-        const m = state.matches.find((x) => x.id === mid);
-        if (!m) return;
-        const newVenue = document.querySelector(`[data-single-venue="${CSS.escape(mid)}"]`).value;
-        const rawTime = document.querySelector(`[data-single-time="${CSS.escape(mid)}"]`).value;
-        const newTime = window.JIPRules.normalizeTimeString ? window.JIPRules.normalizeTimeString(rawTime, m.time) : rawTime;
-        if (m.venue === newVenue && m.time === newTime) {
-          return toast('Nenhuma alteração de local ou horário selecionada.', 'info');
-        }
-
-        const conflict = state.matches.find(
-          (x) => x.id !== m.id && x.status !== 'finalizada' && x.venue === newVenue && x.day === m.day && x.time === newTime
-        );
-        if (conflict && !confirm(`Já existe o jogo ${conflict.id} (${conflict.teamA} × ${conflict.teamB}) em ${newVenue} às ${newTime}. Deseja mover mesmo assim?`)) {
-          return;
-        }
-
-        const prev = { matchId: m.id, prevVenue: m.venue, prevDay: m.day, prevTime: m.time, newVenue, newDay: m.day, newTime };
-        m.venue = newVenue;
-        m.time = newTime;
-        if (state.liveState && state.liveState.matchId === m.id) {
-          state.liveState.venue = newVenue;
-        }
-
-        const sess = window.JIPAuth.getSession();
-        cat.relocationHistory.unshift({
-          id: 'rel_' + Date.now(),
-          timestamp: new Date().toISOString(),
-          actor: sess ? sess.name : 'Sala de Vidro',
-          mode: 'single',
-          summary: `${m.id}: ${prev.prevVenue} (${prev.prevTime}) → ${newVenue} (${newTime})`,
-          reason: 'Remanejamento pontual',
-          items: [prev]
-        });
-        cat.relocationHistory = cat.relocationHistory.slice(0, 30);
-
-        await window.JIPDB.addAuditLog(sess.name, sess.role, 'RELOCATE_MATCH', `Remanejou ${m.id} (${m.teamA} × ${m.teamB}) de ${prev.prevVenue} ${prev.prevTime} para ${newVenue} ${newTime}.`);
-        toast(`Partida ${m.id} movida para ${newVenue} (${newTime})!`, 'success');
-        render();
-      });
-    });
 
     // Aba 1: Histórico de Remanejamentos
     const history = cat.relocationHistory || [];
@@ -1160,7 +1063,6 @@
   }
 
   document.getElementById('btnAddVenue').addEventListener('click', () => openVenueModal(null));
-  document.getElementById('btnQuickNewVenue').addEventListener('click', () => openVenueModal(null));
   document.getElementById('closeVenueModal').addEventListener('click', closeVenueModal);
   document.getElementById('cancelVenueModal').addEventListener('click', closeVenueModal);
 
@@ -1261,7 +1163,6 @@
   }
 
   document.getElementById('btnAddSport').addEventListener('click', () => openSportModal(null));
-  document.getElementById('btnQuickNewSport').addEventListener('click', () => openSportModal(null));
   document.getElementById('closeSportModal').addEventListener('click', closeSportModal);
   document.getElementById('cancelSportModal').addEventListener('click', closeSportModal);
 
@@ -1686,21 +1587,6 @@
       document.getElementById('svMReferee').value = m.referee && m.referee !== 'A definir' ? m.referee : '';
       link.href = `painel.html?match=${encodeURIComponent(m.id)}`;
       link.style.display = 'inline-flex';
-
-      const woSec = document.getElementById('svModalWoSection');
-      const canWoMatch = m.status !== 'finalizada' && !String(m.teamA || '').startsWith('Vencedor') && !String(m.teamB || '').startsWith('Vencedor');
-      if (woSec) {
-        woSec.style.display = canWoMatch ? 'block' : 'none';
-        if (canWoMatch) {
-          document.getElementById('svModalWoReason').value = '';
-          const bA = document.getElementById('btnSvModalWoA');
-          const bB = document.getElementById('btnSvModalWoB');
-          bA.textContent = `⚖️ W.O. Vitória ${m.teamA}`;
-          bB.textContent = `⚖️ W.O. Vitória ${m.teamB}`;
-          bA.dataset.woTeam = m.teamA;
-          bB.dataset.woTeam = m.teamB;
-        }
-      }
     } else {
       document.getElementById('svMatchModalTitle').textContent = 'Agendar Novo Confronto';
       document.getElementById('svMId').value = '';
@@ -1713,8 +1599,6 @@
       document.getElementById('svMVenue').value = VENUES[0] || '';
       document.getElementById('svMReferee').value = '';
       link.style.display = 'none';
-      const woSec = document.getElementById('svModalWoSection');
-      if (woSec) woSec.style.display = 'none';
     }
     modal.classList.add('open');
   }
@@ -2007,22 +1891,6 @@
       el.addEventListener('change', () => renderWoPanel(window.JIPDB.getState()));
     }
   });
-  const btnModalWoA = document.getElementById('btnSvModalWoA');
-  const btnModalWoB = document.getElementById('btnSvModalWoB');
-  if (btnModalWoA) {
-    btnModalWoA.addEventListener('click', () => {
-      const mid = document.getElementById('svMId').value;
-      const team = btnModalWoA.dataset.woTeam;
-      if (mid && team) decreeOfficialWo(mid, team, document.getElementById('svModalWoReason').value);
-    });
-  }
-  if (btnModalWoB) {
-    btnModalWoB.addEventListener('click', () => {
-      const mid = document.getElementById('svMId').value;
-      const team = btnModalWoB.dataset.woTeam;
-      if (mid && team) decreeOfficialWo(mid, team, document.getElementById('svModalWoReason').value);
-    });
-  }
 
   // ---- Listeners de Filtros e Prévia ----
   ['relMode', 'relFromVenue', 'relToVenue', 'relDay', 'relTime', 'relStatusScope'].forEach((id) => {
@@ -2032,8 +1900,6 @@
     r.addEventListener('change', () => renderRelocationPreview(window.JIPDB.getState()));
   });
 
-  document.getElementById('singleMatchSearch').addEventListener('input', render);
-  document.getElementById('singleMatchVenue').addEventListener('change', render);
   ['arbSearch', 'arbFilterDay', 'arbFilterVenue', 'arbFilterRef', 'arbFilterStatus'].forEach((id) => {
     document.getElementById(id).addEventListener('input', render);
     document.getElementById(id).addEventListener('change', render);

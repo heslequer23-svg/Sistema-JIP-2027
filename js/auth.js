@@ -187,16 +187,16 @@
     {
       id: 'sala_vidro',
       icon: '🏢',
-      label: 'Sala de Vidro (Esportes, Locais & Arbitragem)',
-      desc: 'Criar esportes, modalidades e locais, remanejar arenas e convocar arbitragem',
-      perms: ['view_sala_vidro', 'manage_catalog', 'relocate_venues', 'assign_referees', 'referee_all']
+      label: 'Sala de Vidro (Esportes, Locais, Arbitragem & Analytics)',
+      desc: 'Criar esportes, modalidades e locais, remanejar arenas, convocar arbitragem, decretar W.O. e acompanhar o dashboard Analytics',
+      perms: ['view_sala_vidro', 'view_analytics', 'manage_catalog', 'relocate_venues', 'assign_referees', 'referee_all']
     },
     {
       id: 'administracao',
       icon: '🛡️',
       label: 'Admin Master & Auditoria',
-      desc: 'Backups, reset, exclusões, retificação de súmulas e contas RBAC',
-      perms: ['view_admin', 'manage_backup', 'delete_records', 'rectify_sumula', 'referee_all']
+      desc: 'Backups, reset, exclusões, retificação de súmulas, Analytics completo e contas RBAC',
+      perms: ['view_admin', 'view_analytics', 'manage_backup', 'delete_records', 'rectify_sumula', 'referee_all']
     }
   ];
 
@@ -764,13 +764,15 @@
     const roleClass = sess ? `role-${sess.role}` : 'role-coord';
 
     const linksHtml = NAV_ITEMS.map((item) => {
-      const allowed = !sess || can(item.perm);
+      const isAnalyticsOnly = item.href === 'admin.html' && sess && !can('view_admin') && can('view_analytics');
+      const allowed = !sess || can(item.perm) || isAnalyticsOnly;
       const active = activePage === item.href ? 'active' : '';
       const locked = !allowed ? 'locked' : '';
       const target = item.target ? `target="${item.target}"` : '';
-      const href = allowed ? item.href : '#';
-      const title = allowed ? item.label : 'Acesso restrito para o seu perfil RBAC';
-      return `<a class="nav-link ${active} ${locked}" href="${href}" ${target} title="${title}" ${!allowed ? 'data-locked="1"' : ''}>${item.label}</a>`;
+      const href = allowed ? (isAnalyticsOnly ? 'admin.html#analytics' : item.href) : '#';
+      const label = isAnalyticsOnly ? 'Analytics' : item.label;
+      const title = allowed ? label : 'Acesso restrito para o seu perfil RBAC';
+      return `<a class="nav-link ${active} ${locked}" href="${href}" ${target} title="${title}" ${!allowed ? 'data-locked="1"' : ''}>${label}</a>`;
     }).join('');
 
     headerHost.innerHTML = `

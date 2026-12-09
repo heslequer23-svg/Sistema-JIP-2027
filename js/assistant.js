@@ -295,6 +295,17 @@
       ]
     },
     {
+      keys: ['analytics', 'dashboard', 'relatorio do dia', 'monitoramento', 'acontecimentos', 'estatisticas', 'graficos'],
+      title: 'Painel Analytics & Monitoramento em Tempo Real',
+      perm: 'view_analytics',
+      link: { href: 'admin.html#analytics', label: '📊 Abrir Analytics' },
+      steps: [
+        'Acesse <strong>Admin → aba 📊 Analytics</strong> (Coordenadores acessam diretamente pelo item <strong>Analytics</strong> na barra superior).',
+        'Filtre por <strong>Dia do Evento (14–17/Set)</strong>, <strong>Arena</strong> ou <strong>Modalidade</strong> para acompanhar KPIs, gráficos e o feed unificado de todos os acontecimentos em tempo real.',
+        'Clique em <strong>🖨️ Relatório do Dia (A4)</strong>, <strong>📋 Copiar WhatsApp/Teams</strong> ou <strong>⬇️ Exportar CSV</strong> para compartilhar o balanço do dia.'
+      ]
+    },
+    {
       keys: ['backup', 'restaurar', 'zerar', 'reset', 'simulacao', 'gemini', 'ia', 'chave api'],
       title: 'Backup JSON, Reset e Configuração da IA (Admin)',
       perm: 'view_admin',

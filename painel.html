@@ -44,6 +44,20 @@
     <div id="panelWorkspace"></div>
   </main>
 
+  <!-- Modal Touch-First: Seleção Rápida de Autor do Gol/Ponto ou Cartão -->
+  <div class="modal-backdrop" id="refQuickPickerModal" role="dialog" aria-modal="true" aria-label="Seleção rápida de atleta">
+    <div class="modal ref-picker-modal">
+      <div class="modal-header ref-picker-header is-goal" id="refPickerHeader">
+        <div>
+          <h3 id="refPickerTitle" style="margin:0;font-size:1.05rem;">Selecionar Atleta</h3>
+          <div id="refPickerSub" style="font-size:0.78rem;opacity:0.92;margin-top:0.15rem;"></div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" id="closeRefPickerModal" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.35);">✕ Cancelar</button>
+      </div>
+      <div class="ref-picker-body" id="refPickerBody"></div>
+    </div>
+  </div>
+
   <!-- Lightbox de Confirmação da Camisa do Time -->
   <div class="jersey-lightbox" id="jerseyLightbox" role="dialog" aria-modal="true" aria-label="Visualização da camisa da equipe">
     <div class="jersey-lightbox-card">

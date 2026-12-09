@@ -257,6 +257,31 @@
           <div class="calendar-grid" id="svCalendarMatrix"></div>
         </div>
       </section>
+
+      <!-- Decretar W.O. Oficial (Exclusivo Coordenação — Sala de Vidro) -->
+      <section class="card card-compact mt-2" style="border-left:4px solid #DC2626;">
+        <div class="card-header" style="margin-bottom:0.65rem;">
+          <div>
+            <h2 class="card-title">⚖️ Decretar W.O. Oficial (Exclusivo Coordenação — Art. 17º / 20º)</h2>
+            <div class="text-muted" style="font-size:0.8rem;">Tolerância máxima de 5 min. W.O. encerra a partida imediatamente e aplica <strong>-3 pontos</strong> à equipe ausente no Ranking Geral.</div>
+          </div>
+          <span class="chip chip-susp">🔒 Somente Sala de Vidro</span>
+        </div>
+        <div class="grid-2 mb-2" style="gap:0.75rem;">
+          <div class="field" style="margin:0;">
+            <label for="svWoMatchSelect">Partida Ativa / Agendada</label>
+            <select id="svWoMatchSelect" class="select"></select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="svWoPanelReason">Justificativa da Coordenação (registrada na súmula e auditoria)</label>
+            <input id="svWoPanelReason" class="input" placeholder="Ex.: Equipe não compareceu após 5 min de tolerância (Art. 20º).">
+          </div>
+        </div>
+        <div class="flex-row" id="svWoPanelBtns" style="gap:0.5rem;">
+          <button type="button" class="btn btn-danger" id="btnSvWoPanelA" disabled>⚖️ W.O. Vitória Time A</button>
+          <button type="button" class="btn btn-danger" id="btnSvWoPanelB" disabled>⚖️ W.O. Vitória Time B</button>
+        </div>
+      </section>
     </div>
 
     <!-- =================================================================== -->
@@ -680,6 +705,16 @@
             <label for="svMReferee">Árbitro Designado</label>
             <input id="svMReferee" class="input" list="svRefSuggestions" placeholder="Ex: Prof. Marcelo Rocha">
             <datalist id="svRefSuggestions"></datalist>
+          </div>
+
+          <div id="svModalWoSection" style="display:none;margin-top:0.85rem;padding:0.75rem 0.85rem;background:#FEF2F2;border:1.5px solid #FCA5A5;border-radius:12px;">
+            <div style="font-weight:800;font-size:0.84rem;color:#991B1B;margin-bottom:0.35rem;">⚖️ Decretar W.O. Oficial (Coordenação — Art. 17º / 20º)</div>
+            <div style="font-size:0.74rem;color:#7F1D1D;margin-bottom:0.5rem;">Tolerância máxima de 5 min. W.O. encerra a partida e aplica -3 pontos à equipe ausente.</div>
+            <input id="svModalWoReason" class="input mb-2" style="min-height:34px;font-size:0.8rem;" placeholder="Justificativa opcional (ex.: Ausência após 5 min — Art. 20º)">
+            <div class="flex-row" style="gap:0.45rem;">
+              <button type="button" class="btn btn-sm btn-danger" id="btnSvModalWoA" style="flex:1;">W.O. Vitória Time A</button>
+              <button type="button" class="btn btn-sm btn-danger" id="btnSvModalWoB" style="flex:1;">W.O. Vitória Time B</button>
+            </div>
           </div>
         </div>
         <div class="modal-footer">

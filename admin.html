@@ -8,22 +8,34 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./assets/styles.css">
+  <style>
+    .print-only { display: none; }
+    @media print {
+      #jip-topbar, .no-print, .jip-ai-fab, .jip-ai-drawer, .modal-backdrop { display: none !important; }
+      body { background: #FFFFFF !important; }
+      .container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      .print-only { display: block !important; }
+    }
+  </style>
 </head>
 <body>
   <div id="jip-topbar"></div>
 
   <main class="container">
-    <div class="page-header" style="margin-bottom:1rem;">
+    <div class="page-header no-print" style="margin-bottom:1rem;">
       <div>
-        <h1 class="page-title">Área Administrativa &amp; Segurança (Master)</h1>
-        <p class="page-subtitle">Gestão operacional de suspensões, contas RBAC, intervenção em partidas, auditoria e manutenção da base</p>
+        <h1 class="page-title" id="adminPageTitle">Área Administrativa &amp; Segurança (Master)</h1>
+        <p class="page-subtitle" id="adminPageSubtitle">Gestão operacional de suspensões, contas RBAC, dashboard Analytics em tempo real, auditoria e manutenção da base</p>
       </div>
     </div>
 
     <!-- Navegação por Abas do Admin -->
-    <div class="tabs" id="adminTabs" role="tablist" aria-label="Seções da Área Administrativa">
+    <div class="tabs no-print" id="adminTabs" role="tablist" aria-label="Seções da Área Administrativa">
       <button type="button" class="tab-btn active" role="tab" id="tabBtnOperacao" aria-selected="true" aria-controls="panelOperacao" data-admin-tab="operacao">
         ⚡ Operação
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnAnalytics" aria-selected="false" aria-controls="panelAnalytics" data-admin-tab="analytics">
+        📊 Analytics
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnAuditoria" aria-selected="false" aria-controls="panelAuditoria" data-admin-tab="auditoria">
         📜 Logs de Auditoria <span class="tab-badge" id="auditTabBadge">0</span>
@@ -34,7 +46,7 @@
     </div>
 
     <!-- Aba 1: Operação (Suspensões, Contas RBAC e Intervenção em Partidas) -->
-    <div id="panelOperacao" role="tabpanel" aria-labelledby="tabBtnOperacao" data-admin-panel="operacao">
+    <div id="panelOperacao" class="no-print" role="tabpanel" aria-labelledby="tabBtnOperacao" data-admin-panel="operacao">
       <!-- Controle de Suspensões e Usuários RBAC -->
       <section class="admin-split mb-2">
         <div class="card card-compact">
@@ -106,8 +118,133 @@
       </section>
     </div>
 
-    <!-- Aba 2: Logs de Auditoria -->
-    <div id="panelAuditoria" role="tabpanel" aria-labelledby="tabBtnAuditoria" data-admin-panel="auditoria" hidden>
+    <!-- Aba 2: Analytics & Monitoramento em Tempo Real (Master e Coordenação) -->
+    <div id="panelAnalytics" class="no-print" role="tabpanel" aria-labelledby="tabBtnAnalytics" data-admin-panel="analytics" hidden>
+      <!-- Barra de Controle em Tempo Real & Relatório do Dia -->
+      <section class="card card-compact mb-2">
+        <div class="flex-between mb-2" style="flex-wrap:wrap;gap:0.65rem;">
+          <div class="flex-row" style="gap:0.55rem;align-items:center;">
+            <span class="chip chip-done">🟢 Monitoramento em Tempo Real</span>
+            <span id="anLastUpdated" class="text-muted text-mono" style="font-size:0.76rem;">Atualizado agora</span>
+          </div>
+          <div class="flex-row" style="gap:0.45rem;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-outline" id="btnAnRefresh">🔄 Atualizar</button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnAnCopySummary">📋 Copiar WhatsApp/Teams</button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnAnExportCsv">⬇️ Exportar CSV</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btnAnPrintA4">🖨️ Relatório do Dia (A4)</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.65rem;align-items:end;">
+          <div class="field" style="margin:0;">
+            <label for="anDayFilter">Dia do Evento</label>
+            <select id="anDayFilter" class="select"></select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="anVenueFilter">Arena / Local</label>
+            <select id="anVenueFilter" class="select"></select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="anModFilter">Modalidade</label>
+            <select id="anModFilter" class="select"></select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 KPIs Executivos -->
+      <section class="kpi-grid mb-2" id="anKpis"></section>
+
+      <!-- Gráficos Visuais: Avanço por Dia + Ocupação por Arena -->
+      <section class="grid-2 mb-2">
+        <div class="card card-compact">
+          <div class="card-header" style="margin-bottom:0.75rem;">
+            <h2 class="card-title" style="font-size:0.96rem;">📅 Avanço de Partidas por Dia (14–17/Set)</h2>
+            <span class="text-muted" style="font-size:0.72rem;">🟢 Finalizadas • 🔴 Ao Vivo • ⬜ Agendadas</span>
+          </div>
+          <div id="anChartByDay"></div>
+        </div>
+
+        <div class="card card-compact">
+          <div class="card-header" style="margin-bottom:0.75rem;">
+            <h2 class="card-title" style="font-size:0.96rem;">🏟️ Fluxo &amp; Ocupação por Arena</h2>
+            <span class="text-muted" style="font-size:0.72rem;">Concluídos / Total no período</span>
+          </div>
+          <div id="anChartByVenue"></div>
+        </div>
+      </section>
+
+      <!-- Gráficos Visuais: Desempenho por Modalidade + Raio-X Disciplinar -->
+      <section class="grid-2 mb-2">
+        <div class="card card-compact">
+          <div class="card-header" style="margin-bottom:0.75rem;">
+            <h2 class="card-title" style="font-size:0.96rem;">🏅 Desempenho por Modalidade</h2>
+          </div>
+          <div class="table-wrap" style="max-height:290px;overflow-y:auto;">
+            <table class="table-compact">
+              <thead>
+                <tr>
+                  <th>Modalidade</th>
+                  <th>Jogos</th>
+                  <th>Avanço</th>
+                  <th>Gols/Pts</th>
+                  <th>Cartões</th>
+                  <th>MVPs</th>
+                </tr>
+              </thead>
+              <tbody id="anSportTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card card-compact">
+          <div class="card-header" style="margin-bottom:0.75rem;">
+            <h2 class="card-title" style="font-size:0.96rem;">🟨🟥 Raio-X Disciplinar &amp; Ocorrências</h2>
+          </div>
+          <div id="anChartDiscipline"></div>
+        </div>
+      </section>
+
+      <!-- Feed Unificado de Todos os Acontecimentos em Tempo Real -->
+      <section class="card card-compact">
+        <div class="card-header" style="margin-bottom:0.75rem;">
+          <div>
+            <h2 class="card-title" style="font-size:0.98rem;">📡 Feed Unificado de Todos os Acontecimentos do Dia</h2>
+            <div class="text-muted" style="font-size:0.78rem;">Monitoramento em tempo real de gols, cestas, cartões, acréscimos, MVPs, W.O.s e ações do sistema</div>
+          </div>
+          <span class="chip chip-sport" id="anFeedCount">0 acontecimentos</span>
+        </div>
+
+        <div class="flex-between mb-2" style="flex-wrap:wrap;gap:0.5rem;">
+          <div class="flex-row" style="gap:0.35rem;flex-wrap:wrap;">
+            <button type="button" class="btn btn-xs btn-primary" data-an-feed-type="all">Todos</button>
+            <button type="button" class="btn btn-xs btn-outline" data-an-feed-type="score">⚽ Gols / Pontos</button>
+            <button type="button" class="btn btn-xs btn-outline" data-an-feed-type="card">🟨🟥 Cartões</button>
+            <button type="button" class="btn btn-xs btn-outline" data-an-feed-type="stoppage">⏱️ Acréscimos</button>
+            <button type="button" class="btn btn-xs btn-outline" data-an-feed-type="final">🏁 Finais / W.O. / Ao Vivo</button>
+            <button type="button" class="btn btn-xs btn-outline" data-an-feed-type="system">🛡️ Sistema</button>
+          </div>
+          <input id="anFeedSearch" class="input" type="search" placeholder="Filtrar atleta, turma, arena ou JIP-..." style="width:230px;min-height:34px;font-size:0.8rem;">
+        </div>
+
+        <div class="table-wrap" style="max-height:420px;overflow-y:auto;">
+          <table class="table-compact" style="min-width:720px;">
+            <thead>
+              <tr>
+                <th style="width:140px;">Horário</th>
+                <th style="width:125px;">Evento</th>
+                <th style="width:82px;">Jogo</th>
+                <th style="width:155px;">Modalidade / Arena</th>
+                <th>Descrição do Acontecimento</th>
+              </tr>
+            </thead>
+            <tbody id="anUnifiedFeedBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Aba 3: Logs de Auditoria -->
+    <div id="panelAuditoria" class="no-print" role="tabpanel" aria-labelledby="tabBtnAuditoria" data-admin-panel="auditoria" hidden>
       <section class="card card-compact">
         <div class="card-header" style="margin-bottom:0.75rem;">
           <div>
@@ -125,8 +262,8 @@
       </section>
     </div>
 
-    <!-- Aba 3: Backup & Manutenção -->
-    <div id="panelManutencao" role="tabpanel" aria-labelledby="tabBtnManutencao" data-admin-panel="manutencao" hidden>
+    <!-- Aba 4: Backup & Manutenção (Master) -->
+    <div id="panelManutencao" class="no-print" role="tabpanel" aria-labelledby="tabBtnManutencao" data-admin-panel="manutencao" hidden>
       <div class="alert alert-info mb-2" style="font-size:0.84rem;">
         🛡️ <strong>Central de Backup, Pontos de Restauração e Contingência (Exclusivo Master):</strong> todas as cópias de segurança são sanitizadas (nunca incluem senhas ou hashes), possuem verificação de integridade e criam automaticamente um <strong>Snapshot de Segurança</strong> antes de qualquer restauração ou reset.
       </div>
@@ -269,6 +406,9 @@
         </div>
       </section>
     </div>
+
+    <!-- Folha A4 Executiva do Relatório Analytics -->
+    <section id="analyticsPrintSheet" class="print-only"></section>
   </main>
 
   <!-- Modal Criar / Editar Operador e Categorias de Acesso RBAC -->
@@ -349,6 +489,7 @@
   <script src="./js/seed.js"></script>
   <script src="./js/db.js"></script>
   <script src="./js/auth.js"></script>
+  <script src="./js/pages/admin-analytics.js"></script>
   <script src="./js/pages/admin.js"></script>
 </body>
 </html>

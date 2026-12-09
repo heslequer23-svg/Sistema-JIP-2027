@@ -225,7 +225,6 @@
     { href: 'sumulas.html', label: 'Súmulas', perm: 'view_sumulas' },
     { href: 'painel.html', label: 'Painel Árbitro', perm: 'view_painel' },
     { href: 'regulamento.html', label: 'Regulamento', perm: 'view_hub' },
-    { href: 'inscricoes.html', label: 'Inscrições', perm: 'view_inscricoes' },
     { href: 'sala-de-vidro.html', label: 'Sala de Vidro', perm: 'view_sala_vidro' },
     { href: 'admin.html', label: 'Admin', perm: 'view_admin' },
     { href: 'telao.html', label: 'Telão', perm: 'view_telao', target: '_blank' }

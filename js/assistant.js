@@ -254,9 +254,9 @@
       keys: ['planilha', 'excel', 'csv', 'importar', 'lote', 'inscrever', 'cadastrar aluno'],
       title: 'Como Importar Alunos em Lote via Excel / Google Sheets',
       perm: 'view_inscricoes',
-      link: { href: 'inscricoes.html', label: '📥 Abrir Inscrições & Planilha' },
+      link: { href: 'times.html#inscricoes', label: '📥 Abrir Times → Inscrições & Planilha' },
       steps: [
-        'Acesse <strong>Inscrições &amp; Planilha</strong> e clique em <strong>Baixar Modelo CSV</strong> (ou copie direto as células do Excel e cole com <code>Ctrl+V</code> na área de importação).',
+        'Acesse <strong>Times → aba 📥 Inscrições &amp; Planilha</strong> e clique em <strong>Baixar Modelo CSV</strong> (ou copie direto as células do Excel e cole com <code>Ctrl+V</code> na área de importação).',
         'A coluna de <em>Modalidades</em> é opcional — você pode importar toda a turma primeiro e depois convocar por esporte em <strong>Times → Convocação</strong>.',
         'Confira a prévia validada e clique em <strong>Confirmar Importação</strong>.'
       ]

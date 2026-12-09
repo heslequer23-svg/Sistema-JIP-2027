@@ -1058,32 +1058,18 @@
         ` : ''}
       </section>
 
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">Linha do Tempo Recente</h3>
-            <span class="chip">${(m.events || []).length} registros</span>
-          </div>
-          <div style="max-height:220px;overflow-y:auto;">
-            ${(m.events || []).length ? [...m.events].reverse().slice(0, 10).map((e) => `
-              <div style="padding:0.45rem 0;border-bottom:1px solid var(--border);font-size:0.84rem;display:flex;justify-content:space-between;">
-                <span><strong class="text-mono">[${escapeHtml(e.minute)}]</strong> <strong>${escapeHtml(e.team)}</strong> — ${escapeHtml(e.type.replace(/_/g, ' ').toUpperCase())} (${escapeHtml(e.athleteName || 'Equipe')})</span>
-                <span class="text-muted">${e.period}ºT</span>
-              </div>
-            `).join('') : '<div class="text-muted">Nenhum lançamento nesta partida ainda.</div>'}
-          </div>
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Linha do Tempo Recente</h3>
+          <span class="chip">${(m.events || []).length} registros</span>
         </div>
-
-        <div class="card">
-          <h3 class="card-title mb-2">⚖️ Ocorrência de W.O. (Art. 17º / 20º)</h3>
-          <div class="alert alert-info" style="margin:0;font-size:0.82rem;">
-            🔒 Tolerância máxima de <strong>5 min</strong>. A decretação oficial de <strong>W.O.</strong> (-3 pontos à equipe ausente) é decisão exclusiva da <strong>Coordenação na Sala de Vidro</strong>.
-          </div>
-          ${can('view_sala_vidro') && !isFinal ? `
-            <div class="mt-2">
-              <a href="sala-de-vidro.html?match=${encodeURIComponent(m.id)}#wo" class="btn btn-sm btn-outline">🏢 Abrir ${escapeHtml(m.id)} na Sala de Vidro (Decretar W.O.)</a>
+        <div style="max-height:220px;overflow-y:auto;">
+          ${(m.events || []).length ? [...m.events].reverse().slice(0, 12).map((e) => `
+            <div style="padding:0.45rem 0;border-bottom:1px solid var(--border);font-size:0.84rem;display:flex;justify-content:space-between;gap:0.5rem;">
+              <span><strong class="text-mono">[${escapeHtml(e.minute)}]</strong> <strong>${escapeHtml(e.team)}</strong> — ${escapeHtml(e.type.replace(/_/g, ' ').toUpperCase())} (${escapeHtml(e.athleteName || 'Equipe')})</span>
+              <span class="text-muted">${e.period}ºT</span>
             </div>
-          ` : ''}
+          `).join('') : '<div class="text-muted">Nenhum lançamento nesta partida ainda.</div>'}
         </div>
       </div>
     `;

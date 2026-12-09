@@ -7,7 +7,7 @@
   const boot = await window.JIPAuth.bootPage({ pageFile: 'painel.html', requiredPerm: 'view_painel' });
   if (!boot.allowed) return;
 
-  const { escapeHtml, toast, canManageAllMatches, isMatchAssignedToUser } = window.JIPAuth;
+  const { escapeHtml, toast, can, canManageAllMatches, isMatchAssignedToUser } = window.JIPAuth;
   const {
     VENUES, MODALIDADES, getModalityConfig, getAthleteSuspensionStatus, validatePreGameLineup,
     syncBracketKnockout, formatClock, getTeamProfile, formatTeamLabel, renderTeamInlineHtml,
@@ -54,6 +54,339 @@
   let tickTimer = null;
   let activeSubTab = 'scoreboard'; // 'checklist' | 'scoreboard' | 'discipline' | 'close'
   let halfAlertFired = false;
+  let autoAskScorer = true;
+  try {
+    const savedAuto = localStorage.getItem('jip2027_auto_ask_scorer');
+    if (savedAuto === '0') autoAskScorer = false;
+  } catch (_) {}
+
+  // Modal Touch-First para seleção automática do autor do gol/ponto ou atleta do cartão
+  const refPickerModal = document.getElementById('refQuickPickerModal');
+  function closeQuickPicker() {
+    if (refPickerModal) refPickerModal.classList.remove('open');
+  }
+  if (refPickerModal) {
+    document.getElementById('closeRefPickerModal').addEventListener('click', closeQuickPicker);
+    refPickerModal.addEventListener('click', (e) => {
+      if (e.target === refPickerModal) closeQuickPicker();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && refPickerModal.classList.contains('open')) closeQuickPicker();
+    });
+  }
+
+  function getTeamMatchAthletes(m, state, teamName) {
+    const presentIds = teamName === m.teamA ? (m.presentA || []) : (m.presentB || []);
+    const enrolled = (state.athletes || []).filter((a) => a.className === teamName && isEligibleForMatchModality(a, m));
+    const list = presentIds.length ? enrolled.filter((a) => presentIds.includes(a.id)) : enrolled;
+    return list.sort((a, b) => Number(a.number) - Number(b.number));
+  }
+
+  async function recordScoreEvent(m, state, cfg, { side, pts, evType, ath = null }) {
+    const isVolley = m.modality === 'Voleibol';
+    if (m.status === 'agendada') m.status = 'ao_vivo';
+
+    m.periodScores = m.periodScores || [{ period: 1, scoreA: 0, scoreB: 0 }];
+    let curP = m.periodScores.find((p) => p.period === m.currentPeriod);
+    if (!curP) {
+      curP = { period: m.currentPeriod, scoreA: 0, scoreB: 0 };
+      m.periodScores.push(curP);
+    }
+
+    if (side === 'A') {
+      curP.scoreA = Math.max(0, curP.scoreA + pts);
+      if (!isVolley) m.scoreA = Math.max(0, m.scoreA + pts);
+    } else {
+      curP.scoreB = Math.max(0, curP.scoreB + pts);
+      if (!isVolley) m.scoreB = Math.max(0, m.scoreB + pts);
+    }
+
+    const teamName = side === 'A' ? m.teamA : m.teamB;
+
+    if (pts > 0) {
+      m.events = m.events || [];
+      m.events.push({
+        id: 'ev_' + Date.now(),
+        minute: formatClock(Math.max(0, cfg.periodSeconds - m.clockSeconds)),
+        period: m.currentPeriod,
+        team: teamName,
+        athleteId: ath ? ath.id : null,
+        athleteName: ath ? `#${ath.number} ${ath.fullName}` : `Equipe ${teamName}`,
+        type: evType,
+        points: pts,
+        note: `${m.currentPeriod}º ${isVolley ? 'Set' : 'Tempo'}`
+      });
+
+      if (evType === 'gol' || evType === 'cesta_3') window.JIPAudio.goal();
+      else window.JIPAudio.point();
+
+      const popTitle = evType === 'gol' ? 'GOOOOL!' : evType.startsWith('cesta') ? `CESTA +${pts}!` : evType === 'queimado' ? 'QUEIMADO!' : `PONTO ${teamName}!`;
+      await window.JIPDB.saveState('SCORE_EVENT');
+      await syncToTelao(m, {
+        kind: 'goal',
+        sound: (evType === 'gol' || evType === 'cesta_3') ? 'goal' : 'point',
+        title: popTitle,
+        subtitle: `${teamName}${ath ? ` — #${ath.number} ${ath.backName}` : ''}`
+      });
+      toast(`${popTitle} ${teamName}${ath ? ` (#${ath.number} ${ath.backName || ath.fullName})` : ''}`, 'success');
+    } else {
+      await window.JIPDB.saveState('SCORE_CORRECTION');
+      await syncToTelao(m, null);
+    }
+
+    renderScoreboard(m, state, cfg);
+  }
+
+  async function applyCardEvent(m, state, cfg, { cardType, team, ath, note = '', rerenderTab = 'current' }) {
+    if (!ath) return toast('Selecione o atleta.', 'warn');
+    if (m.status === 'agendada') m.status = 'ao_vivo';
+
+    const isVolley = m.modality === 'Voleibol';
+    const minute = formatClock(Math.max(0, cfg.periodSeconds - m.clockSeconds));
+    const defaultNotes = {
+      cartao_amarelo: isVolley ? 'Penalidade 1 — +1 ponto e saque ao adversário (Art. 41º)' : 'Infração disciplinar',
+      cartao_vermelho: isVolley ? 'Penalidade 2 — Expulso pelo resto do set (Art. 42º)' : 'Expulsão da partida (1 jogo de suspensão)',
+      cartao_av_juntos: 'Expulsão — Desqualificado da partida sem suspensão extra (Art. 43º)',
+      cartao_av_separados: 'Desqualificação — Partida + 1 jogo de suspensão (Art. 44º)',
+      cartao_azul: 'Exclusão 2 minutos (Art. 73º)'
+    };
+
+    m.events = m.events || [];
+    m.events.push({
+      id: 'card_' + Date.now(),
+      minute,
+      period: m.currentPeriod,
+      team,
+      athleteId: ath.id,
+      athleteName: `#${ath.number} ${ath.fullName}`,
+      type: cardType,
+      points: 0,
+      note: (note || '').trim() || defaultNotes[cardType] || 'Infração disciplinar'
+    });
+
+    let popup = null;
+    if (cardType === 'cartao_amarelo') {
+      window.JIPAudio.yellowCard();
+      if (isVolley) {
+        m.periodScores = m.periodScores || [{ period: 1, scoreA: 0, scoreB: 0 }];
+        let curP = m.periodScores.find((p) => p.period === m.currentPeriod);
+        if (!curP) {
+          curP = { period: m.currentPeriod, scoreA: 0, scoreB: 0 };
+          m.periodScores.push(curP);
+        }
+        const oppTeam = team === m.teamA ? m.teamB : m.teamA;
+        if (team === m.teamA) curP.scoreB++;
+        else curP.scoreA++;
+        popup = { kind: 'yellow', sound: 'yellowCard', title: '🟨 AMARELO (+1 PT ADV.)', subtitle: `${team} — Ponto e saque para ${oppTeam}` };
+        toast(`🟨 Amarelo (Art. 41º): +1 ponto somado automaticamente para ${oppTeam}!`, 'warn');
+      } else {
+        popup = { kind: 'yellow', sound: 'yellowCard', title: '🟨 CARTÃO AMARELO', subtitle: `${team} — #${ath.number} ${ath.backName}` };
+        toast(`🟨 Amarelo aplicado para #${ath.number} ${ath.fullName}.`, 'warn');
+      }
+    } else if (cardType === 'cartao_vermelho') {
+      window.JIPAudio.redCard();
+      if (isVolley) {
+        popup = { kind: 'red', sound: 'redCard', title: '🟥 VERMELHO (SET)', subtitle: `${team} — #${ath.number} ${ath.backName} (Fora do set)` };
+        toast(`🟥 Vermelho no Vôlei (Art. 42º): ${ath.fullName} excluído do set atual.`, 'warn');
+      } else {
+        if (cfg.redCardRecoverySeconds) {
+          m.redCardTimers = m.redCardTimers || [];
+          m.redCardTimers.push({
+            id: 'red_' + Date.now(),
+            team,
+            athleteId: ath.id,
+            athleteName: `#${ath.number} ${ath.fullName}`,
+            remaining: cfg.redCardRecoverySeconds,
+            allowGoalRelease: Boolean(cfg.redCardRecoveryOnGoal)
+          });
+        }
+        popup = { kind: 'red', sound: 'redCard', title: '🟥 CARTÃO VERMELHO', subtitle: `${team} — #${ath.number} ${ath.backName} (Expulso)` };
+        toast(`🟥 Vermelho aplicado! ${ath.fullName} cumprirá 1 jogo de suspensão${cfg.redCardRecoverySeconds ? ' e cronômetro de recomposição (3:00) iniciado' : ''}.`, 'error');
+      }
+    } else if (cardType === 'cartao_av_juntos') {
+      window.JIPAudio.redCard();
+      popup = { kind: 'red', sound: 'redCard', title: '🟨🟥 A+V JUNTOS (ART. 43º)', subtitle: `${team} — #${ath.number} ${ath.backName} (Fora da partida)` };
+      toast(`🟨🟥 A+V Juntos (Art. 43º): ${ath.fullName} desqualificado da partida.`, 'warn');
+    } else if (cardType === 'cartao_av_separados') {
+      window.JIPAudio.redCard();
+      popup = { kind: 'red', sound: 'redCard', title: '🟨|🟥 A+V SEPARADOS (ART. 44º)', subtitle: `${team} — #${ath.number} ${ath.backName} (+1 Jogo Susp.)` };
+      toast(`🟨|🟥 A+V Separados (Art. 44º): ${ath.fullName} desqualificado + 1 jogo de suspensão!`, 'error');
+    } else if (cardType === 'cartao_azul') {
+      window.JIPAudio.blueCard();
+      m.blueCardTimers = m.blueCardTimers || [];
+      m.blueCardTimers.push({
+        id: 'blue_' + Date.now(),
+        team,
+        athleteId: ath.id,
+        athleteName: `#${ath.number} ${ath.fullName}`,
+        remaining: 120
+      });
+      popup = { kind: 'blue', sound: 'blueCard', title: '🟦 CARTÃO AZUL — 2:00 MIN', subtitle: `${team} — #${ath.number} ${ath.backName}` };
+      toast(`🟦 Cartão Azul aplicado! Cronômetro regressivo de 2:00 iniciado para ${ath.fullName}.`, 'info');
+    }
+
+    await window.JIPDB.saveState('APPLY_CARD');
+    await syncToTelao(m, popup);
+    if (rerenderTab === 'discipline' || (rerenderTab === 'current' && activeSubTab === 'discipline')) {
+      renderDiscipline(m, state, cfg);
+    } else {
+      renderScoreboard(m, state, cfg);
+    }
+  }
+
+  function openQuickAthletePicker(opts) {
+    if (!refPickerModal) return;
+    const { mode, m, state, cfg, side, team, pts, evType, btnLabel, cardType, initialNote = '', rerenderTab = 'current' } = opts;
+    const athletes = getTeamMatchAthletes(m, state, team);
+    const teamDisplay = formatTeamLabel(state, team);
+
+    const header = document.getElementById('refPickerHeader');
+    const titleEl = document.getElementById('refPickerTitle');
+    const subEl = document.getElementById('refPickerSub');
+    const bodyEl = document.getElementById('refPickerBody');
+
+    header.classList.remove('is-goal', 'is-yellow', 'is-blue', 'is-red');
+    if (mode === 'score') {
+      header.classList.add('is-goal');
+      const actionTxt = evType === 'gol' ? 'GOL' : evType.startsWith('cesta') ? `CESTA (${btnLabel || `+${pts}`})` : evType === 'queimado' ? 'QUEIMADO' : `PONTO (${btnLabel || `+${pts}`})`;
+      titleEl.textContent = `⚽ Quem marcou? ${actionTxt}`;
+      subEl.textContent = `${teamDisplay} • Toque no número/nome do atleta para confirmar`;
+    } else {
+      const cardMeta = {
+        cartao_amarelo: { cls: 'is-yellow', title: m.modality === 'Voleibol' ? '🟨 Cartão Amarelo (+1 pt adv.)' : '🟨 Cartão Amarelo' },
+        cartao_azul: { cls: 'is-blue', title: '🟦 Cartão Azul — Exclusão 2:00 min' },
+        cartao_vermelho: { cls: 'is-red', title: m.modality === 'Voleibol' ? '🟥 Cartão Vermelho (Fora do Set)' : '🟥 Cartão Vermelho (Expulsão)' },
+        cartao_av_juntos: { cls: 'is-red', title: '🟨🟥 A+V Juntos (Desq. Partida — Art. 43º)' },
+        cartao_av_separados: { cls: 'is-red', title: '🟨|🟥 A+V Separados (+1 Jogo Susp. — Art. 44º)' }
+      }[cardType] || { cls: 'is-yellow', title: 'Aplicar Cartão' };
+      header.classList.add(cardMeta.cls);
+      titleEl.textContent = `${cardMeta.title} — Selecione o Atleta`;
+      subEl.textContent = `${teamDisplay} • Toque no atleta para aplicar imediatamente`;
+    }
+
+    const femList = athletes.filter((a) => a.gender === 'Feminino');
+    const mascList = athletes.filter((a) => a.gender === 'Masculino');
+    const isMixedCollective = cfg.type === 'Coletiva' && cfg.periods >= 2 && m.modality !== 'Queimada';
+    let genderFilter = 'all';
+    if (mode === 'score' && isMixedCollective) {
+      if (m.currentPeriod === 1 && femList.length) genderFilter = 'Feminino';
+      else if (m.currentPeriod === 2 && mascList.length) genderFilter = 'Masculino';
+    }
+    let searchTxt = '';
+    let noteVal = initialNote || '';
+
+    const reasonPresets = mode === 'card'
+      ? (m.modality === 'Voleibol'
+        ? ['Reclamação com arbitragem', 'Conduta antidesportiva', 'Atraso de jogo', 'Desrespeito ao adversário']
+        : ['Falta tática', 'Falta antidesportiva', 'Reclamação com arbitragem', 'Conduta antidesportiva'])
+      : [];
+
+    const renderPickerBody = () => {
+      const filtered = athletes.filter((a) => {
+        if (genderFilter !== 'all' && a.gender !== genderFilter) return false;
+        if (searchTxt) {
+          const hay = `${a.number} ${a.fullName} ${a.backName || ''}`.toLowerCase();
+          if (!hay.includes(searchTxt)) return false;
+        }
+        return true;
+      });
+
+      bodyEl.innerHTML = `
+        ${mode === 'score' ? `
+          <button type="button" class="btn btn-outline" id="btnPickTeamOnly" style="width:100%;justify-content:center;border-style:dashed;font-weight:800;">
+            ⚡ Registrar sem identificar atleta (Crédito para Equipe ${escapeHtml(team)})
+          </button>
+        ` : `
+          <div style="display:flex;flex-direction:column;gap:0.45rem;">
+            <div class="ref-reason-chips">
+              ${reasonPresets.map((r) => `<button type="button" class="ref-reason-chip ${noteVal === r ? 'active' : ''}" data-reason-chip="${escapeHtml(r)}">${escapeHtml(r)}</button>`).join('')}
+            </div>
+            <input id="pickerCardNote" class="input" value="${escapeHtml(noteVal)}" placeholder="Motivo / observação opcional (deixe vazio para texto padrão do regulamento)" style="min-height:38px;font-size:0.84rem;">
+          </div>
+        `}
+
+        <div class="ref-picker-filters">
+          <div class="flex-row" style="gap:0.35rem;">
+            <button type="button" class="ref-picker-pill ${genderFilter === 'all' ? 'active' : ''}" data-picker-gender="all">Todos (${athletes.length})</button>
+            ${femList.length ? `<button type="button" class="ref-picker-pill ${genderFilter === 'Feminino' ? 'active' : ''}" data-picker-gender="Feminino">Feminino (${femList.length})</button>` : ''}
+            ${mascList.length ? `<button type="button" class="ref-picker-pill ${genderFilter === 'Masculino' ? 'active' : ''}" data-picker-gender="Masculino">Masculino (${mascList.length})</button>` : ''}
+          </div>
+          <input id="pickerSearch" class="input" type="search" value="${escapeHtml(searchTxt)}" placeholder="Buscar nº ou nome..." style="width:175px;min-height:34px;font-size:0.8rem;">
+        </div>
+
+        ${filtered.length ? `
+          <div class="ref-player-grid">
+            ${filtered.map((a) => `
+              <button type="button" class="ref-player-btn ${a.gender === 'Feminino' ? 'fem' : 'masc'}" data-pick-ath="${escapeHtml(a.id)}">
+                <span class="ref-player-num">#${escapeHtml(a.number)}</span>
+                <div>
+                  <div class="ref-player-name">${escapeHtml(a.fullName)}</div>
+                  <div class="ref-player-sub">${a.gender === 'Feminino' ? 'Fem.' : 'Masc.'}${a.backName ? ` • ${escapeHtml(a.backName)}` : ''}</div>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        ` : '<div class="alert alert-info" style="margin:0;">Nenhum atleta encontrado com este filtro. Toque em <strong>Todos</strong> acima.</div>'}
+      `;
+
+      const teamOnlyBtn = document.getElementById('btnPickTeamOnly');
+      if (teamOnlyBtn) {
+        teamOnlyBtn.addEventListener('click', async () => {
+          closeQuickPicker();
+          await recordScoreEvent(m, state, cfg, { side, pts, evType, ath: null });
+        });
+      }
+
+      const noteInp = document.getElementById('pickerCardNote');
+      if (noteInp) {
+        noteInp.addEventListener('input', (e) => { noteVal = e.target.value; });
+      }
+      bodyEl.querySelectorAll('[data-reason-chip]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          noteVal = chip.getAttribute('data-reason-chip');
+          const inp = document.getElementById('pickerCardNote');
+          if (inp) inp.value = noteVal;
+          bodyEl.querySelectorAll('[data-reason-chip]').forEach((c) => c.classList.toggle('active', c === chip));
+        });
+      });
+
+      bodyEl.querySelectorAll('[data-picker-gender]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          genderFilter = btn.getAttribute('data-picker-gender');
+          renderPickerBody();
+        });
+      });
+
+      const searchInp = document.getElementById('pickerSearch');
+      if (searchInp) {
+        searchInp.addEventListener('input', (e) => {
+          searchTxt = e.target.value.trim().toLowerCase();
+          renderPickerBody();
+          const newInp = document.getElementById('pickerSearch');
+          if (newInp) {
+            newInp.focus();
+            newInp.setSelectionRange(newInp.value.length, newInp.value.length);
+          }
+        });
+      }
+
+      bodyEl.querySelectorAll('[data-pick-ath]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const athId = btn.getAttribute('data-pick-ath');
+          const ath = athletes.find((x) => x.id === athId);
+          closeQuickPicker();
+          if (mode === 'score') {
+            await recordScoreEvent(m, state, cfg, { side, pts, evType, ath: ath || null });
+          } else {
+            await applyCardEvent(m, state, cfg, { cardType, team, ath, note: noteVal, rerenderTab });
+          }
+        });
+      });
+    };
+
+    renderPickerBody();
+    refPickerModal.classList.add('open');
+  }
 
   // Canvas signature state
   const sigPads = {};
@@ -462,7 +795,7 @@
 
       if (!vA.valid || !vB.valid) {
         const msgs = [...vA.errors.map((e) => `${m.teamA}: ${e}`), ...vB.errors.map((e) => `${m.teamB}: ${e}`)];
-        toast('Quórum incompleto! Verifique as exigências ou decrete W.O. na aba Placar.', 'error');
+        toast('Quórum incompleto! Verifique as exigências ou acione a Coordenação na Sala de Vidro para avaliar W.O.', 'error');
         alert('Atenção às regras do Regulamento:\n\n' + msgs.join('\n'));
         return;
       }
@@ -484,20 +817,29 @@
     const isFinal = m.status === 'finalizada';
     const isVolley = m.modality === 'Voleibol';
 
-    const rosterOptions = (teamName, presentIds) => {
-      const all = (state.athletes || []).filter((a) => a.className === teamName && isEligibleForMatchModality(a, m));
-      const list = presentIds && presentIds.length ? all.filter((a) => presentIds.includes(a.id)) : all;
-      return '<option value="">-- Autor do ponto/gol (opcional) --</option>' +
-        list.map((a) => `<option value="${escapeHtml(a.id)}">#${escapeHtml(a.number)} ${escapeHtml(a.fullName)} (${a.gender[0]})</option>`).join('');
-    };
-
     const scoreBtnsHtml = (side) => cfg.scoreButtons.map((b) => `
-      <button type="button" class="btn btn-success touch-btn" data-score="${side}|${b.pts}|${b.eventType}" ${isFinal ? 'disabled' : ''}>
+      <button type="button" class="btn btn-success touch-btn" data-score="${side}|${b.pts}|${b.eventType}|${escapeHtml(b.label)}" ${isFinal ? 'disabled' : ''}>
         ${escapeHtml(b.label)}
       </button>
     `).join('') + `
-      <button type="button" class="btn btn-outline touch-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.28);" data-score="${side}|-1|correcao" ${isFinal ? 'disabled' : ''}>-1</button>
+      <button type="button" class="btn btn-outline touch-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.28);" data-score="${side}|-1|correcao|-1" ${isFinal ? 'disabled' : ''}>-1</button>
     `;
+
+    const quickCardBtnsHtml = (side) => {
+      if (isVolley) {
+        return `
+          <button type="button" class="ref-qcard-btn yellow" data-qcard="${side}|cartao_amarelo" ${isFinal ? 'disabled' : ''}>🟨 Amar. (+1)</button>
+          <button type="button" class="ref-qcard-btn red" data-qcard="${side}|cartao_vermelho" ${isFinal ? 'disabled' : ''}>🟥 Verm. (Set)</button>
+          <button type="button" class="ref-qcard-btn av" data-qcard="${side}|cartao_av_juntos" ${isFinal ? 'disabled' : ''}>🟨🟥 A+V</button>
+          <button type="button" class="ref-qcard-btn red" data-qcard="${side}|cartao_av_separados" ${isFinal ? 'disabled' : ''}>🟨|🟥 Susp.</button>
+        `;
+      }
+      return `
+        <button type="button" class="ref-qcard-btn yellow" data-qcard="${side}|cartao_amarelo" ${isFinal ? 'disabled' : ''}>🟨 Amarelo</button>
+        ${cfg.hasBlueCard ? `<button type="button" class="ref-qcard-btn blue" data-qcard="${side}|cartao_azul" ${isFinal ? 'disabled' : ''}>🟦 Azul (2m)</button>` : ''}
+        <button type="button" class="ref-qcard-btn red" data-qcard="${side}|cartao_vermelho" ${isFinal ? 'disabled' : ''}>🟥 Vermelho</button>
+      `;
+    };
 
     // No Vôlei mostramos pontos do set atual + sets ganhos
     const curPeriodObj = (m.periodScores || []).find((p) => p.period === m.currentPeriod) || { period: m.currentPeriod, scoreA: 0, scoreB: 0 };
@@ -636,9 +978,14 @@
 
     content.innerHTML = `
       <section class="ref-scoreboard">
-        <div class="flex-between" style="margin-bottom:0.55rem;">
+        <div class="flex-between" style="margin-bottom:0.55rem;flex-wrap:wrap;gap:0.4rem;">
           <span class="chip ${m.status === 'ao_vivo' ? 'chip-live' : 'chip-sched'}">${m.status === 'ao_vivo' ? '● AO VIVO' : '🕒 ' + escapeHtml(m.status.toUpperCase())} • ${escapeHtml(m.modality.toUpperCase())}</span>
-          <span style="font-size:0.82rem;color:#93C5FD;font-weight:700;">${escapeHtml(m.venue)} • ${escapeHtml(m.phase)}</span>
+          <div class="flex-row" style="gap:0.5rem;align-items:center;">
+            <button type="button" class="btn btn-xs btn-outline" id="btnToggleAutoScorer" style="background:${autoAskScorer ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.08)'};color:${autoAskScorer ? '#A7F3D0' : '#CBD5E1'};border-color:${autoAskScorer ? 'rgba(52,211,153,0.55)' : 'rgba(255,255,255,0.22)'};" title="Quando ativado, ao tocar em +1 Gol/Ponto abre automaticamente a tela para escolher o atleta">
+              👤 Autor automático: <strong>${autoAskScorer ? 'SIM' : 'NÃO'}</strong>
+            </button>
+            <span style="font-size:0.82rem;color:#93C5FD;font-weight:700;">${escapeHtml(m.venue)} • ${escapeHtml(m.phase)}</span>
+          </div>
         </div>
 
         <div class="ref-period-hero">
@@ -678,10 +1025,8 @@
             </div>
             <div class="ref-score-num">${isVolley ? curPeriodObj.scoreA : m.scoreA}</div>
             ${isVolley ? `<div style="font-size:0.86rem;color:#FDE047;font-weight:800;">SETS VENCIDOS: ${m.scoreA}</div>` : ''}
-            <select id="scorerSelectA" class="select mt-1" style="background:#0F294A;color:#fff;border-color:rgba(255,255,255,0.22);min-height:38px;">
-              ${rosterOptions(m.teamA, m.presentA)}
-            </select>
             <div class="touch-actions">${scoreBtnsHtml('A')}</div>
+            <div class="ref-quick-card-row">${quickCardBtnsHtml('A')}</div>
           </div>
 
           <div style="text-align:center;font-weight:900;font-size:1.4rem;color:#64748B;">VS</div>
@@ -696,10 +1041,8 @@
             </div>
             <div class="ref-score-num">${isVolley ? curPeriodObj.scoreB : m.scoreB}</div>
             ${isVolley ? `<div style="font-size:0.86rem;color:#FDE047;font-weight:800;">SETS VENCIDOS: ${m.scoreB}</div>` : ''}
-            <select id="scorerSelectB" class="select mt-1" style="background:#0F294A;color:#fff;border-color:rgba(255,255,255,0.22);min-height:38px;">
-              ${rosterOptions(m.teamB, m.presentB)}
-            </select>
             <div class="touch-actions">${scoreBtnsHtml('B')}</div>
+            <div class="ref-quick-card-row">${quickCardBtnsHtml('B')}</div>
           </div>`;
           })()}
         </div>
@@ -732,12 +1075,15 @@
         </div>
 
         <div class="card">
-          <h3 class="card-title mb-2">Ações Rápidas de Mesa</h3>
-          <div class="flex-row">
-            <button type="button" class="btn btn-outline" id="btnDecreeWoA" ${isFinal ? 'disabled' : ''}>W.O. Vitória ${escapeHtml(m.teamA)}</button>
-            <button type="button" class="btn btn-outline" id="btnDecreeWoB" ${isFinal ? 'disabled' : ''}>W.O. Vitória ${escapeHtml(m.teamB)}</button>
+          <h3 class="card-title mb-2">⚖️ Ocorrência de W.O. (Art. 17º / 20º)</h3>
+          <div class="alert alert-info" style="margin:0;font-size:0.82rem;">
+            🔒 Tolerância máxima de <strong>5 min</strong>. A decretação oficial de <strong>W.O.</strong> (-3 pontos à equipe ausente) é decisão exclusiva da <strong>Coordenação na Sala de Vidro</strong>.
           </div>
-          <div class="text-muted mt-1" style="font-size:0.78rem;">Art. 20º: Tolerância máxima de 5 min. W.O. aplica -3 pontos à equipe ausente.</div>
+          ${can('view_sala_vidro') && !isFinal ? `
+            <div class="mt-2">
+              <a href="sala-de-vidro.html?match=${encodeURIComponent(m.id)}#grade" class="btn btn-sm btn-outline">🏢 Abrir ${escapeHtml(m.id)} na Sala de Vidro (Decretar W.O.)</a>
+            </div>
+          ` : ''}
         </div>
       </div>
     `;
@@ -945,64 +1291,50 @@
       renderScoreboard(m, state, cfg);
     });
 
-    // Botões de pontuação
+    // Toggle de seleção automática de autor do gol/ponto
+    const toggleAutoBtn = document.getElementById('btnToggleAutoScorer');
+    if (toggleAutoBtn) {
+      toggleAutoBtn.addEventListener('click', () => {
+        autoAskScorer = !autoAskScorer;
+        try { localStorage.setItem('jip2027_auto_ask_scorer', autoAskScorer ? '1' : '0'); } catch (_) {}
+        toast(autoAskScorer
+          ? 'Seleção automática do autor ativada ao marcar gol/ponto.'
+          : 'Modo rápido sem autor ativado (pontos creditados direto à equipe).', 'info');
+        renderScoreboard(m, state, cfg);
+      });
+    }
+
+    // Botões de pontuação — abrem automaticamente o seletor rápido de atleta quando pts > 0
     content.querySelectorAll('[data-score]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         window.JIPAudio.unlock();
-        const [side, ptsStr, evType] = btn.getAttribute('data-score').split('|');
+        const [side, ptsStr, evType, btnLabel] = btn.getAttribute('data-score').split('|');
         const pts = Number(ptsStr);
-        if (m.status === 'agendada') m.status = 'ao_vivo';
-
-        m.periodScores = m.periodScores || [{ period: 1, scoreA: 0, scoreB: 0 }];
-        let curP = m.periodScores.find((p) => p.period === m.currentPeriod);
-        if (!curP) {
-          curP = { period: m.currentPeriod, scoreA: 0, scoreB: 0 };
-          m.periodScores.push(curP);
-        }
-
-        if (side === 'A') {
-          curP.scoreA = Math.max(0, curP.scoreA + pts);
-          if (!isVolley) m.scoreA = Math.max(0, m.scoreA + pts);
-        } else {
-          curP.scoreB = Math.max(0, curP.scoreB + pts);
-          if (!isVolley) m.scoreB = Math.max(0, m.scoreB + pts);
-        }
-
-        const selAthId = document.getElementById(side === 'A' ? 'scorerSelectA' : 'scorerSelectB').value;
-        const ath = (state.athletes || []).find((a) => a.id === selAthId);
         const teamName = side === 'A' ? m.teamA : m.teamB;
 
-        if (pts > 0) {
-          m.events = m.events || [];
-          m.events.push({
-            id: 'ev_' + Date.now(),
-            minute: formatClock(Math.max(0, cfg.periodSeconds - m.clockSeconds)),
-            period: m.currentPeriod,
-            team: teamName,
-            athleteId: ath ? ath.id : null,
-            athleteName: ath ? `#${ath.number} ${ath.fullName}` : `Equipe ${teamName}`,
-            type: evType,
-            points: pts,
-            note: `${m.currentPeriod}º ${isVolley ? 'Set' : 'Tempo'}`
+        if (pts > 0 && autoAskScorer) {
+          openQuickAthletePicker({
+            mode: 'score',
+            m, state, cfg, side, team: teamName, pts, evType, btnLabel,
+            rerenderTab: 'scoreboard'
           });
-
-          if (evType === 'gol' || evType === 'cesta_3') window.JIPAudio.goal();
-          else window.JIPAudio.point();
-
-          const popTitle = evType === 'gol' ? 'GOOOOL!' : evType.startsWith('cesta') ? `CESTA +${pts}!` : evType === 'queimado' ? 'QUEIMADO!' : `PONTO ${teamName}!`;
-          await window.JIPDB.saveState('SCORE_EVENT');
-          await syncToTelao(m, {
-            kind: 'goal',
-            sound: (evType === 'gol' || evType === 'cesta_3') ? 'goal' : 'point',
-            title: popTitle,
-            subtitle: `${teamName}${ath ? ` — #${ath.number} ${ath.backName}` : ''}`
-          });
-        } else {
-          await window.JIPDB.saveState('SCORE_CORRECTION');
-          await syncToTelao(m, null);
+          return;
         }
+        await recordScoreEvent(m, state, cfg, { side, pts, evType, ath: null });
+      });
+    });
 
-        renderScoreboard(m, state, cfg);
+    // Botões rápidos de cartão direto no placar — abrem automaticamente o seletor rápido de atleta
+    content.querySelectorAll('[data-qcard]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.JIPAudio.unlock();
+        const [side, cardType] = btn.getAttribute('data-qcard').split('|');
+        const teamName = side === 'A' ? m.teamA : m.teamB;
+        openQuickAthletePicker({
+          mode: 'card',
+          m, state, cfg, side, team: teamName, cardType,
+          rerenderTab: 'scoreboard'
+        });
       });
     });
 
@@ -1027,62 +1359,32 @@
       document.getElementById('btnCloseSetA').addEventListener('click', () => closeSet('A'));
       document.getElementById('btnCloseSetB').addEventListener('click', () => closeSet('B'));
     }
-
-    const decreeWo = async (winTeam) => {
-      if (!confirm(`Decretar W.O. com vitória para ${winTeam}? (Art. 17º: equipe ausente perde 3 pontos).`)) return;
-      m.woWinner = winTeam;
-      m.scoreA = winTeam === m.teamA ? (isVolley ? 2 : 3) : 0;
-      m.scoreB = winTeam === m.teamB ? (isVolley ? 2 : 3) : 0;
-      m.status = 'finalizada';
-      m.clockRunning = false;
-      m.finalizedAt = new Date().toISOString();
-      m.observations = (m.observations ? m.observations + '\n' : '') + `Partida encerrada por W.O. em favor de ${winTeam} (Art. 12º/20º).`;
-      if (m.category) {
-        syncBracketKnockout(state, m.competition || m.modality, m.modality, m.category);
-      }
-      const sess = window.JIPAuth.getSession();
-      await window.JIPDB.addAuditLog(sess.name, sess.role, 'MATCH_WO', `Decretou W.O. em ${m.id} para ${winTeam}.`);
-      await syncToTelao(m, { kind: 'yellow', title: 'W.O. DECRETADO', subtitle: `Vitória oficial: ${winTeam}` });
-      toast(`W.O. registrado em favor de ${winTeam}.`, 'warn');
-      renderWorkspace();
-    };
-    document.getElementById('btnDecreeWoA').addEventListener('click', () => decreeWo(m.teamA));
-    document.getElementById('btnDecreeWoB').addEventListener('click', () => decreeWo(m.teamB));
   }
 
   // ---- ABA 3: MÓDULO DISCIPLINAR EM QUADRA ----
   function renderDiscipline(m, state, cfg) {
     const content = document.getElementById('panelSubContent');
     const isFinal = m.status === 'finalizada';
-
-    const teamAthletesOpts = (team) => {
-      const presentIds = team === m.teamA ? (m.presentA || []) : (m.presentB || []);
-      const enrolled = (state.athletes || []).filter((a) => a.className === team && isEligibleForMatchModality(a, m));
-      const list = (presentIds.length ? enrolled.filter((a) => presentIds.includes(a.id)) : enrolled)
-        .sort((a, b) => Number(a.number) - Number(b.number));
-      if (!list.length) return '<option value="">-- Nenhum atleta convocado nesta modalidade --</option>';
-      return list.map((a) => `<option value="${escapeHtml(a.id)}">#${escapeHtml(a.number)} ${escapeHtml(a.fullName)} (${a.gender[0]})</option>`).join('');
-    };
-
     const cards = (m.events || []).filter((e) => e.type.startsWith('cartao_'));
 
     content.innerHTML = `
       <div class="card mb-2">
-        <h3 class="card-title mb-2">Aplicar Cartão / Penalidade em Quadra</h3>
-        <div class="grid-3 mb-2">
-          <div class="field">
+        <div class="flex-between mb-2" style="flex-wrap:wrap;gap:0.4rem;">
+          <div>
+            <h3 class="card-title" style="margin:0;">Aplicar Cartão / Penalidade em Quadra</h3>
+            <div class="text-muted" style="font-size:0.8rem;">Escolha a equipe e toque no cartão — a grade de atletas abre automaticamente em 1 toque.</div>
+          </div>
+        </div>
+        <div class="grid-2 mb-2">
+          <div class="field" style="margin:0;">
             <label for="cardTeam">Equipe</label>
             <select id="cardTeam" class="select">
               <option value="${escapeHtml(m.teamA)}">${escapeHtml(formatTeamLabel(state, m.teamA))}</option>
               <option value="${escapeHtml(m.teamB)}">${escapeHtml(formatTeamLabel(state, m.teamB))}</option>
             </select>
           </div>
-          <div class="field">
-            <label for="cardAthlete">Atleta</label>
-            <select id="cardAthlete" class="select">${teamAthletesOpts(m.teamA)}</select>
-          </div>
-          <div class="field">
-            <label for="cardNote">Motivo / Observação</label>
+          <div class="field" style="margin:0;">
+            <label for="cardNote">Motivo / Observação (opcional — também editável ao escolher o atleta)</label>
             <input id="cardNote" class="input" placeholder="Ex: Falta antidesportiva, reclamação...">
           </div>
         </div>
@@ -1150,108 +1452,19 @@
 
     renderBlueTimersDom(m);
 
-    document.getElementById('cardTeam').addEventListener('change', (e) => {
-      document.getElementById('cardAthlete').innerHTML = teamAthletesOpts(e.target.value);
-    });
-
     content.querySelectorAll('[data-apply-card]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
+      btn.addEventListener('click', () => {
         window.JIPAudio.unlock();
         const cardType = btn.getAttribute('data-apply-card');
         const team = document.getElementById('cardTeam').value;
-        const athId = document.getElementById('cardAthlete').value;
         const note = document.getElementById('cardNote').value.trim();
-        const ath = (state.athletes || []).find((a) => a.id === athId);
-        if (!ath) return toast('Selecione o atleta.', 'warn');
-
-        const isVolley = m.modality === 'Voleibol';
-        const minute = formatClock(Math.max(0, cfg.periodSeconds - m.clockSeconds));
-        const defaultNotes = {
-          cartao_amarelo: isVolley ? 'Penalidade 1 — +1 ponto e saque ao adversário (Art. 41º)' : 'Infração disciplinar',
-          cartao_vermelho: isVolley ? 'Penalidade 2 — Expulso pelo resto do set (Art. 42º)' : 'Expulsão da partida (1 jogo de suspensão)',
-          cartao_av_juntos: 'Expulsão — Desqualificado da partida sem suspensão extra (Art. 43º)',
-          cartao_av_separados: 'Desqualificação — Partida + 1 jogo de suspensão (Art. 44º)',
-          cartao_azul: 'Exclusão 2 minutos (Art. 73º)'
-        };
-
-        m.events = m.events || [];
-        m.events.push({
-          id: 'card_' + Date.now(),
-          minute,
-          period: m.currentPeriod,
-          team,
-          athleteId: ath.id,
-          athleteName: `#${ath.number} ${ath.fullName}`,
-          type: cardType,
-          points: 0,
-          note: note || defaultNotes[cardType] || 'Infração disciplinar'
+        openQuickAthletePicker({
+          mode: 'card',
+          m, state, cfg,
+          side: team === m.teamA ? 'A' : 'B',
+          team, cardType, initialNote: note,
+          rerenderTab: 'discipline'
         });
-
-        let popup = null;
-        if (cardType === 'cartao_amarelo') {
-          window.JIPAudio.yellowCard();
-          if (isVolley) {
-            // Art. 41º: +1 ponto automático ao adversário no set atual
-            m.periodScores = m.periodScores || [{ period: 1, scoreA: 0, scoreB: 0 }];
-            let curP = m.periodScores.find((p) => p.period === m.currentPeriod);
-            if (!curP) {
-              curP = { period: m.currentPeriod, scoreA: 0, scoreB: 0 };
-              m.periodScores.push(curP);
-            }
-            const oppTeam = team === m.teamA ? m.teamB : m.teamA;
-            if (team === m.teamA) curP.scoreB++;
-            else curP.scoreA++;
-            popup = { kind: 'yellow', sound: 'yellowCard', title: '🟨 AMARELO (+1 PT ADV.)', subtitle: `${team} — Ponto e saque para ${oppTeam}` };
-            toast(`🟨 Amarelo (Art. 41º): +1 ponto somado automaticamente para ${oppTeam}!`, 'warn');
-          } else {
-            popup = { kind: 'yellow', sound: 'yellowCard', title: '🟨 CARTÃO AMARELO', subtitle: `${team} — #${ath.number} ${ath.backName}` };
-            toast(`🟨 Amarelo aplicado para ${ath.fullName}.`, 'warn');
-          }
-        } else if (cardType === 'cartao_vermelho') {
-          window.JIPAudio.redCard();
-          if (isVolley) {
-            popup = { kind: 'red', sound: 'redCard', title: '🟥 VERMELHO (SET)', subtitle: `${team} — #${ath.number} ${ath.backName} (Fora do set)` };
-            toast(`🟥 Vermelho no Vôlei (Art. 42º): ${ath.fullName} excluído do set atual (pode voltar no próximo set).`, 'warn');
-          } else {
-            if (cfg.redCardRecoverySeconds) {
-              m.redCardTimers = m.redCardTimers || [];
-              m.redCardTimers.push({
-                id: 'red_' + Date.now(),
-                team,
-                athleteId: ath.id,
-                athleteName: `#${ath.number} ${ath.fullName}`,
-                remaining: cfg.redCardRecoverySeconds,
-                allowGoalRelease: Boolean(cfg.redCardRecoveryOnGoal)
-              });
-            }
-            popup = { kind: 'red', sound: 'redCard', title: '🟥 CARTÃO VERMELHO', subtitle: `${team} — #${ath.number} ${ath.backName} (Expulso)` };
-            toast(`🟥 Vermelho aplicado! ${ath.fullName} cumprirá 1 jogo de suspensão${cfg.redCardRecoverySeconds ? ' e cronômetro de recomposição (3:00) iniciado' : ''}.`, 'error');
-          }
-        } else if (cardType === 'cartao_av_juntos') {
-          window.JIPAudio.redCard();
-          popup = { kind: 'red', sound: 'redCard', title: '🟨🟥 A+V JUNTOS (ART. 43º)', subtitle: `${team} — #${ath.number} ${ath.backName} (Fora da partida)` };
-          toast(`🟨🟥 A+V Juntos (Art. 43º): ${ath.fullName} desqualificado da partida (sem suspensão no próximo jogo).`, 'warn');
-        } else if (cardType === 'cartao_av_separados') {
-          window.JIPAudio.redCard();
-          popup = { kind: 'red', sound: 'redCard', title: '🟨|🟥 A+V SEPARADOS (ART. 44º)', subtitle: `${team} — #${ath.number} ${ath.backName} (+1 Jogo Susp.)` };
-          toast(`🟨|🟥 A+V Separados (Art. 44º): ${ath.fullName} desqualificado + 1 jogo de suspensão!`, 'error');
-        } else if (cardType === 'cartao_azul') {
-          window.JIPAudio.blueCard();
-          m.blueCardTimers = m.blueCardTimers || [];
-          m.blueCardTimers.push({
-            id: 'blue_' + Date.now(),
-            team,
-            athleteId: ath.id,
-            athleteName: `#${ath.number} ${ath.fullName}`,
-            remaining: 120
-          });
-          popup = { kind: 'blue', sound: 'blueCard', title: '🟦 CARTÃO AZUL — 2:00 MIN', subtitle: `${team} — #${ath.number} ${ath.backName}` };
-          toast(`🟦 Cartão Azul aplicado! Cronômetro regressivo de 2:00 iniciado para ${ath.fullName}.`, 'info');
-        }
-
-        await window.JIPDB.saveState('APPLY_CARD');
-        await syncToTelao(m, popup);
-        renderDiscipline(m, state, cfg);
       });
     });
   }
@@ -1464,7 +1677,8 @@
     populateMatchDropdown();
     const activeTag = document.activeElement ? document.activeElement.tagName : '';
     const isEditingField = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
-    if (!isEditingField && activeSubTab !== 'close') {
+    const isPickerOpen = refPickerModal && refPickerModal.classList.contains('open');
+    if (!isEditingField && !isPickerOpen && activeSubTab !== 'close') {
       renderWorkspace();
     }
   });

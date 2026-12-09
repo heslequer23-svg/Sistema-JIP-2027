@@ -8,11 +8,11 @@
   const boot = await window.JIPAuth.bootPage({ pageFile: 'sala-de-vidro.html', requiredPerm: 'view_sala_vidro' });
   if (!boot.allowed) return;
 
-  const { escapeHtml, toast, getUserCategories, isMatchAssignedToUser } = window.JIPAuth;
+  const { escapeHtml, toast, can, getUserCategories, isMatchAssignedToUser } = window.JIPAuth;
   const {
     EVENT_DAYS, TIME_SLOTS, TURMAS, COMPETICOES_16, MODALIDADES, VENUES,
     buildTimeSlots, normalizeTimeString, getModalityConfig, getTurmaInfo,
-    generateNextMatchId, formatTeamLabel, ensureCatalog
+    generateNextMatchId, formatTeamLabel, ensureCatalog, syncBracketKnockout
   } = window.JIPRules;
 
   const VALID_TABS = ['remanejar', 'grade', 'arbitragem', 'locais', 'esportes', 'modalidades'];
@@ -482,8 +482,9 @@
     const lastRel = (cat.relocationHistory || [])[0];
     undoBtn.disabled = !lastRel;
 
-    // Grade Rápida Visual (Aba 1B — Movimentação & Reagendamento)
+    // Grade Rápida Visual (Aba 1B — Movimentação & Reagendamento) + W.O. Oficial
     renderQuickGrid(state);
+    renderWoPanel(state);
     undoBtn.title = lastRel
       ? `Reverter: ${lastRel.summary} (${lastRel.items.length} jogo(s))`
       : 'Nenhum remanejamento registrado para desfazer';
@@ -1685,6 +1686,21 @@
       document.getElementById('svMReferee').value = m.referee && m.referee !== 'A definir' ? m.referee : '';
       link.href = `painel.html?match=${encodeURIComponent(m.id)}`;
       link.style.display = 'inline-flex';
+
+      const woSec = document.getElementById('svModalWoSection');
+      const canWoMatch = m.status !== 'finalizada' && !String(m.teamA || '').startsWith('Vencedor') && !String(m.teamB || '').startsWith('Vencedor');
+      if (woSec) {
+        woSec.style.display = canWoMatch ? 'block' : 'none';
+        if (canWoMatch) {
+          document.getElementById('svModalWoReason').value = '';
+          const bA = document.getElementById('btnSvModalWoA');
+          const bB = document.getElementById('btnSvModalWoB');
+          bA.textContent = `⚖️ W.O. Vitória ${m.teamA}`;
+          bB.textContent = `⚖️ W.O. Vitória ${m.teamB}`;
+          bA.dataset.woTeam = m.teamA;
+          bB.dataset.woTeam = m.teamB;
+        }
+      }
     } else {
       document.getElementById('svMatchModalTitle').textContent = 'Agendar Novo Confronto';
       document.getElementById('svMId').value = '';
@@ -1697,6 +1713,8 @@
       document.getElementById('svMVenue').value = VENUES[0] || '';
       document.getElementById('svMReferee').value = '';
       link.style.display = 'none';
+      const woSec = document.getElementById('svModalWoSection');
+      if (woSec) woSec.style.display = 'none';
     }
     modal.classList.add('open');
   }
@@ -1833,6 +1851,146 @@
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', () => renderQuickGrid(window.JIPDB.getState()));
   });
+
+  function renderWoPanel(state) {
+    const sel = document.getElementById('svWoMatchSelect');
+    const btnA = document.getElementById('btnSvWoPanelA');
+    const btnB = document.getElementById('btnSvWoPanelB');
+    if (!sel || !btnA || !btnB) return;
+
+    const prev = sel.value;
+    const eligible = (state.matches || []).filter(
+      (m) => m.status !== 'finalizada' && !String(m.teamA || '').startsWith('Vencedor') && !String(m.teamB || '').startsWith('Vencedor') && !String(m.teamA || '').startsWith('A definir')
+    ).sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time));
+
+    if (!eligible.length) {
+      sel.innerHTML = '<option value="">Nenhuma partida ativa/agendada disponível para W.O.</option>';
+      btnA.disabled = true;
+      btnB.disabled = true;
+      btnA.textContent = '⚖️ W.O. Vitória Time A';
+      btnB.textContent = '⚖️ W.O. Vitória Time B';
+      return;
+    }
+
+    sel.innerHTML = eligible.map((m) =>
+      `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)} • ${escapeHtml(m.modality)} (${escapeHtml(m.day.slice(5))} ${escapeHtml(m.time)} • ${escapeHtml(m.venue)}): ${escapeHtml(m.teamA)} × ${escapeHtml(m.teamB)}</option>`
+    ).join('');
+    if (eligible.some((m) => m.id === prev)) sel.value = prev;
+    syncWoPanelButtons(state);
+  }
+
+  function syncWoPanelButtons(state) {
+    const sel = document.getElementById('svWoMatchSelect');
+    const btnA = document.getElementById('btnSvWoPanelA');
+    const btnB = document.getElementById('btnSvWoPanelB');
+    if (!sel || !btnA || !btnB) return;
+    const m = (state.matches || []).find((x) => x.id === sel.value);
+    if (!m || m.status === 'finalizada') {
+      btnA.disabled = true;
+      btnB.disabled = true;
+      return;
+    }
+    btnA.disabled = false;
+    btnB.disabled = false;
+    btnA.textContent = `⚖️ W.O. Vitória ${m.teamA}`;
+    btnB.textContent = `⚖️ W.O. Vitória ${m.teamB}`;
+  }
+
+  async function decreeOfficialWo(matchId, winTeam, customReason = '') {
+    if (!can('view_sala_vidro')) {
+      return toast('Apenas Coordenação ou Master na Sala de Vidro podem decretar W.O.', 'error');
+    }
+    const state = window.JIPDB.getState();
+    const m = (state.matches || []).find((x) => x.id === matchId);
+    if (!m) return toast('Partida não encontrada.', 'error');
+    if (m.status === 'finalizada') return toast('Esta partida já está finalizada.', 'warn');
+
+    const loserTeam = winTeam === m.teamA ? m.teamB : m.teamA;
+    if (!confirm(`Decretar W.O. oficial na partida ${m.id} (${m.modality}) com vitória para ${winTeam}?\n\nArt. 17º / 20º: ${loserTeam} sofrerá penalidade de -3 pontos no Ranking Geral e a partida será encerrada imediatamente.`)) {
+      return;
+    }
+
+    const isVolley = m.modality === 'Voleibol';
+    const sess = window.JIPAuth.getSession();
+    const noteReason = String(customReason || '').trim();
+    m.woWinner = winTeam;
+    m.scoreA = winTeam === m.teamA ? (isVolley ? 2 : 3) : 0;
+    m.scoreB = winTeam === m.teamB ? (isVolley ? 2 : 3) : 0;
+    m.status = 'finalizada';
+    m.clockRunning = false;
+    m.finalizedAt = new Date().toISOString();
+    m.observations = (m.observations ? m.observations + '\n' : '') +
+      `Partida encerrada por W.O. pela Sala de Vidro (${sess ? sess.name : 'Coordenação'}) em favor de ${winTeam} (Art. 17º/20º).` +
+      (noteReason ? ` Motivo: ${noteReason}` : '');
+
+    if (m.category && typeof syncBracketKnockout === 'function') {
+      syncBracketKnockout(state, m.competition || m.modality, m.modality, m.category);
+    }
+
+    await window.JIPDB.addAuditLog(
+      sess ? sess.name : 'Coordenação',
+      sess ? sess.role : 'coord',
+      'MATCH_WO',
+      `Decretou W.O. oficial na Sala de Vidro em ${m.id} (${m.modality}): vitória ${winTeam}, ausência ${loserTeam}.${noteReason ? ` Motivo: ${noteReason}` : ''}`
+    );
+
+    if (state.liveState && state.liveState.matchId === m.id) {
+      await window.JIPDB.publishLiveState({
+        ...state.liveState,
+        scoreA: m.scoreA,
+        scoreB: m.scoreB,
+        clockRunning: false
+      }, {
+        kind: 'yellow',
+        title: 'W.O. DECRETADO',
+        subtitle: `Vitória oficial (Sala de Vidro): ${winTeam}`
+      });
+    }
+
+    closeSvMatchModal();
+    const reasonInp = document.getElementById('svWoPanelReason');
+    if (reasonInp) reasonInp.value = '';
+    toast(`W.O. oficial registrado em ${m.id}: vitória para ${winTeam} (-3 pts para ${loserTeam}).`, 'warn');
+    render();
+  }
+
+  // Listeners de Decretar W.O. Oficial (Exclusivo Sala de Vidro)
+  const svWoSel = document.getElementById('svWoMatchSelect');
+  if (svWoSel) {
+    svWoSel.addEventListener('change', () => syncWoPanelButtons(window.JIPDB.getState()));
+  }
+  const btnWoPanelA = document.getElementById('btnSvWoPanelA');
+  const btnWoPanelB = document.getElementById('btnSvWoPanelB');
+  if (btnWoPanelA) {
+    btnWoPanelA.addEventListener('click', () => {
+      const st = window.JIPDB.getState();
+      const m = (st.matches || []).find((x) => x.id === document.getElementById('svWoMatchSelect').value);
+      if (m) decreeOfficialWo(m.id, m.teamA, document.getElementById('svWoPanelReason').value);
+    });
+  }
+  if (btnWoPanelB) {
+    btnWoPanelB.addEventListener('click', () => {
+      const st = window.JIPDB.getState();
+      const m = (st.matches || []).find((x) => x.id === document.getElementById('svWoMatchSelect').value);
+      if (m) decreeOfficialWo(m.id, m.teamB, document.getElementById('svWoPanelReason').value);
+    });
+  }
+  const btnModalWoA = document.getElementById('btnSvModalWoA');
+  const btnModalWoB = document.getElementById('btnSvModalWoB');
+  if (btnModalWoA) {
+    btnModalWoA.addEventListener('click', () => {
+      const mid = document.getElementById('svMId').value;
+      const team = btnModalWoA.dataset.woTeam;
+      if (mid && team) decreeOfficialWo(mid, team, document.getElementById('svModalWoReason').value);
+    });
+  }
+  if (btnModalWoB) {
+    btnModalWoB.addEventListener('click', () => {
+      const mid = document.getElementById('svMId').value;
+      const team = btnModalWoB.dataset.woTeam;
+      if (mid && team) decreeOfficialWo(mid, team, document.getElementById('svModalWoReason').value);
+    });
+  }
 
   // ---- Listeners de Filtros e Prévia ----
   ['relMode', 'relFromVenue', 'relToVenue', 'relDay', 'relTime', 'relStatusScope'].forEach((id) => {

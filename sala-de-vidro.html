@@ -16,11 +16,7 @@
     <div class="page-header" style="margin-bottom:1rem;">
       <div>
         <h1 class="page-title">🏢 Sala de Vidro — Catálogo &amp; Contingência</h1>
-        <p class="page-subtitle">Remaneje locais em caso de imprevistos e gerencie esportes, modalidades e espaços do torneio em tempo real</p>
-      </div>
-      <div class="flex-row">
-        <button type="button" class="btn btn-sm btn-outline" id="btnQuickNewVenue">+ Novo Local</button>
-        <button type="button" class="btn btn-sm btn-primary" id="btnQuickNewSport">+ Novo Esporte</button>
+        <p class="page-subtitle">Remaneje locais em caso de imprevistos, mova jogos na Grade Rápida, decrete W.O. oficial e gerencie esportes, modalidades e arenas</p>
       </div>
     </div>
 
@@ -157,51 +153,26 @@
         </div>
       </section>
 
-      <!-- Remanejamento Pontual + Histórico -->
-      <section class="admin-split">
-        <div class="card card-compact">
-          <div class="card-header" style="margin-bottom:0.75rem;">
-            <div>
-              <h2 class="card-title" style="font-size:0.96rem;">🎯 Remanejamento Pontual (Jogo a Jogo)</h2>
-              <div class="text-muted" style="font-size:0.76rem;">Troque rapidamente o local ou horário de uma partida específica</div>
-            </div>
-            <div class="flex-row">
-              <input id="singleMatchSearch" class="input" type="search" placeholder="Filtrar ID, turma ou esporte..." style="min-height:32px;font-size:0.8rem;width:185px;">
-              <select id="singleMatchVenue" class="select" style="min-height:32px;font-size:0.8rem;width:auto;"></select>
-            </div>
-          </div>
-          <div class="table-wrap" style="max-height:360px;overflow-y:auto;">
-            <table class="table-compact">
-              <thead>
-                <tr>
-                  <th>Partida</th>
-                  <th>Dia / Hora</th>
-                  <th>Local Atual → Novo Local</th>
-                  <th style="width:76px;text-align:right;">Ação</th>
-                </tr>
-              </thead>
-              <tbody id="singleRelocateBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card card-compact">
-          <div class="card-header" style="margin-bottom:0.75rem;">
+      <!-- Histórico de Remanejamentos (Movimentações pontuais ficam centralizadas na aba Grade Rápida) -->
+      <section class="card card-compact">
+        <div class="card-header" style="margin-bottom:0.75rem;">
+          <div>
             <h2 class="card-title" style="font-size:0.96rem;">🕘 Histórico de Remanejamentos</h2>
-            <span class="chip" id="relHistoryCount">0 registros</span>
+            <div class="text-muted" style="font-size:0.76rem;">Para mover uma partida específica de dia, horário ou arena, use a aba <strong>🗓️ Grade Rápida (Mover)</strong>.</div>
           </div>
-          <div class="table-wrap" style="max-height:360px;overflow-y:auto;">
-            <table class="table-compact">
-              <thead>
-                <tr>
-                  <th style="width:105px;">Data / Hora</th>
-                  <th>Movimentação &amp; Motivo</th>
-                  <th style="width:62px;text-align:right;">Jogos</th>
-                </tr>
-              </thead>
-              <tbody id="relHistoryBody"></tbody>
-            </table>
-          </div>
+          <span class="chip" id="relHistoryCount">0 registros</span>
+        </div>
+        <div class="table-wrap" style="max-height:360px;overflow-y:auto;">
+          <table class="table-compact">
+            <thead>
+              <tr>
+                <th style="width:115px;">Data / Hora</th>
+                <th>Movimentação &amp; Motivo</th>
+                <th style="width:68px;text-align:right;">Jogos</th>
+              </tr>
+            </thead>
+            <tbody id="relHistoryBody"></tbody>
+          </table>
         </div>
       </section>
     </div>
@@ -760,16 +731,6 @@
             <label for="svMReferee">Árbitro Designado</label>
             <input id="svMReferee" class="input" list="svRefSuggestions" placeholder="Ex: Prof. Marcelo Rocha">
             <datalist id="svRefSuggestions"></datalist>
-          </div>
-
-          <div id="svModalWoSection" style="display:none;margin-top:0.85rem;padding:0.75rem 0.85rem;background:#FEF2F2;border:1.5px solid #FCA5A5;border-radius:12px;">
-            <div style="font-weight:800;font-size:0.84rem;color:#991B1B;margin-bottom:0.35rem;">⚖️ Decretar W.O. Oficial (Coordenação — Art. 17º / 20º)</div>
-            <div style="font-size:0.74rem;color:#7F1D1D;margin-bottom:0.5rem;">Tolerância máxima de 5 min. W.O. encerra a partida e aplica -3 pontos à equipe ausente.</div>
-            <input id="svModalWoReason" class="input mb-2" style="min-height:34px;font-size:0.8rem;" placeholder="Justificativa opcional (ex.: Ausência após 5 min — Art. 20º)">
-            <div class="flex-row" style="gap:0.45rem;">
-              <button type="button" class="btn btn-sm btn-danger" id="btnSvModalWoA" style="flex:1;">W.O. Vitória Time A</button>
-              <button type="button" class="btn btn-sm btn-danger" id="btnSvModalWoB" style="flex:1;">W.O. Vitória Time B</button>
-            </div>
           </div>
         </div>
         <div class="modal-footer">

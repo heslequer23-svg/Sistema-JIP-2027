@@ -4,11 +4,41 @@
 (async function () {
   'use strict';
 
-  const boot = await window.JIPAuth.bootPage({ pageFile: 'admin.html', requiredPerm: 'view_admin' });
+  const boot = await window.JIPAuth.bootPage({ pageFile: 'admin.html', requiredPerm: 'view_analytics' });
   if (!boot.allowed) return;
 
-  const { escapeHtml, toast, downloadFile, ACCESS_CATEGORIES, ROLE_PRESETS, getUserCategories, apiFetch } = window.JIPAuth;
+  const { escapeHtml, toast, downloadFile, can, ACCESS_CATEGORIES, ROLE_PRESETS, getUserCategories, apiFetch } = window.JIPAuth;
   const { getAthleteSuspensionStatus, sanitizeHexColor, sanitizeImageDataUrl } = window.JIPRules;
+  const isFullAdmin = can('view_admin');
+
+  if (typeof window.JIPInitAdminAnalytics === 'function') {
+    window.JIPInitAdminAnalytics();
+  }
+
+  // Modo Coordenação: acesso exclusivo à aba Analytics (sem Operação/Auditoria/Backup Master)
+  if (!isFullAdmin) {
+    const titleEl = document.getElementById('adminPageTitle');
+    const subEl = document.getElementById('adminPageSubtitle');
+    if (titleEl) titleEl.textContent = '📊 Analytics & Monitoramento em Tempo Real';
+    if (subEl) subEl.textContent = 'Acompanhamento executivo de partidas, arenas, disciplina, acontecimentos e relatório do dia (Coordenação / Gestão)';
+
+    ['tabBtnOperacao', 'tabBtnAuditoria', 'tabBtnManutencao'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+    ['panelOperacao', 'panelAuditoria', 'panelManutencao'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.hidden = true;
+    });
+    const tabAn = document.getElementById('tabBtnAnalytics');
+    const panAn = document.getElementById('panelAnalytics');
+    if (tabAn) {
+      tabAn.classList.add('active');
+      tabAn.setAttribute('aria-selected', 'true');
+    }
+    if (panAn) panAn.hidden = false;
+    return;
+  }
 
   function generateProvisionalPassword() {
     const digits = String(Math.floor(1000 + Math.random() * 9000));
@@ -21,7 +51,7 @@
   let loadedBackupFileName = '';
   let loadedBackupChecksumMismatch = false;
   let modalSelectedRole = 'arbitro';
-  const VALID_ADMIN_TABS = ['operacao', 'auditoria', 'manutencao'];
+  const VALID_ADMIN_TABS = ['operacao', 'analytics', 'auditoria', 'manutencao'];
 
   function setActiveAdminTab(tabId, updateHash = true) {
     const target = VALID_ADMIN_TABS.includes(tabId) ? tabId : 'operacao';
@@ -38,7 +68,9 @@
       const newHash = target === 'operacao' ? '' : `#${target}`;
       window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${newHash}`);
     }
-    if (target === 'manutencao' && typeof renderBackupCenter === 'function') {
+    if (target === 'analytics' && window.JIPAdminAnalytics && typeof window.JIPAdminAnalytics.render === 'function') {
+      window.JIPAdminAnalytics.render();
+    } else if (target === 'manutencao' && typeof renderBackupCenter === 'function') {
       renderBackupCenter();
     }
   }

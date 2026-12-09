@@ -22,7 +22,8 @@
       { href: 'sumulas.html', icon: '📄', name: 'Súmulas Oficiais', desc: 'Arquivo de partidas finalizadas, visualizador em 7 abas, retificação auditada e impressão A4 em folha única.', perm: 'view_sumulas', tag: 'Impressão A4' },
       { href: 'regulamento.html', icon: '📖', name: 'Regulamento Oficial', desc: 'Texto completo dos 158 artigos do JIP 2027 com filtro por modalidade, ficha rápida de quadra e busca offline.', perm: 'view_hub', tag: 'Arts. 1º–158º' },
       { href: 'sala-de-vidro.html', icon: '🏢', name: 'Sala de Vidro', desc: 'Grade Rápida (arrastar/soltar jogos com alerta de conflito), W.O. Oficial, Convocar Arbitragem, remanejar locais em contingência e gerenciar esportes/arenas.', perm: 'view_sala_vidro', tag: 'Grade & Contingência' },
-      { href: 'admin.html', icon: '🛡️', name: 'Área Administrativa', desc: 'Painel em 3 abas: Operação (suspensões e contas RBAC), Logs de Auditoria e Backup/Manutenção JSON.', perm: 'view_admin', tag: 'Master' }
+      { href: 'admin.html#analytics', icon: '📊', name: 'Analytics & Relatório do Dia', desc: 'Dashboard em tempo real com progresso por dia/arena/modalidade, feed de todos os acontecimentos e relatório executivo A4 / WhatsApp / CSV.', perm: 'view_analytics', tag: 'Tempo Real' },
+      { href: 'admin.html', icon: '🛡️', name: 'Área Administrativa', desc: 'Painel Master em 4 abas: Operação (suspensões e contas RBAC), Analytics, Logs de Auditoria e Backup/Manutenção JSON.', perm: 'view_admin', tag: 'Master' }
     ];
   }
 

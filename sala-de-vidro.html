@@ -35,6 +35,9 @@
       <button type="button" class="tab-btn" role="tab" id="tabBtnGrade" aria-selected="false" aria-controls="panelGrade" data-vidro-tab="grade">
         🗓️ Grade Rápida (Mover) <span class="tab-badge" id="badgeGrade">0</span>
       </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnWo" aria-selected="false" aria-controls="panelWo" data-vidro-tab="wo">
+        ⚖️ W.O. (Art. 20º) <span class="tab-badge" id="badgeWo">0</span>
+      </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnArbitragem" aria-selected="false" aria-controls="panelArbitragem" data-vidro-tab="arbitragem">
         📣 Convocar Arbitragem <span class="tab-badge" id="badgeArbitragem">0</span>
       </button>
@@ -257,29 +260,81 @@
           <div class="calendar-grid" id="svCalendarMatrix"></div>
         </div>
       </section>
+    </div>
 
-      <!-- Decretar W.O. Oficial (Exclusivo Coordenação — Sala de Vidro) -->
-      <section class="card card-compact mt-2" style="border-left:4px solid #DC2626;">
-        <div class="card-header" style="margin-bottom:0.65rem;">
+    <!-- =================================================================== -->
+    <!-- ABA 1C: DECRETAR W.O. OFICIAL (EXCLUSIVO COORDENAÇÃO — ART. 17/20)  -->
+    <!-- =================================================================== -->
+    <div id="panelWo" role="tabpanel" aria-labelledby="tabBtnWo" data-vidro-panel="wo" hidden>
+      <div class="alert alert-warning mb-2" style="font-size:0.84rem;">
+        ⚖️ <strong>Decisão Exclusiva da Coordenação (Art. 17º e Art. 20º):</strong> tolerância máxima de <strong>5 minutos</strong>. Decretar W.O. encerra a partida imediatamente (placar 3×0, ou 2×0 no Vôlei), aplica <strong>-3 pontos</strong> à equipe ausente no Ranking Geral e registra auditoria oficial.
+      </div>
+
+      <section class="card card-compact mb-2" style="border-left:4px solid #DC2626;">
+        <div class="card-header" style="margin-bottom:0.75rem;">
           <div>
-            <h2 class="card-title">⚖️ Decretar W.O. Oficial (Exclusivo Coordenação — Art. 17º / 20º)</h2>
-            <div class="text-muted" style="font-size:0.8rem;">Tolerância máxima de 5 min. W.O. encerra a partida imediatamente e aplica <strong>-3 pontos</strong> à equipe ausente no Ranking Geral.</div>
+            <h2 class="card-title">⚖️ Lista de Partidas Ativas / Agendadas para Decretar W.O.</h2>
+            <div class="text-muted" style="font-size:0.8rem;">Filtre a partida abaixo, informe a justificativa opcional e clique no botão da equipe vencedora por W.O.</div>
           </div>
-          <span class="chip chip-susp">🔒 Somente Sala de Vidro</span>
+          <span class="chip chip-susp" id="woEligibleCount">0 partidas ativas</span>
         </div>
-        <div class="grid-2 mb-2" style="gap:0.75rem;">
+
+        <div class="grid-4 mb-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0.65rem;align-items:end;">
           <div class="field" style="margin:0;">
-            <label for="svWoMatchSelect">Partida Ativa / Agendada</label>
-            <select id="svWoMatchSelect" class="select"></select>
+            <label for="svWoSearch">Buscar Partida / Turma</label>
+            <input id="svWoSearch" class="input" type="search" placeholder="Ex.: JIP-014, 9º A, Basquete...">
           </div>
           <div class="field" style="margin:0;">
-            <label for="svWoPanelReason">Justificativa da Coordenação (registrada na súmula e auditoria)</label>
-            <input id="svWoPanelReason" class="input" placeholder="Ex.: Equipe não compareceu após 5 min de tolerância (Art. 20º).">
+            <label for="svWoFilterVenue">Arena / Local</label>
+            <select id="svWoFilterVenue" class="select"></select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="svWoFilterSport">Modalidade</label>
+            <select id="svWoFilterSport" class="select"></select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="svWoPanelReason">Justificativa (Opcional)</label>
+            <input id="svWoPanelReason" class="input" placeholder="Ex.: Ausência após 5 min (Art. 20º)">
           </div>
         </div>
-        <div class="flex-row" id="svWoPanelBtns" style="gap:0.5rem;">
-          <button type="button" class="btn btn-danger" id="btnSvWoPanelA" disabled>⚖️ W.O. Vitória Time A</button>
-          <button type="button" class="btn btn-danger" id="btnSvWoPanelB" disabled>⚖️ W.O. Vitória Time B</button>
+
+        <div class="table-wrap">
+          <table class="table-compact">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Dia / Hora</th>
+                <th>Modalidade</th>
+                <th>Arena</th>
+                <th>Confronto</th>
+                <th>Status</th>
+                <th style="text-align:right;">Decretar W.O. Oficial</th>
+              </tr>
+            </thead>
+            <tbody id="svWoListBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card card-compact">
+        <div class="card-header" style="margin-bottom:0.65rem;">
+          <h2 class="card-title" style="font-size:0.96rem;">📋 Histórico de W.O. Decretados</h2>
+          <span class="chip" id="woHistoryCount">0 registros</span>
+        </div>
+        <div class="table-wrap">
+          <table class="table-compact">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Modalidade</th>
+                <th>Confronto</th>
+                <th>Vencedor (W.O.)</th>
+                <th>Equipe Ausente (-3 pts)</th>
+                <th>Observação</th>
+              </tr>
+            </thead>
+            <tbody id="svWoHistoryBody"></tbody>
+          </table>
         </div>
       </section>
     </div>

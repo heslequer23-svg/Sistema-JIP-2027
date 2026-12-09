@@ -2,7 +2,7 @@
  * JIP 2027 — Service Worker Offline-First
  * Estratégia: Precache de todos os módulos estáticos + Cache-First com revalidação em background.
  */
-const CACHE_NAME = 'jip-2027-v2.11.1';
+const CACHE_NAME = 'jip-2027-v2.11.2';
 const STATIC_ASSETS = [
   './',
   './login.html',
@@ -83,20 +83,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static app shell: Cache-First + background refresh
+  // Static app shell: Network-First (sempre traz a versão mais nova quando online) com fallback instantâneo para cache offline
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const networkFetch = fetch(request)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-
-      return cached || networkFetch;
-    })
+    fetch(request)
+      .then((response) => {
+        if (response && response.status === 200 && response.type === 'basic') {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(request))
   );
 });

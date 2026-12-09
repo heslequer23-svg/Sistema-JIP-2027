@@ -2,7 +2,11 @@
  * JIP 2027 — Service Worker Offline-First
  * Estratégia: Precache de todos os módulos estáticos + Cache-First com revalidação em background.
  */
+<<<<<<< HEAD
 const CACHE_NAME = 'jip-2027-v2.11.3';
+=======
+const CACHE_NAME = 'jip-2027-v2.11.0';
+>>>>>>> d8f48fc (feat: abre seletor rapido Touch-First de atleta automaticamente ao marcar gol/ponto ou aplicar cartao no Painel do Arbitro)
 const STATIC_ASSETS = [
   './',
   './login.html',

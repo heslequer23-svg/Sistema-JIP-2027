@@ -15,7 +15,7 @@
     generateNextMatchId, formatTeamLabel, ensureCatalog, syncBracketKnockout
   } = window.JIPRules;
 
-  const VALID_TABS = ['remanejar', 'grade', 'arbitragem', 'locais', 'esportes', 'modalidades'];
+  const VALID_TABS = ['remanejar', 'grade', 'wo', 'arbitragem', 'locais', 'esportes', 'modalidades'];
   let svDraggedMatchId = null;
   let lastQuickGridMove = null;
 
@@ -1853,47 +1853,92 @@
   });
 
   function renderWoPanel(state) {
-    const sel = document.getElementById('svWoMatchSelect');
-    const btnA = document.getElementById('btnSvWoPanelA');
-    const btnB = document.getElementById('btnSvWoPanelB');
-    if (!sel || !btnA || !btnB) return;
+    const tbody = document.getElementById('svWoListBody');
+    const histBody = document.getElementById('svWoHistoryBody');
+    const venueSel = document.getElementById('svWoFilterVenue');
+    const sportSel = document.getElementById('svWoFilterSport');
+    if (!tbody || !histBody) return;
 
-    const prev = sel.value;
-    const eligible = (state.matches || []).filter(
+    if (venueSel) {
+      const pv = venueSel.value || 'all';
+      venueSel.innerHTML = '<option value="all">Todas as Arenas</option>' +
+        VENUES.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+      venueSel.value = (pv === 'all' || VENUES.includes(pv)) ? pv : 'all';
+    }
+    if (sportSel) {
+      const ps = sportSel.value || 'all';
+      sportSel.innerHTML = '<option value="all">Todas as Modalidades</option>' +
+        MODALIDADES.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}</option>`).join('');
+      sportSel.value = (ps === 'all' || MODALIDADES.some((m) => m.id === ps)) ? ps : 'all';
+    }
+
+    const q = (document.getElementById('svWoSearch')?.value || '').trim().toLowerCase();
+    const fv = venueSel ? venueSel.value : 'all';
+    const fs = sportSel ? sportSel.value : 'all';
+
+    const allEligible = (state.matches || []).filter(
       (m) => m.status !== 'finalizada' && !String(m.teamA || '').startsWith('Vencedor') && !String(m.teamB || '').startsWith('Vencedor') && !String(m.teamA || '').startsWith('A definir')
-    ).sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time));
+    ).sort((a, b) => {
+      if (a.status === 'ao_vivo' && b.status !== 'ao_vivo') return -1;
+      if (b.status === 'ao_vivo' && a.status !== 'ao_vivo') return 1;
+      return (a.day + a.time).localeCompare(b.day + b.time);
+    });
 
-    if (!eligible.length) {
-      sel.innerHTML = '<option value="">Nenhuma partida ativa/agendada disponível para W.O.</option>';
-      btnA.disabled = true;
-      btnB.disabled = true;
-      btnA.textContent = '⚖️ W.O. Vitória Time A';
-      btnB.textContent = '⚖️ W.O. Vitória Time B';
-      return;
-    }
+    const badgeWo = document.getElementById('badgeWo');
+    if (badgeWo) badgeWo.textContent = String(allEligible.length);
 
-    sel.innerHTML = eligible.map((m) =>
-      `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)} • ${escapeHtml(m.modality)} (${escapeHtml(m.day.slice(5))} ${escapeHtml(m.time)} • ${escapeHtml(m.venue)}): ${escapeHtml(m.teamA)} × ${escapeHtml(m.teamB)}</option>`
-    ).join('');
-    if (eligible.some((m) => m.id === prev)) sel.value = prev;
-    syncWoPanelButtons(state);
-  }
+    const filtered = allEligible.filter((m) => {
+      if (fv !== 'all' && m.venue !== fv) return false;
+      if (fs !== 'all' && m.modality !== fs) return false;
+      if (q) {
+        const hay = `${m.id} ${m.modality} ${m.venue} ${m.teamA} ${m.teamB} ${formatTeamLabel(state, m.teamA)} ${formatTeamLabel(state, m.teamB)}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
 
-  function syncWoPanelButtons(state) {
-    const sel = document.getElementById('svWoMatchSelect');
-    const btnA = document.getElementById('btnSvWoPanelA');
-    const btnB = document.getElementById('btnSvWoPanelB');
-    if (!sel || !btnA || !btnB) return;
-    const m = (state.matches || []).find((x) => x.id === sel.value);
-    if (!m || m.status === 'finalizada') {
-      btnA.disabled = true;
-      btnB.disabled = true;
-      return;
-    }
-    btnA.disabled = false;
-    btnB.disabled = false;
-    btnA.textContent = `⚖️ W.O. Vitória ${m.teamA}`;
-    btnB.textContent = `⚖️ W.O. Vitória ${m.teamB}`;
+    const cntEl = document.getElementById('woEligibleCount');
+    if (cntEl) cntEl.textContent = `${filtered.length} partida(s) ativa(s)`;
+
+    tbody.innerHTML = filtered.length ? filtered.map((m) => `
+      <tr>
+        <td class="text-mono"><strong>${escapeHtml(m.id)}</strong></td>
+        <td class="text-mono">${escapeHtml(getDayLabel(m.day))} ${escapeHtml(m.time)}</td>
+        <td><span class="chip chip-sport">${escapeHtml(m.modality)}</span></td>
+        <td>${escapeHtml(m.venue)}</td>
+        <td><strong>${escapeHtml(formatTeamLabel(state, m.teamA, { short: true }))}</strong> × <strong>${escapeHtml(formatTeamLabel(state, m.teamB, { short: true }))}</strong></td>
+        <td><span class="chip ${m.status === 'ao_vivo' ? 'chip-live' : 'chip-sched'}">${m.status === 'ao_vivo' ? '● AO VIVO' : '🕒 Agendada'}</span></td>
+        <td style="text-align:right;white-space:nowrap;">
+          <button type="button" class="btn btn-xs btn-danger" data-wo-row="${escapeHtml(m.id)}|${escapeHtml(m.teamA)}" style="margin-right:0.3rem;">⚖️ W.O. ${escapeHtml(m.teamA)}</button>
+          <button type="button" class="btn btn-xs btn-danger" data-wo-row="${escapeHtml(m.id)}|${escapeHtml(m.teamB)}">⚖️ W.O. ${escapeHtml(m.teamB)}</button>
+        </td>
+      </tr>
+    `).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:1rem;">Nenhuma partida ativa/agendada encontrada para este filtro.</td></tr>';
+
+    tbody.querySelectorAll('[data-wo-row]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [mid, winTeam] = btn.getAttribute('data-wo-row').split('|');
+        const reason = document.getElementById('svWoPanelReason')?.value || '';
+        decreeOfficialWo(mid, winTeam, reason);
+      });
+    });
+
+    const woDone = (state.matches || []).filter((m) => Boolean(m.woWinner));
+    const histCnt = document.getElementById('woHistoryCount');
+    if (histCnt) histCnt.textContent = `${woDone.length} registro(s)`;
+    histBody.innerHTML = woDone.length ? woDone.map((m) => {
+      const loser = m.woWinner === m.teamA ? m.teamB : m.teamA;
+      return `
+        <tr>
+          <td class="text-mono"><strong>${escapeHtml(m.id)}</strong></td>
+          <td><span class="chip chip-sport">${escapeHtml(m.modality)}</span></td>
+          <td>${escapeHtml(m.teamA)} × ${escapeHtml(m.teamB)}</td>
+          <td><strong style="color:var(--emerald-600);">🏆 ${escapeHtml(formatTeamLabel(state, m.woWinner, { short: true }))}</strong></td>
+          <td><strong style="color:#DC2626;">${escapeHtml(formatTeamLabel(state, loser, { short: true }))} (-3 pts)</strong></td>
+          <td class="text-muted" style="font-size:0.78rem;">${escapeHtml(m.observations || 'W.O. oficial (Art. 17º/20º)')}</td>
+        </tr>
+      `;
+    }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:0.9rem;">Nenhum W.O. decretado neste torneio até o momento.</td></tr>';
   }
 
   async function decreeOfficialWo(matchId, winTeam, customReason = '') {
@@ -1955,26 +2000,13 @@
   }
 
   // Listeners de Decretar W.O. Oficial (Exclusivo Sala de Vidro)
-  const svWoSel = document.getElementById('svWoMatchSelect');
-  if (svWoSel) {
-    svWoSel.addEventListener('change', () => syncWoPanelButtons(window.JIPDB.getState()));
-  }
-  const btnWoPanelA = document.getElementById('btnSvWoPanelA');
-  const btnWoPanelB = document.getElementById('btnSvWoPanelB');
-  if (btnWoPanelA) {
-    btnWoPanelA.addEventListener('click', () => {
-      const st = window.JIPDB.getState();
-      const m = (st.matches || []).find((x) => x.id === document.getElementById('svWoMatchSelect').value);
-      if (m) decreeOfficialWo(m.id, m.teamA, document.getElementById('svWoPanelReason').value);
-    });
-  }
-  if (btnWoPanelB) {
-    btnWoPanelB.addEventListener('click', () => {
-      const st = window.JIPDB.getState();
-      const m = (st.matches || []).find((x) => x.id === document.getElementById('svWoMatchSelect').value);
-      if (m) decreeOfficialWo(m.id, m.teamB, document.getElementById('svWoPanelReason').value);
-    });
-  }
+  ['svWoSearch', 'svWoFilterVenue', 'svWoFilterSport'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', () => renderWoPanel(window.JIPDB.getState()));
+      el.addEventListener('change', () => renderWoPanel(window.JIPDB.getState()));
+    }
+  });
   const btnModalWoA = document.getElementById('btnSvModalWoA');
   const btnModalWoB = document.getElementById('btnSvModalWoB');
   if (btnModalWoA) {
@@ -2013,10 +2045,19 @@
   window.JIPDB.subscribe(() => render());
   render();
 
-  // Se veio do Calendário clicando em "Mover na Sala de Vidro" (?match=JIP-XXX#grade)
+  // Se veio do Calendário (?match=JIP-XXX#grade) ou do Painel (?match=JIP-XXX#wo)
   const urlMatchId = new URLSearchParams(window.location.search).get('match');
   if (urlMatchId) {
-    setActiveTab('grade', false);
-    openSvMatchModal(urlMatchId);
+    if (window.location.hash === '#wo') {
+      setActiveTab('wo', false);
+      const woSearch = document.getElementById('svWoSearch');
+      if (woSearch) {
+        woSearch.value = urlMatchId;
+        renderWoPanel(window.JIPDB.getState());
+      }
+    } else {
+      setActiveTab('grade', false);
+      openSvMatchModal(urlMatchId);
+    }
   }
 })();

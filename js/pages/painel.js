@@ -1081,7 +1081,7 @@
           </div>
           ${can('view_sala_vidro') && !isFinal ? `
             <div class="mt-2">
-              <a href="sala-de-vidro.html?match=${encodeURIComponent(m.id)}#grade" class="btn btn-sm btn-outline">🏢 Abrir ${escapeHtml(m.id)} na Sala de Vidro (Decretar W.O.)</a>
+              <a href="sala-de-vidro.html?match=${encodeURIComponent(m.id)}#wo" class="btn btn-sm btn-outline">🏢 Abrir ${escapeHtml(m.id)} na Sala de Vidro (Decretar W.O.)</a>
             </div>
           ` : ''}
         </div>

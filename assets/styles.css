@@ -2040,3 +2040,148 @@ body.telao-body select optgroup,
   .jip-ai-fab { right: 12px; bottom: 14px; padding: 0.65rem 0.9rem; }
   .jip-ai-drawer { right: 12px; bottom: 70px; }
 }
+
+/* ---- Seletor Rápido Touch-First de Autor / Cartão (Painel do Árbitro) ---- */
+.ref-quick-card-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.65rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed rgba(255, 255, 255, 0.16);
+}
+.ref-qcard-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.42rem 0.72rem;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.ref-qcard-btn:active:not(:disabled) { transform: scale(0.95); }
+.ref-qcard-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.ref-qcard-btn.yellow { background: rgba(250, 204, 21, 0.2); color: #FEF08A; border-color: rgba(250, 204, 21, 0.55); }
+.ref-qcard-btn.red { background: rgba(239, 68, 68, 0.22); color: #FECACA; border-color: rgba(239, 68, 68, 0.55); }
+.ref-qcard-btn.blue { background: rgba(59, 130, 246, 0.24); color: #BFDBFE; border-color: rgba(96, 165, 250, 0.6); }
+.ref-qcard-btn.av { background: rgba(249, 115, 22, 0.22); color: #FED7AA; border-color: rgba(251, 146, 60, 0.55); }
+.ref-qcard-btn:hover:not(:disabled) { filter: brightness(1.15); }
+
+.ref-picker-modal {
+  max-width: 680px;
+  width: 96%;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+.ref-picker-header.is-goal { background: linear-gradient(135deg, #065F46, #059669); }
+.ref-picker-header.is-yellow { background: linear-gradient(135deg, #B45309, #D97706); }
+.ref-picker-header.is-blue { background: linear-gradient(135deg, #1D4ED8, #2563EB); }
+.ref-picker-header.is-red { background: linear-gradient(135deg, #991B1B, #DC2626); }
+
+.ref-picker-body {
+  padding: 0.95rem 1.1rem 1.1rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.ref-picker-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.ref-picker-pill {
+  padding: 0.35rem 0.78rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--navy-900);
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ref-picker-pill.active {
+  background: var(--navy-900);
+  color: #FFFFFF;
+  border-color: var(--navy-900);
+}
+.ref-player-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.55rem;
+}
+.ref-player-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: #FFFFFF;
+  color: var(--navy-900);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.12s ease, background 0.12s ease;
+  min-height: 54px;
+}
+.ref-player-btn:hover {
+  border-color: var(--navy-700);
+  background: #F0F9FF;
+}
+.ref-player-btn:active {
+  transform: scale(0.97);
+}
+.ref-player-num {
+  min-width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--navy-900);
+  color: #FFFFFF;
+  font-weight: 900;
+  font-size: 0.88rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ref-player-btn.fem .ref-player-num { background: #7C3AED; }
+.ref-player-btn.masc .ref-player-num { background: #0369A1; }
+.ref-player-name {
+  font-weight: 800;
+  font-size: 0.84rem;
+  line-height: 1.18;
+  word-break: break-word;
+}
+.ref-player-sub {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+.ref-reason-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.ref-reason-chip {
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #F8FAFC;
+  color: var(--navy-900);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ref-reason-chip.active {
+  background: #FEF3C7;
+  border-color: #F59E0B;
+  color: #92400E;
+}

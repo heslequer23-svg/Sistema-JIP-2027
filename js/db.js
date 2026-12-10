@@ -454,9 +454,12 @@
         memoryState.meta = data.publicSnapshot.meta || memoryState.meta;
         memoryState.catalog = data.publicSnapshot.catalog || memoryState.catalog;
         memoryState.teamProfiles = data.publicSnapshot.teamProfiles || memoryState.teamProfiles;
+        if (Array.isArray(data.publicSnapshot.athletes)) memoryState.athletes = data.publicSnapshot.athletes;
         memoryState.matches = data.publicSnapshot.matches || memoryState.matches;
         memoryState.gincana = data.publicSnapshot.gincana || memoryState.gincana;
         memoryState.podiums = data.publicSnapshot.podiums || memoryState.podiums;
+        if (Array.isArray(data.publicSnapshot.awards)) memoryState.awards = data.publicSnapshot.awards;
+        if (Array.isArray(data.publicSnapshot.suspensions)) memoryState.suspensions = data.publicSnapshot.suspensions;
         if (data.liveState) {
           memoryState.liveState = data.liveState;
           lastLiveUpdatedAt = remoteLiveAt;
@@ -920,18 +923,25 @@
         m.stoppageByPeriod = {};
         m.penalties = null;
         m.mvp = null;
+        m.presentA = [];
+        m.presentB = [];
         m.signatures = { capA: '', capB: '' };
         m.observations = '';
         m.finalizedAt = null;
+        m.rectifiedHistory = [];
         m.checklistDone = false;
         m.currentPeriod = 1;
         m.clockSeconds = window.JIPRules.getModalityConfig(m.modality).periodSeconds;
         m.clockRunning = false;
       });
+      memoryState.gincana = {};
       memoryState.podiums = {};
       memoryState.awards = [];
       memoryState.suspensions = [];
       memoryState.servedSuspensions = [];
+      if (memoryState.catalog && Array.isArray(memoryState.catalog.relocationHistory)) {
+        memoryState.catalog.relocationHistory = [];
+      }
       memoryState.liveState = fresh.liveState ? { ...fresh.liveState, scoreA: 0, scoreB: 0, clockRunning: false } : null;
       await this.saveState('RESET_RESULTS');
     },

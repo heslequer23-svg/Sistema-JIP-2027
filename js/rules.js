@@ -629,6 +629,12 @@
     return { win: null, lose: null, byPenalties: false };
   }
 
+  function matchBelongsToCompetition(m, compId, modalityName) {
+    if (!m) return false;
+    if (m.competition) return m.competition === compId;
+    return m.modality === modalityName;
+  }
+
   /**
    * Art. 21º: Nas modalidades coletivas, o 3º lugar é definido pela média da pontuação
    * (pontos obtidos / pontos totais que poderiam ser conquistados), seguido dos critérios da modalidade.
@@ -641,7 +647,7 @@
     }
 
     const compMatches = (state.matches || []).filter(
-      (m) => (m.competition === compId || m.modality === modalityName) &&
+      (m) => matchBelongsToCompetition(m, compId, modalityName) &&
         m.category === category &&
         m.phase === 'Fase de Grupos'
     );
@@ -767,9 +773,9 @@
     // Art. 21º: 3º e 4º lugar automáticos por média de pontuação quando SF1 e SF2 estiverem finalizadas
     COMPETICOES_16.forEach((comp) => {
       ['6º/7º', '8º/9º'].forEach((cat) => {
-        if (explicitBronzeKeys.has(`${comp.id}|${cat}`) || explicitBronzeKeys.has(`${comp.modality}|${cat}`)) return;
-        const sf1 = matches.find((m) => (m.competition === comp.id || m.modality === comp.modality) && m.category === cat && m.bracketSlot === 'SF1');
-        const sf2 = matches.find((m) => (m.competition === comp.id || m.modality === comp.modality) && m.category === cat && m.bracketSlot === 'SF2');
+        if (explicitBronzeKeys.has(`${comp.id}|${cat}`)) return;
+        const sf1 = matches.find((m) => matchBelongsToCompetition(m, comp.id, comp.modality) && m.category === cat && m.bracketSlot === 'SF1');
+        const sf2 = matches.find((m) => matchBelongsToCompetition(m, comp.id, comp.modality) && m.category === cat && m.bracketSlot === 'SF2');
         const res = computeThirdPlaceByArt21(state, comp.id, comp.modality, cat, sf1, sf2);
         if (res.resolved) {
           if (res.third && table[res.third]) table[res.third].bronzes++;
@@ -851,13 +857,13 @@
     };
 
     const getGroupMatchesFor = (grade) => state.matches.filter(
-      (m) => (m.competition === compObj.id || m.modality === compObj.modality) &&
+      (m) => matchBelongsToCompetition(m, compObj.id, compObj.modality) &&
         m.phase === 'Fase de Grupos' &&
         m.grade === grade
     );
 
     const findSlot = (slot) => state.matches.find(
-      (m) => (m.competition === compObj.id || m.modality === compObj.modality) &&
+      (m) => matchBelongsToCompetition(m, compObj.id, compObj.modality) &&
         m.category === pair.category &&
         m.bracketSlot === slot
     );
@@ -1483,6 +1489,7 @@
     getPenaltyConfig,
     evaluatePenaltyShootout,
     getMatchOutcome,
+    matchBelongsToCompetition,
     computeThirdPlaceByArt21,
     syncBracketKnockout,
     generateNextMatchId,

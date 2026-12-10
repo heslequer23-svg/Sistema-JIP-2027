@@ -180,14 +180,28 @@
         popup = { kind: 'yellow', sound: 'yellowCard', title: '🟨 AMARELO (+1 PT ADV.)', subtitle: `${team} — Ponto e saque para ${oppTeam}` };
         toast(`🟨 Amarelo (Art. 41º): +1 ponto somado automaticamente para ${oppTeam}!`, 'warn');
       } else {
+        // Verifica acúmulo imediato de 2 Cartões Amarelos (Arts. 58º, 72º, 85º)
+        let prevYellows = 0;
+        (state.matches || []).forEach((xm) => {
+          if (xm.status !== 'finalizada' || xm.modality === 'Voleibol') return;
+          (xm.events || []).forEach((ev) => {
+            if (ev.athleteId === ath.id && ev.type === 'cartao_amarelo') prevYellows++;
+          });
+        });
+        const matchYellows = (m.events || []).filter((ev) => ev.athleteId === ath.id && ev.type === 'cartao_amarelo').length;
+        const totalYellows = prevYellows + matchYellows;
         popup = { kind: 'yellow', sound: 'yellowCard', title: '🟨 CARTÃO AMARELO', subtitle: `${team} — #${ath.number} ${ath.backName}` };
-        toast(`🟨 Amarelo aplicado para #${ath.number} ${ath.fullName}.`, 'warn');
+        if (totalYellows >= 2 && totalYellows % 2 === 0) {
+          toast(`🟨🟨 2º Amarelo atingido por #${ath.number} ${ath.fullName}! Suspensão automática de 1 jogo na próxima partida (Arts. 58º/72º/85º).`, 'error');
+        } else {
+          toast(`🟨 Amarelo aplicado para #${ath.number} ${ath.fullName}.`, 'warn');
+        }
       }
     } else if (cardType === 'cartao_vermelho') {
       window.JIPAudio.redCard();
       if (isVolley) {
         popup = { kind: 'red', sound: 'redCard', title: '🟥 VERMELHO (SET)', subtitle: `${team} — #${ath.number} ${ath.backName} (Fora do set)` };
-        toast(`🟥 Vermelho no Vôlei (Art. 42º): ${ath.fullName} excluído do set atual.`, 'warn');
+        toast(`🟥 Vermelho no Vôlei (Art. 42º): ${ath.fullName} excluído do set atual. Atenção: se a equipe ficar com menos de 5 atletas, acione a Sala de Vidro para W.O.`, 'warn');
       } else {
         if (cfg.redCardRecoverySeconds) {
           m.redCardTimers = m.redCardTimers || [];
@@ -501,8 +515,11 @@
         m.clockSeconds--;
         changed = true;
         const cfg = getModalityConfig(m.modality);
-        const half = Math.floor(cfg.periodSeconds / 2);
-        if (cfg.type === 'Coletiva' && m.clockSeconds === half && !halfAlertFired) {
+        const periodDur = (m.modality === 'Voleibol' && m.currentPeriod === 3)
+          ? (cfg.tieBreakSeconds || 300)
+          : cfg.periodSeconds;
+        const half = Math.floor(periodDur / 2);
+        if (cfg.type === 'Coletiva' && m.currentPeriod <= cfg.periods && m.clockSeconds === half && !halfAlertFired) {
           halfAlertFired = true;
           window.JIPAudio.whistle();
           toast('🔔 METADE DO TEMPO (Art. 11º): Realizar troca obrigatória dos reservas!', 'warn');
@@ -548,9 +565,7 @@
         const clkEl = document.getElementById('refClockDigits');
         if (clkEl) clkEl.textContent = formatClock(m.clockSeconds);
         renderBlueTimersDom(m);
-        if (m.clockSeconds % 2 === 0 || m.clockSeconds === 0) {
-          syncToTelao(m, null);
-        }
+        syncToTelao(m, null);
       }
     }, 1000);
   }
@@ -879,7 +894,7 @@
     const penCfg = getPenaltyConfig(m.modality);
     const penActive = Boolean(m.penalties && m.penalties.active);
     const penEval = penActive ? evaluatePenaltyShootout(m.penalties, m.teamA, m.teamB, m.modality) : null;
-    const isKnockoutTied = m.phase !== 'Fase de Grupos' && Number(m.scoreA) === Number(m.scoreB);
+    const isKnockoutTied = (!cfg.allowDraw || m.phase !== 'Fase de Grupos') && Number(m.scoreA) === Number(m.scoreB);
 
     const renderPenaltyDots = (kicks, regKicks, altGender) => {
       const totalSlots = Math.max(regKicks, kicks.length + (penEval && penEval.inSuddenDeath && !penEval.winner ? 1 : 0));
@@ -992,6 +1007,7 @@
           ${curStopMin > 0 ? `<span class="ref-stoppage-badge" title="Acréscimo aplicado neste ${isVolley ? 'set' : 'tempo'}">⏱️ +${curStopMin} MIN ACRÉSCIMO</span>` : ''}
         </div>
         ${stopHistoryText ? `<div class="ref-stoppage-history">${escapeHtml(stopHistoryText)}</div>` : '<div style="height:0.35rem;"></div>'}
+        ${m.modality === 'Queimada' ? '<div class="ref-stoppage-history" style="color:#FDE68A;">🔥 Art. 149º: toque em <strong>+1 QUEIMOU ADV.</strong> na equipe que queimou um adversário (vence quem mantiver mais atletas em quadra).</div>' : ''}
 
         <div class="touch-actions" style="margin-bottom:1rem;">
           <button type="button" class="btn ${m.clockRunning ? 'btn-warning' : 'btn-success'} btn-lg" id="btnToggleClock" ${isFinal ? 'disabled' : ''}>
@@ -1286,7 +1302,13 @@
     });
 
     document.getElementById('btnNextPeriod').addEventListener('click', async () => {
-      if (m.currentPeriod >= cfg.periods + 1) return toast('Limite de períodos/prorrogação atingido.', 'warn');
+      const maxPeriods = cfg.overtimeSeconds ? cfg.periods + 1 : cfg.periods;
+      if (m.currentPeriod >= maxPeriods) {
+        const extraHint = penCfg.enabled
+          ? ` Esta modalidade não possui prorrogação — em caso de empate, use ${penCfg.btnLabel}.`
+          : '';
+        return toast(`Limite de períodos/sets regulamentares atingido.${extraHint}`, 'warn');
+      }
       m.clockRunning = false;
       m.currentPeriod++;
       halfAlertFired = false;
@@ -1532,7 +1554,8 @@
 
     document.getElementById('btnFinalizeMatch').addEventListener('click', async () => {
       const cfg = getModalityConfig(m.modality);
-      if ((!cfg.allowDraw || m.phase !== 'Fase de Grupos') && m.scoreA === m.scoreB && !m.woWinner) {
+      const hasPenaltyWinner = Boolean(m.penalties && m.penalties.winner);
+      if ((!cfg.allowDraw || m.phase !== 'Fase de Grupos') && m.scoreA === m.scoreB && !m.woWinner && !hasPenaltyWinner) {
         return toast('Esta modalidade/fase não permite empate (Art. 15º/17º). Realize desempate antes de encerrar.', 'error');
       }
       if (sigPads.canvasSigA.isEmpty() || sigPads.canvasSigB.isEmpty()) {

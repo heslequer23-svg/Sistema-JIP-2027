@@ -1835,7 +1835,7 @@
     if (m.status === 'finalizada') return toast('Esta partida já está finalizada.', 'warn');
 
     const loserTeam = winTeam === m.teamA ? m.teamB : m.teamA;
-    if (!confirm(`Decretar W.O. oficial na partida ${m.id} (${m.modality}) com vitória para ${winTeam}?\n\nArt. 17º / 20º: ${loserTeam} sofrerá penalidade de -3 pontos no Ranking Geral e a partida será encerrada imediatamente.`)) {
+    if (!confirm(`Decretar W.O. oficial na partida ${m.id} (${m.modality}) com vitória para ${winTeam}?\n\nArt. 17º / 20º: ${loserTeam} sofrerá penalidade de -3 pontos na tabela da Fase de Grupos da modalidade e a partida será encerrada imediatamente.`)) {
       return;
     }
 

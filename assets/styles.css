@@ -2185,3 +2185,131 @@ body.telao-body select optgroup,
   border-color: #F59E0B;
   color: #92400E;
 }
+
+/* ---- Modo Slides Automático (30s) no Telão Arena ---- */
+.telao-slide-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.36rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.18);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #FDE047;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.telao-slide-progress-track {
+  width: 100%;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.telao-slide-progress-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #00A8E8 0%, #38BDF8 50%, #FACC15 100%);
+  transition: width 0.95s linear;
+}
+.telao-mvp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.2rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(250, 204, 21, 0.18));
+  border: 1.5px solid rgba(250, 204, 21, 0.65);
+  color: #FEF08A;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.telao-summary-stage {
+  flex: 1;
+  padding: 1.5rem 2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.25rem;
+  animation: telaoSlideIn 0.45s ease;
+}
+.telao-summary-stage[hidden] {
+  display: none !important;
+}
+.telao-summary-head {
+  text-align: center;
+}
+.telao-summary-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.42rem 1.2rem;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.2);
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  color: #FDE047;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  font-size: 0.92rem;
+  text-transform: uppercase;
+}
+.telao-summary-title {
+  margin: 0.55rem 0 0;
+  font-size: clamp(1.65rem, 3.2vw, 2.55rem);
+  font-weight: 900;
+  color: #FFFFFF;
+  letter-spacing: 0.02em;
+}
+.telao-summary-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.35rem;
+}
+.telao-summary-panel {
+  background: rgba(4, 13, 26, 0.72);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  border-radius: 22px;
+  padding: 1.2rem 1.35rem;
+}
+.telao-summary-panel h3 {
+  margin: 0 0 0.85rem;
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: #38BDF8;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.telao-rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.52rem;
+}
+.telao-rank-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.62rem 0.85rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.telao-rank-row.is-first {
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.22), rgba(255, 255, 255, 0.08));
+  border-color: rgba(250, 204, 21, 0.55);
+}
+.telao-slide-enter {
+  animation: telaoSlideIn 0.42s ease;
+}
+@keyframes telaoSlideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 960px) {
+  .telao-summary-grid-2 { grid-template-columns: 1fr; }
+}

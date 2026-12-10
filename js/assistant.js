@@ -92,37 +92,52 @@
     return clean;
   }
 
+  function getRegulamentoSections() {
+    if (window.JIPRegulamento && Array.isArray(window.JIPRegulamento.SECTIONS)) {
+      return window.JIPRegulamento.SECTIONS;
+    }
+    if (window.JIPRegulamentoData && Array.isArray(window.JIPRegulamentoData.sections)) {
+      return window.JIPRegulamentoData.sections;
+    }
+    return [];
+  }
+
   function ensureRegulamentoLoaded() {
-    if (window.JIPRegulamentoData) return Promise.resolve(window.JIPRegulamentoData);
+    if (getRegulamentoSections().length) return Promise.resolve(getRegulamentoSections());
     if (regLoadedPromise) return regLoadedPromise;
     regLoadedPromise = new Promise((resolve) => {
       const s = document.createElement('script');
       s.src = './js/regulamento-data.js';
-      s.onload = () => resolve(window.JIPRegulamentoData || null);
-      s.onerror = () => resolve(null);
+      s.onload = () => resolve(getRegulamentoSections());
+      s.onerror = () => resolve([]);
       document.head.appendChild(s);
     });
     return regLoadedPromise;
   }
 
   function flattenRegulationArticles() {
-    const data = window.JIPRegulamentoData;
-    if (!data || !Array.isArray(data.sections)) return [];
+    const sections = getRegulamentoSections();
+    if (!sections.length) return [];
     const out = [];
-    data.sections.forEach((sec) => {
+    sections.forEach((sec) => {
+      const secMod = sec.modalityId || sec.modality || sec.shortLabel || 'Geral';
       (sec.articles || []).forEach((art) => {
+        const tableFlat = art.table && Array.isArray(art.table.rows)
+          ? art.table.rows.map((r) => r.join(' ')).join(' ')
+          : '';
         const extra = [
           ...(art.paragraphs || []),
           ...(art.list || []),
-          ...(art.orderedList || [])
+          ...(art.orderedList || []),
+          tableFlat
         ].join(' ');
         const fullText = `${art.text || ''} ${extra}`.trim();
         out.push({
           num: art.num || '',
           sectionTitle: sec.title || '',
-          modality: sec.modality || 'Geral',
+          modality: secMod,
           text: fullText,
-          hay: norm(`${art.num} ${sec.title} ${sec.modality} ${fullText}`)
+          hay: norm(`${art.num} ${sec.title} ${secMod} ${fullText}`)
         });
       });
     });

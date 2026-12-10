@@ -73,9 +73,9 @@
     {
       id: 'Queimada', name: 'Queimada', type: 'Coletiva', theme: 'queimada',
       periods: 1, periodSeconds: 1200, overtimeSeconds: 180, allowDraw: false, minPlayers: 8, minBoys: 4, minGirls: 4, courtPlayers: 10,
-      scoreButtons: [{ label: '+1 QUEIMADO', pts: 1, eventType: 'queimado' }],
+      scoreButtons: [{ label: '+1 QUEIMOU ADV.', pts: 1, eventType: 'queimado' }],
       hasBlueCard: false, defaultVenue: 'Quadra Externa 2',
-      ruleNote: 'Partida de 20 min (morte súbita 3 min em empate). 10 jogadores (5M+5F). Mínimo: 4 meninos e 4 meninas equilibrados.'
+      ruleNote: 'Partida de 20 min (morte súbita 3 min em empate). 10 jogadores (5M+5F). Mínimo: 4 meninos e 4 meninas equilibrados. Vence quem mantiver mais atletas em quadra (Art. 149º).'
     },
     { id: 'Xadrez', name: 'Xadrez', type: 'Individual', theme: 'handebol', periods: 1, periodSeconds: 600, allowDraw: true, minPlayers: 1, scoreButtons: [{ label: '+1 PT', pts: 1, eventType: 'ponto' }], hasBlueCard: false, defaultVenue: 'Quadra Externa 2' },
     { id: 'Tênis de Mesa', name: 'Tênis de Mesa', type: 'Individual', theme: 'volei', periods: 3, periodSeconds: 600, allowDraw: false, minPlayers: 1, scoreButtons: [{ label: '+1 PT', pts: 1, eventType: 'ponto' }], hasBlueCard: false, defaultVenue: 'Ginásio Superior' },
@@ -175,6 +175,9 @@
       if (s.overtimeSeconds === undefined && def.overtimeSeconds !== undefined) s.overtimeSeconds = def.overtimeSeconds;
       if (s.redCardRecoverySeconds === undefined && def.redCardRecoverySeconds !== undefined) s.redCardRecoverySeconds = def.redCardRecoverySeconds;
       if (s.redCardRecoveryOnGoal === undefined && def.redCardRecoveryOnGoal !== undefined) s.redCardRecoveryOnGoal = def.redCardRecoveryOnGoal;
+      if (s.id === 'Queimada' && Array.isArray(s.scoreButtons) && s.scoreButtons[0] && s.scoreButtons[0].label === '+1 QUEIMADO') {
+        s.scoreButtons[0].label = '+1 QUEIMOU ADV.';
+      }
     });
 
     TURMAS.splice(0, TURMAS.length, ...cloneList(cat.classes));
@@ -411,6 +414,15 @@
         } else if (sB > sA) {
           rowB.v++; pB = 3;
           rowA.d++; pA = 0;
+        } else if (m.penalties && m.penalties.winner) {
+          // Art. 17º § único / Art. 88º: Basquete e modalidades sem empate decididos nos lances livres/pênaltis
+          if (m.penalties.winner === m.teamA) {
+            rowA.v++; pA = 3;
+            rowB.d++; pB = 0;
+          } else {
+            rowB.v++; pB = 3;
+            rowA.d++; pA = 0;
+          }
         } else {
           rowA.e++; rowB.e++;
           pA = 1; pB = 1;

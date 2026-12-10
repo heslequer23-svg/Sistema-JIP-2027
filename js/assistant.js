@@ -1,10 +1,10 @@
 /**
  * ============================================================================
- * SISTEMA JIP 2027 — ASSISTENTE IA HÍBRIDO (LOCAL OFFLINE + GEMINI API OPCIONAL)
+ * SISTEMA JIP 2027 — POLI (ASSISTENTE IA HÍBRIDA: LOCAL OFFLINE + GEMINI API)
  * ============================================================================
  * - Funciona 100% offline/local sem custo e sem chave de API, consultando ao vivo:
  *   • Partidas (ao vivo, agendadas, finalizadas, sem árbitro, por turma/Seleção)
- *   • Classificação Geral, Medalhas e Gincana Solidária (6º/7º e 8º/9º)
+ *   • Classificação Geral, Medalhas, Gincana Solidária e Aba Score (Artilharia/Fair Play/MVP)
  *   • Atletas, Elencos, Camisas das 19 Seleções e Suspensões ativas
  *   • Todos os 158 artigos do Regulamento Oficial do JIP 2027
  *   • Guias passo a passo da operação de todas as telas (respeitando RBAC)
@@ -184,11 +184,26 @@
       if (qNorm.includes('basquete') && norm(a.modality).includes('basquete')) score += 4;
       if ((qNorm.includes('futebol') || qNorm.includes('society')) && norm(a.modality).includes('futebol')) score += 4;
       if (qNorm.includes('queimada') && norm(a.modality).includes('queimada')) score += 4;
+      if (qNorm.includes('xadrez') && norm(a.modality).includes('xadrez')) score += 4;
+      if (qNorm.includes('tenis') && norm(a.modality).includes('tenis')) score += 4;
+      if (qNorm.includes('cubo') && norm(a.modality).includes('cubo')) score += 4;
+      if (qNorm.includes('quizz') && norm(a.modality).includes('quizz')) score += 4;
+      if (qNorm.includes('fifa') && norm(a.modality).includes('fifa')) score += 4;
+      if (qNorm.includes('just dance') && norm(a.modality).includes('just dance')) score += 4;
+      if (qNorm.includes('canto') && norm(a.modality).includes('canto')) score += 4;
+      if (qNorm.includes('danca') && norm(a.modality).includes('danca')) score += 4;
+      if (qNorm.includes('instrumento') && norm(a.modality).includes('instrumento')) score += 4;
       if (qNorm.includes('gincana') && norm(a.sectionTitle).includes('gincana')) score += 4;
       if (qNorm.includes('penalt') && a.hay.includes('penalidad')) score += 5;
       if (qNorm.includes('7 metro') && a.hay.includes('7 metros')) score += 6;
       if (qNorm.includes('cartao azul') && a.hay.includes('azul')) score += 6;
+      if (qNorm.includes('cartao vermelho') && a.hay.includes('vermelho')) score += 5;
+      if (qNorm.includes('cartao amarelo') && a.hay.includes('amarelo')) score += 5;
       if (qNorm.includes('morte subita') && a.hay.includes('morte subita')) score += 6;
+      if ((/\bw\.?o\.?\b/.test(qNorm) || qNorm.includes('tolerancia')) && (a.hay.includes('w.o.') || a.hay.includes('tolerancia'))) score += 6;
+      if ((qNorm.includes('quorum') || qNorm.includes('minimo')) && (a.hay.includes('minimo') || a.hay.includes('inferior'))) score += 5;
+      if ((qNorm.includes('3º lugar') || qNorm.includes('terceiro lugar') || qNorm.includes('bronze')) && a.hay.includes('3º lugar')) score += 6;
+      if (qNorm.includes('troca obrigatoria') && a.hay.includes('troca obrigatoria')) score += 6;
       if (score >= 4) scored.push({ ...a, score });
     });
 
@@ -198,12 +213,45 @@
   // Guias operacionais do sistema (respeitam permissão RBAC nos atalhos)
   const HOWTO_GUIDES = [
     {
+      keys: ['wo', 'w.o', 'w.o.', 'decretar wo', 'ausencia', 'tolerancia 5'],
+      title: 'Como Decretar W.O. Oficial (Art. 17º e Art. 20º)',
+      perm: 'view_sala_vidro',
+      link: { href: 'sala-de-vidro.html#wo', label: '⚖️ Sala de Vidro → W.O. Oficial' },
+      steps: [
+        'Pelo Regulamento (Art. 20º), há tolerância máxima de <strong>5 minutos</strong> e a decretação oficial de W.O. é decisão <strong>exclusiva da Coordenação/Master na Sala de Vidro</strong> (não existe botão de W.O. no Painel do Árbitro).',
+        'Acesse <strong>Sala de Vidro → aba ⚖️ W.O. (Art. 20º)</strong>, localize a partida e clique no botão de vitória por W.O. da equipe presente.',
+        'O sistema encerra a partida automaticamente (<strong>3×0</strong> geral ou <strong>2×0</strong> no Vôlei), aplica <strong>-3 pontos</strong> à equipe ausente na tabela da Fase de Grupos e registra nos Logs de Auditoria.'
+      ]
+    },
+    {
+      keys: ['telao', 'modo slides', 'modo quadra', 'projetor', 'slide', 'slides'],
+      title: 'Como Usar o Modo Telão (Slides 30s e Modo Quadra)',
+      perm: 'view_hub',
+      link: { href: 'telao.html', label: '📺 Abrir Modo Telão' },
+      steps: [
+        'Ao abrir o <strong>Modo Telão</strong>, ele inicia automaticamente no <strong>🎞️ Modo Slides (30s)</strong>, alternando em tela cheia todos os jogos (Ao Vivo primeiro, Finalizados e Próximos) + <strong>Classificação Geral</strong> e <strong>Artilharia/MVPs/Fair Play</strong>.',
+        'Para fixar uma partida específica no projetor da quadra (<strong>🏟️ Modo Quadra</strong>), basta escolhê-la no seletor no topo do Telão — a rotação de 30s pausa e o jogo fica fixo em tempo real.',
+        'Os cronômetros de <strong>Cartão Azul (2:00)</strong> e <strong>Recomposição Vermelho (3:00)</strong> rodam ao vivo de 1 em 1 segundo tanto no Modo Slides quanto no Modo Quadra.'
+      ]
+    },
+    {
+      keys: ['mover jogo', 'reagendar', 'mudar horario', 'calendario travado', 'grade rapida', 'arrastar jogo'],
+      title: 'Como Mover Jogos de Horário ou Dia (Grade Rápida)',
+      perm: 'view_sala_vidro',
+      link: { href: 'sala-de-vidro.html', label: '🏢 Sala de Vidro → Grade Rápida' },
+      steps: [
+        'Por segurança operacional, a aba <strong>Calendário</strong> é <strong>somente visualização (travada)</strong> para todos os perfis.',
+        'Para mover partidas de horário/dia ou arrastar e soltar, acesse <strong>Sala de Vidro → 📅 Grade Rápida</strong> (exclusivo Coordenação e Master).',
+        'O sistema verifica conflitos de arena e de árbitro antes de confirmar e oferece botão <strong>↩ Desfazer</strong>.'
+      ]
+    },
+    {
       keys: ['penalti', 'penaltis', '7 metros', 'sete metros', 'lance livre', 'lances livres', 'desempate jogo'],
       title: 'Como usar o Modo Pênaltis / 7m / Lances Livres',
       perm: 'view_painel',
       link: { href: 'painel.html', label: '⏱️ Abrir Painel do Árbitro' },
       steps: [
-        'Abra a partida no <strong>Painel do Árbitro</strong> na aba <strong>2. Placar &amp; Tempo</strong>.',
+        'Abra a partida no <strong>Painel do Árbitro</strong> na aba <strong>2. Placar, Tempo &amp; Cartões</strong>.',
         'Clique no botão <strong>⚽ Modo Pênaltis</strong> (Society/FIFA), <strong>🤾 Tiros de 7m</strong> (Handebol) ou <strong>🏀 Lances Livres</strong> (Basquete).',
         'Selecione o cobrador (o sistema destaca com ★ o gênero da vez conforme Arts. 63º/75º/88º) e toque em <strong>✅ Converteu</strong> ou <strong>❌ Perdeu</strong>.',
         'O placar com bolinhas espelha automaticamente no <strong>Modo Telão</strong> e o vencedor já avança no Chaveamento ao encerrar a súmula.'
@@ -215,9 +263,20 @@
       perm: 'view_painel',
       link: { href: 'painel.html', label: '⏱️ Abrir Painel do Árbitro' },
       steps: [
-        'Na aba <strong>2. Placar &amp; Tempo</strong>, clique em <strong>+1 Min Acréscimo</strong> — o sistema soma 1 minuto, acende o selo dourado <code>+X MIN ACRÉSCIMO</code> no Painel e no Telão, e registra na Linha do Tempo.',
+        'Na aba <strong>2. Placar, Tempo &amp; Cartões</strong>, clique em <strong>+1 Min Acréscimo</strong> — o sistema soma 1 minuto, acende o selo dourado <code>+X MIN ACRÉSCIMO</code> no Painel e no Telão, e registra na Linha do Tempo.',
         'Se clicou por engano, use o botão <strong>-1 Min</strong> para desfazer.',
-        'Para entrar em Prorrogação (Basquete 2 min) ou Morte Súbita (Queimada 3 min), clique em <strong>⏭ Próximo Período</strong> ao fim do tempo normal.'
+        'Pelo Regulamento, apenas <strong>Basquetebol (prorrogação 2 min — Art. 88º)</strong> e <strong>Queimada (morte súbita 3 min — Art. 143º)</strong> abrem tempo extra ao clicar em <strong>⏭ Próximo Período</strong>; Society, Handebol e FIFA vão direto para pênaltis/7m.'
+      ]
+    },
+    {
+      keys: ['lancar cartao', 'aplicar cartao', 'autor do gol', 'quem marcou', 'cartao no painel'],
+      title: 'Como Lançar Autor do Gol/Ponto e Cartões no Painel do Árbitro',
+      perm: 'view_painel',
+      link: { href: 'painel.html', label: '⏱️ Abrir Painel do Árbitro' },
+      steps: [
+        'Na aba <strong>2. Placar, Tempo &amp; Cartões</strong>, ao tocar em <strong>+1 GOL / +2 PTS / +1 PONTO / +1 QUEIMOU ADV.</strong>, abre automaticamente a grade rápida para escolher o atleta (já filtrada por Feminino no 1ºT e Masculino no 2ºT).',
+        'Os botões de cartão (<strong>🟨 Amarelo</strong>, <strong>🟦 Azul 2m</strong> no Handebol, <strong>🟥 Vermelho</strong> e progressão oficial do Vôlei) ficam direto abaixo do placar de cada equipe.',
+        'O Cartão Azul dispara cronômetro regressivo de <strong>2:00</strong> e o Vermelho dispara recomposição de <strong>3:00</strong> (ou 1 gol no Society/Handebol), espelhados em tempo real no Telão.'
       ]
     },
     {
@@ -368,28 +427,30 @@
     const qNorm = norm(question);
     const {
       getTeamProfile, formatTeamLabel, computeGeneralStandings, computeGincanaRanking,
-      getAthleteSuspensionStatus, evaluatePenaltyShootout
+      getAthleteSuspensionStatus, evaluatePenaltyShootout, computeTopScorers, computeFairPlayRanking
     } = window.JIPRules;
 
+    const isRuleIntent = /artigo|\bart\.?\s*\d|regra|regulamento|como funciona|o que acontece|punicao|quantos|quanto tempo|tolerancia|quorum|desempate|criterio|pode jogar|valem quantos pontos/.test(qNorm);
+
     // 1. Saudações / Ajuda geral
-    if (/^(oi|ola|bom dia|boa tarde|boa noite|e ai|hey|menu|ajuda|o que voce faz)\b/.test(qNorm) && qNorm.length < 35) {
+    if (/^(oi|ola|poli|oi poli|ola poli|bom dia|boa tarde|boa noite|e ai|hey|menu|ajuda|o que voce faz|quem e voce)\b/.test(qNorm) && qNorm.length < 40) {
       return {
         source: 'local',
         html: `
-          <p>Olá, <strong>${esc(sess ? sess.name.split(' ')[0] : 'operador')}</strong>! Sou o <strong>Assistente JIP 2027</strong>. Posso procurar automaticamente:</p>
+          <p>Olá, <strong>${esc(sess ? sess.name.split(' ')[0] : 'operador')}</strong>! 👋 Eu sou a <strong>Poli</strong>, assistente oficial do <strong>Sistema JIP 2027</strong>. Posso ajudar imediatamente com:</p>
           <ul>
             <li><strong>Jogos ao vivo, horários e resultados</strong> (ex.: <em>"Quando joga o Brasil?"</em> ou <em>"Jogos ao vivo"</em>)</li>
-            <li><strong>Classificação, medalhas e Gincana</strong> (ex.: <em>"Quem está em 1º lugar?"</em>)</li>
+            <li><strong>Classificação, medalhas, Gincana e Score</strong> (ex.: <em>"Quem está em 1º lugar?"</em> ou <em>"Artilheiros e Fair Play"</em>)</li>
             <li><strong>Atletas, camisas e suspensões</strong> (ex.: <em>"Quem está suspenso?"</em> ou <em>"Camisa do 7º C"</em>)</li>
-            <li><strong>Regulamento oficial (158 artigos)</strong> (ex.: <em>"Cartão azul no handebol"</em> ou <em>"Regra de pênaltis"</em>)</li>
-            <li><strong>Passo a passo de operação</strong> (ex.: <em>"Como convocar árbitro?"</em> ou <em>"Como lançar pênaltis?"</em>)</li>
+            <li><strong>Regulamento oficial (158 artigos)</strong> (ex.: <em>"Cartão azul no handebol"</em>, <em>"Regra de W.O."</em> ou <em>"Artigo 21"</em>)</li>
+            <li><strong>Passo a passo de operação</strong> (ex.: <em>"Como decretar W.O.?"</em>, <em>"Modo Quadra no Telão"</em> ou <em>"Como lançar pênaltis?"</em>)</li>
           </ul>
         `
       };
     }
 
     // 2. Jogos AO VIVO
-    if (/ao vivo|acontecendo agora|jogando agora|em andamento/.test(qNorm)) {
+    if (/ao vivo|acontecendo agora|jogando agora|em andamento/.test(qNorm) && !isRuleIntent) {
       const live = (state.matches || []).filter((m) => m.status === 'ao_vivo');
       if (!live.length) {
         return {
@@ -410,8 +471,8 @@
       };
     }
 
-    // 3. Suspensões ativas
-    if (/suspens|punid|bloquead|expuls/.test(qNorm) && !/artigo|como funciona|regra/.test(qNorm)) {
+    // 3. Suspensões ativas (somente se não for pergunta sobre regra/artigo)
+    if (/suspens|punid|bloquead|expuls/.test(qNorm) && !isRuleIntent) {
       const suspList = [];
       (state.athletes || []).forEach((a) => {
         const s = getAthleteSuspensionStatus(a, state.matches, state.suspensions);
@@ -447,7 +508,7 @@
     }
 
     // 5. Gincana Solidária
-    if (/gincana|alimento|arroz|feijao|macarrao|quilo|arrecadad/.test(qNorm) && !/artigo|regra/.test(qNorm)) {
+    if (/gincana|alimento|arroz|feijao|macarrao|quilo|arrecadad/.test(qNorm) && !isRuleIntent) {
       const rows = computeGincanaRanking(state.gincana || {});
       const totalKg = rows.reduce((s, x) => s + x.totalKg, 0);
       const top67 = rows.filter((r) => r.category === '6º/7º').slice(0, 3);
@@ -464,8 +525,25 @@
       };
     }
 
+    // 5B. Score ao vivo (Artilheiros, Cestinhas e Troféu Fair Play)
+    if (/artilheir|artilharia|cestinha|fair play|menos cartoes/.test(qNorm) && !isRuleIntent && !/como |onde /.test(qNorm) && computeTopScorers && computeFairPlayRanking) {
+      const topGoals = computeTopScorers(state, { modality: 'all' }).slice(0, 5);
+      const fp = computeFairPlayRanking(state);
+      const goalsHtml = topGoals.length
+        ? `<ul>${topGoals.map((r, i) => `<li><strong>${i + 1}º ${esc(r.fullName)}</strong> (${esc(r.team)} • ${esc(r.modality)}) — <strong>${r.points} ${esc(r.unitLabel)}</strong></li>`).join('')}</ul>`
+        : '<p>Nenhum gol/ponto com atleta identificado ainda.</p>';
+      const fpLine = fp.best67 || fp.best89
+        ? `<p>🤝 <strong>Líderes Troféu Fair Play (menos cartões):</strong> ${fp.best67 ? `6º/7º: <strong>${esc(fp.best67.className)}</strong> (${fp.best67.totalCards} cart.)` : ''} ${fp.best89 ? `• 8º/9º: <strong>${esc(fp.best89.className)}</strong> (${fp.best89.totalCards} cart.)` : ''}</p>`
+        : '';
+      return {
+        source: 'local',
+        html: `<p>⭐ <strong>Destaques do Score (Artilharia &amp; Fair Play):</strong></p>${goalsHtml}${fpLine}`,
+        actions: [makeLinkBtn('score.html', '⭐ Abrir Aba Score', 'view_hub')]
+      };
+    }
+
     // 6. Classificação Geral / Ranking / Líder
-    if (/classificacao|ranking|lider|primeiro lugar|quem esta ganhando|pontuacao geral|medalha/.test(qNorm) && !/como|regra|artigo/.test(qNorm)) {
+    if (/classificacao|ranking|lider|primeiro lugar|quem esta ganhando|pontuacao geral|medalha/.test(qNorm) && !isRuleIntent && !/como /.test(qNorm)) {
       const all = computeGeneralStandings(state);
       const top67 = all.filter((r) => r.category === '6º/7º').slice(0, 3);
       const top89 = all.filter((r) => r.category === '8º/9º').slice(0, 3);
@@ -519,19 +597,21 @@
       };
     }
 
-    // 8. Consulta de Guia Operacional ("como fazer...")
-    for (const g of HOWTO_GUIDES) {
-      if (g.keys.some((k) => qNorm.includes(k))) {
-        const regExtra = searchRegulation(qNorm, 1);
-        const regBox = regExtra.length
-          ? `<div class="jip-ai-reg-quote"><strong>📖 ${esc(regExtra[0].num)} (${esc(regExtra[0].modality)}):</strong> ${esc(regExtra[0].text.slice(0, 260))}${regExtra[0].text.length > 260 ? '...' : ''}</div>`
-          : '';
-        const btnPerm = (g.link && g.link.perm) || g.perm;
-        return {
-          source: 'local',
-          html: `<p><strong>💡 ${esc(g.title)}</strong></p><ol>${g.steps.map((s) => `<li>${s}</li>`).join('')}</ol>${regBox}`,
-          actions: g.link ? [makeLinkBtn(g.link.href, g.link.label, btnPerm)] : []
-        };
+    // 8. Consulta de Guia Operacional ("como fazer...") — somente se não for pergunta pura de artigo/regra
+    if (!/^\s*art(?:igo)?\.?\s*\d+/.test(qNorm)) {
+      for (const g of HOWTO_GUIDES) {
+        if (g.keys.some((k) => qNorm.includes(k))) {
+          const regExtra = searchRegulation(qNorm, 1);
+          const regBox = regExtra.length
+            ? `<div class="jip-ai-reg-quote"><strong>📖 ${esc(regExtra[0].num)} (${esc(regExtra[0].modality)}):</strong> ${esc(regExtra[0].text.slice(0, 260))}${regExtra[0].text.length > 260 ? '...' : ''}</div>`
+            : '';
+          const btnPerm = (g.link && g.link.perm) || g.perm;
+          return {
+            source: 'local',
+            html: `<p><strong>💡 ${esc(g.title)}</strong></p><ol>${g.steps.map((s) => `<li>${s}</li>`).join('')}</ol>${regBox}`,
+            actions: g.link ? [makeLinkBtn(g.link.href, g.link.label, btnPerm)] : []
+          };
+        }
       }
     }
 
@@ -627,20 +707,38 @@
       }
     });
 
-    const regSnippets = searchRegulation(norm(question), 3)
+    const regSnippets = searchRegulation(norm(question), 4)
       .map((r) => `[${r.num} - ${r.modality}] ${r.text}`)
       .join('\n');
 
+    const { computeTopScorers, computeFairPlayRanking } = window.JIPRules;
+    const topScorersLine = computeTopScorers
+      ? computeTopScorers(state, { modality: 'all' }).slice(0, 3).map((r) => `${r.fullName} (${r.team}, ${r.modality}: ${r.points} ${r.unitLabel})`).join(' | ')
+      : '';
+    const fpSummary = computeFairPlayRanking ? computeFairPlayRanking(state) : null;
+    const fpLine = fpSummary && (fpSummary.best67 || fpSummary.best89)
+      ? `Fair Play (menos cartões): ${fpSummary.best67 ? `6º/7º ${fpSummary.best67.className} (${fpSummary.best67.totalCards} cart.)` : ''} ${fpSummary.best89 ? `| 8º/9º ${fpSummary.best89.className} (${fpSummary.best89.totalCards} cart.)` : ''}`
+      : '';
+
     return [
-      `Sistema: JIP 2027 (Jogos Internos Colégio Poliedro, 14 a 17/Set/2027, 19 turmas do 6º ao 9º Ano, tema Seleções Olímpicas).`,
+      `Sistema: JIP 2027 (Jogos Internos Colégio Poliedro, EFAF 6º ao 9º Ano, 19 turmas, tema Seleções Olímpicas; datas definitivas de 2027 a confirmar pela Coordenação).`,
       `Perfil do usuário atual: ${sess ? `${sess.roleLabel} (${sess.role})` : 'Operador'}.`,
       `Resumo ao vivo: ${(state.matches || []).length} partidas (${liveMatches.length} ao vivo), ${(state.athletes || []).length} atletas, ${suspCount} suspensos.`,
       liveMatches.length ? `Jogos ao vivo: ${liveMatches.join(' | ')}` : 'Sem jogos ao vivo no momento.',
       `Top 6º/7º: ${top67}. Top 8º/9º: ${top89}.`,
-      `Gincana Solidária: ${totalKg} kg arrecadados.`,
+      `Gincana Solidária (Arroz/Feijão/Macarrão): ${totalKg} kg arrecadados.`,
+      topScorersLine ? `Artilheiros/Cestinhas destaque: ${topScorersLine}.` : '',
+      fpLine,
       suspNames.length ? `Atletas suspensos: ${suspNames.join('; ')}.` : '',
-      regSnippets ? `Trechos do Regulamento Oficial relevantes:\n${regSnippets}` : '',
-      `Telas do sistema: Início (index.html), Times/Convocação/Identidade & Camisas (times.html), Calendário (calendario.html), Chaveamento Art. 13º & 21º (chaveamento.html), Classificação & Gincana (classificacao.html), Súmulas A4 (sumulas.html), Painel do Árbitro com Acréscimos e Modo Pênaltis/7m (painel.html), Regulamento 158 artigos (regulamento.html), Inscrições Excel/CSV (inscricoes.html), Sala de Vidro com Convocar Arbitragem e Remanejar Locais (sala-de-vidro.html), Admin Master (admin.html) e Telão (telao.html).`
+      `Regras Oficiais Chave do Regulamento JIP 2027 (158 artigos):`,
+      `- Categorias (Art. 13º): 6º/7º e 8º/9º Ano; Cruzamento Olímpico (1ºx2º); exceção 9º Ano dividido em Grupo A (9º A–C) e Grupo B (9º D–E).`,
+      `- Pontuação Fase de Grupos (Art. 17º): V=+3, E=+1, D=0, W.O.=-3 (3x0). Exceção Voleibol (Art. 45º): 2x0=+3, 2x1=+2, 1x2=+1, 0x2=0, W.O.=-3 (2x0). Sem empate no Vôlei e Basquete (Art. 17º § único).`,
+      `- W.O. (Arts. 12º, 17º, 20º): tolerância de 5 min; decretação EXCLUSIVA da Coordenação/Master na Sala de Vidro (aba W.O.), não existe no Painel do Árbitro.`,
+      `- 3º Lugar Coletivas (Art. 21º): automático pela média de pontuação (sem disputa extra de bronze). Ranking Geral (Art. 158º): Ouro=5, Prata=3, Bronze=2, 4º=1 + Gincana (5/3/2/1 por categoria) + Inscrições (até 3 pts).`,
+      `- Tempos/Quóruns/Desempates: Society 2x12m (mín 5, pênaltis 4 alt. 2F+2M Art. 63º); Handebol 2x12m (mín 6, Cartão Azul=2:00 Art. 73º, 7m 4 alt. 2F+2M Art. 75º); Basquete 2x10m (mín 4, prorrogação 2m + lances livres alt. F/M Art. 88º); Vôlei 2x10m + tie-break 5m misto 3M+3F (mín 5, vantagem 2 pts Art. 18º, Amarelo=+1pt adv Art. 41º, Vermelho=set Art. 42º, A+V juntos=jogo Art. 43º, A+V separados=+1 jogo susp Art. 44º); Queimada 20m + morte súbita 3m (mín 4M+4F equilibrados Art. 138º, vence quem mantiver mais atletas Art. 149º); FIFA 2x4m duplas (pênaltis diretos Art. 109º).`,
+      `- Cartões gerais (Arts. 58º–59º, 72º–73º, 85º–86º): 2 amarelos ou 1 vermelho = 1 jogo de suspensão; Vermelho = recomposição 3:00 (ou 1 gol no Society/Handebol). Troca obrigatória na metade do tempo nas coletivas (Art. 11º § único).`,
+      regSnippets ? `Trechos exatos do Regulamento Oficial relevantes:\n${regSnippets}` : '',
+      `Telas atuais do sistema: Início (index.html), Times + Convocação + Identidade/Camisas + Inscrições Excel/CSV (times.html), Calendário somente visualização/travado (calendario.html), Chaveamento Art. 13º & 21º (chaveamento.html), Classificação & Gincana (classificacao.html), Score Artilheiros/Fair Play/MVPs/Premiações (score.html), Súmulas A4 (sumulas.html), Painel do Árbitro 3 abas com autor automático de gol/cartão, acréscimos e pênaltis/7m (painel.html), Regulamento 158 artigos (regulamento.html), Sala de Vidro com Grade Rápida para mover jogos, Remanejar Locais, Convocar Arbitragem e W.O. exclusivo (sala-de-vidro.html), Admin & Analytics em tempo real (admin.html#analytics — Master e Coordenação) e Modo Telão com Slides Automático 30s + Modo Quadra manual + timers 1s de Azul/Vermelho (telao.html).`
     ].filter(Boolean).join('\n');
   }
 
@@ -676,7 +774,7 @@
     await ensureRegulamentoLoaded();
     const context = buildSanitizedGeminiContext(question);
     const systemInstruction =
-      'Você é o Assistente Oficial do Sistema JIP 2027 (Colégio Poliedro). Responda sempre em português do Brasil, de forma objetiva, clara e prática para professores, árbitros e coordenadores em operação de quadra. Use apenas os dados fornecidos no contexto; se algo não estiver no contexto, informe educadamente. Nunca invente placares ou regras. Use tópicos curtos.';
+      'Você é a Poli, assistente oficial do Sistema JIP 2027 (Colégio Poliedro). Responda sempre em português do Brasil, de forma simpática, objetiva, clara e prática para professores, árbitros e coordenadores em operação de quadra. Siga rigorosamente o Regulamento Oficial do JIP 2027 (Arts. 1º ao 158º) e cite o número do artigo sempre que pertinente. Use apenas os dados fornecidos no contexto; se algo não estiver no contexto, informe educadamente. Nunca invente placares ou regras. Use tópicos curtos.';
 
     const promptText = `CONTEXTO ATUAL DO SISTEMA JIP 2027:\n${context}\n\nPERGUNTA DO OPERADOR:\n${question}`;
     const explicitKey = cfg && cfg.apiKey ? String(cfg.apiKey).trim() : '';
@@ -816,19 +914,19 @@
     fab.type = 'button';
     fab.id = 'jipAiFab';
     fab.className = 'jip-ai-fab no-print';
-    fab.setAttribute('aria-label', 'Abrir Assistente IA JIP 2027');
-    fab.title = 'Assistente IA JIP 2027 (Alt + J)';
-    fab.innerHTML = '<span>🤖</span><span class="jip-ai-fab-label">Assistente</span>';
+    fab.setAttribute('aria-label', 'Abrir Poli — Assistente IA JIP 2027');
+    fab.title = 'Poli — Assistente IA JIP 2027 (Alt + J)';
+    fab.innerHTML = '<span>✨</span><span class="jip-ai-fab-label">Poli</span>';
     document.body.appendChild(fab);
 
     const drawer = document.createElement('section');
     drawer.id = 'jipAiDrawer';
     drawer.className = 'jip-ai-drawer no-print';
-    drawer.setAttribute('aria-label', 'Chat Assistente JIP 2027');
+    drawer.setAttribute('aria-label', 'Chat com a Poli — Assistente JIP 2027');
     drawer.innerHTML = `
       <header class="jip-ai-head">
         <div>
-          <div style="font-weight:900;font-size:0.98rem;">🤖 Assistente JIP 2027</div>
+          <div style="font-weight:900;font-size:0.98rem;">✨ Poli — Assistente JIP 2027</div>
           <span id="jipAiModePill" class="jip-ai-mode-pill">⚡ Motor Local Offline</span>
         </div>
         <div class="flex-row" style="gap:0.35rem;">
@@ -841,15 +939,15 @@
       <div class="jip-ai-messages" id="jipAiMessages"></div>
 
       <form class="jip-ai-form" id="jipAiForm">
-        <input id="jipAiInput" class="input" type="text" placeholder="Pergunte sobre jogos, regras, turmas ou operação..." autocomplete="off" required>
+        <input id="jipAiInput" class="input" type="text" placeholder="Pergunte à Poli sobre regras, jogos, turmas ou operação..." autocomplete="off" required>
         <button type="submit" class="btn btn-primary" id="jipAiSend">➤</button>
       </form>
     `;
     document.body.appendChild(drawer);
 
     const quickPrompts = sess.role === 'arbitro'
-      ? ['Jogos ao vivo', 'Como usar o modo pênaltis?', 'Regra do cartão azul', 'Quem está suspenso?', 'Regra de acréscimos']
-      : ['Jogos ao vivo', 'Classificação geral', 'Quem está suspenso?', 'Jogos sem árbitro', 'Como convocar árbitro?', 'Regra de pênaltis'];
+      ? ['Jogos ao vivo', 'Como usar o modo pênaltis?', 'Regra do cartão azul', 'Quem está suspenso?', 'Como funciona o W.O.?']
+      : ['Jogos ao vivo', 'Classificação geral', 'Artilheiros e Fair Play', 'Quem está suspenso?', 'Como decretar W.O.?', 'Modo Quadra no Telão'];
 
     const quickBox = drawer.querySelector('#jipAiQuick');
     quickBox.innerHTML = quickPrompts.map((p) => `<button type="button" class="jip-ai-chip" data-q="${esc(p)}">${esc(p)}</button>`).join('');
@@ -862,8 +960,8 @@
         msgBox.innerHTML = `
           <div class="jip-ai-msg bot">
             <div class="jip-ai-bubble">
-              <p>Olá, <strong>${esc(sess.name.split(' ')[0])}</strong>! 👋</p>
-              <p>Pergunte qualquer dúvida sobre o <strong>Regulamento (158 artigos)</strong>, <strong>jogos ao vivo</strong>, <strong>turmas/Seleções</strong>, <strong>suspensões</strong> ou <strong>como operar o sistema</strong>.</p>
+              <p>Olá, <strong>${esc(sess.name.split(' ')[0])}</strong>! 👋 Eu sou a <strong>Poli</strong>.</p>
+              <p>Pergunte qualquer dúvida sobre o <strong>Regulamento (158 artigos)</strong>, <strong>jogos ao vivo</strong>, <strong>Score &amp; turmas</strong>, <strong>suspensões</strong> ou <strong>como operar o sistema</strong>.</p>
             </div>
           </div>
         `;
@@ -874,7 +972,7 @@
           <div class="jip-ai-bubble">
             ${m.who === 'user' ? esc(m.text) : m.html}
             ${m.actions && m.actions.length ? `<div class="jip-ai-actions">${m.actions.filter(Boolean).join('')}</div>` : ''}
-            ${m.who === 'bot' ? `<div class="jip-ai-src">${m.source === 'gemini' ? '✨ Respondido com Gemini API + dados ao vivo' : '⚡ Busca instantânea local'}</div>` : ''}
+            ${m.who === 'bot' ? `<div class="jip-ai-src">${m.source === 'gemini' ? '✨ Poli • Gemini API + Regulamento & dados ao vivo' : '⚡ Poli • Busca instantânea local'}</div>` : ''}
           </div>
         </div>
       `).join('');
@@ -954,7 +1052,7 @@
     refreshServerAiStatus,
     getServerAiStatus: () => ({ ...serverAiStatus }),
     testGeminiConnection: async (apiKey, model) => {
-      const txt = await askGeminiApi('Responda em 1 frase curta confirmando que a conexão com o Assistente JIP 2027 está ativa.', { apiKey, model });
+      const txt = await askGeminiApi('Apresente-se em 1 frase curta como Poli, confirmando que a conexão com o Sistema JIP 2027 está ativa.', { apiKey, model });
       return txt;
     }
   };

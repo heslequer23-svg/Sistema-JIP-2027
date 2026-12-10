@@ -165,7 +165,7 @@
     const activeArenas = (window.JIPRules.VENUES || []).length;
 
     document.getElementById('telaoTicker').textContent =
-      `🏆 JIP 2027 COLÉGIO POLIEDRO (14 A 17 DE SETEMBRO)  •  🥇 LÍDER GERAL: ${leader ? `${leader.className} (${leader.totalPts} PTS)` : '—'}  •  🤝 GINCANA SOLIDÁRIA: ${totalKg.toFixed(1)} KG ARRECADADOS (LÍDER: ${gincana[0] ? gincana[0].className : '—'})  •  📊 ÚLTIMOS RESULTADOS: ${resultsText || `Jogos em andamento nas ${activeArenas} arenas!`}  •  FAIR PLAY E RESPEITO EM QUADRA!`;
+      `🏆 JIP 2027 — COLÉGIO POLIEDRO (EFAF 6º AO 9º ANO)  •  🥇 LÍDER GERAL: ${leader ? `${leader.className} (${leader.totalPts} PTS)` : '—'}  •  🤝 GINCANA SOLIDÁRIA: ${totalKg.toFixed(1)} KG ARRECADADOS (LÍDER: ${gincana[0] ? gincana[0].className : '—'})  •  📊 ÚLTIMOS RESULTADOS: ${resultsText || `Jogos em andamento nas ${activeArenas} arenas!`}  •  FAIR PLAY E RESPEITO EM QUADRA!`;
   }
 
   function updateSlideHud() {

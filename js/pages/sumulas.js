@@ -443,6 +443,18 @@
     const oldStr = `${m.scoreA}×${m.scoreB}`;
     m.scoreA = Math.max(0, Number(newA) || 0);
     m.scoreB = Math.max(0, Number(newB) || 0);
+    if (m.woWinner && confirm(`Esta partida estava marcada como W.O. (${m.woWinner}). Deseja REMOVER o W.O. e considerar placar jogado?`)) {
+      m.woWinner = null;
+    }
+    if (m.scoreA !== m.scoreB && m.penalties) {
+      m.penalties = null;
+    }
+    if (state.liveState && state.liveState.matchId === m.id) {
+      state.liveState.scoreA = m.scoreA;
+      state.liveState.scoreB = m.scoreB;
+      state.liveState.penalties = m.penalties || null;
+      state.liveState.updatedAt = Date.now();
+    }
     m.rectifiedHistory = m.rectifiedHistory || [];
     const sess = window.JIPAuth.getSession();
     m.rectifiedHistory.push({

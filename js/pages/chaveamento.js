@@ -9,7 +9,7 @@
   if (!boot.allowed) return;
 
   const { escapeHtml, can, toast } = window.JIPAuth;
-  const { TURMAS, COMPETICOES_16, computeGradeQualifiers, syncBracketKnockout, generateNextMatchId, getModalityConfig, renderTeamInlineHtml } = window.JIPRules;
+  const { TURMAS, COMPETICOES_16, computeGradeQualifiers, syncBracketKnockout, generateNextMatchId, getModalityConfig, renderTeamInlineHtml, matchBelongsToCompetition } = window.JIPRules;
 
   const canEdit = can('edit_brackets');
   if (!canEdit) {
@@ -48,7 +48,7 @@
 
   function getGroupMatches(state, comp, grade) {
     return (state.matches || []).filter(
-      (m) => (m.competition === comp.id || m.modality === comp.modality) &&
+      (m) => matchBelongsToCompetition(m, comp.id, comp.modality) &&
         m.phase === 'Fase de Grupos' &&
         m.grade === grade
     );
@@ -361,7 +361,12 @@
     m.scoreB = sB;
     m.status = 'finalizada';
     m.finalizedAt = new Date().toISOString();
-    m.periodScores = [{ period: 1, scoreA: sA, scoreB: sB }];
+    if (sA !== sB || m.woWinner) {
+      m.penalties = null;
+    }
+    if (m.woWinner || !Array.isArray(m.periodScores) || m.periodScores.length <= 1) {
+      m.periodScores = [{ period: 1, scoreA: sA, scoreB: sB }];
+    }
 
     const comp = getSelectedComp();
     const pair = getCategoryPair(selectedGrade);

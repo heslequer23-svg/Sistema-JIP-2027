@@ -159,7 +159,7 @@
             modality: m.modality,
             venue: m.venue,
             title: `W.O. Oficial — Vitória ${m.woWinner}`,
-            detail: `${loser} ausente (-3 pts no Ranking Geral) • ${m.observations || 'Art. 17º/20º'}`
+            detail: `${loser} ausente (-3 pts na tabela da Fase de Grupos) • ${m.observations || 'Art. 17º/20º'}`
           });
         } else if (m.status === 'finalizada') {
           unifiedFeed.push({

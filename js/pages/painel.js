@@ -130,8 +130,37 @@
       });
       toast(`${popTitle} ${teamName}${ath ? ` (#${ath.number} ${ath.backName || ath.fullName})` : ''}`, 'success');
     } else {
+      // Correção (-1): remove ou ajusta o último evento de gol/ponto daquela equipe para evitar "gols fantasmas" no Score/Súmula
+      let removedLabel = '';
+      if (pts < 0 && Array.isArray(m.events) && m.events.length) {
+        for (let i = m.events.length - 1; i >= 0; i--) {
+          const ev = m.events[i];
+          if (
+            ev &&
+            ev.team === teamName &&
+            !String(ev.type || '').startsWith('cartao_') &&
+            ev.type !== 'acrescimo' &&
+            ev.type !== 'penalti_gol' &&
+            ev.type !== 'penalti_perdido' &&
+            Number(ev.points || 0) > 0
+          ) {
+            const evPts = Number(ev.points || 0);
+            if (evPts <= Math.abs(pts)) {
+              removedLabel = ev.athleteName ? ` (estornado de ${ev.athleteName})` : '';
+              m.events.splice(i, 1);
+            } else {
+              ev.points = evPts - Math.abs(pts);
+              if (ev.type === 'cesta_3' && ev.points === 2) ev.type = 'cesta_2';
+              else if ((ev.type === 'cesta_3' || ev.type === 'cesta_2') && ev.points === 1) ev.type = 'cesta_1';
+              removedLabel = ev.athleteName ? ` (ajustado em ${ev.athleteName})` : '';
+            }
+            break;
+          }
+        }
+      }
       await window.JIPDB.saveState('SCORE_CORRECTION');
       await syncToTelao(m, null);
+      toast(`Correção (-1) aplicada para ${teamName}${removedLabel}.`, 'info');
     }
 
     renderScoreboard(m, state, cfg);

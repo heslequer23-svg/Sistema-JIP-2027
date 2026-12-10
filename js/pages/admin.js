@@ -1130,7 +1130,7 @@
             await window.JIPAssistant.refreshServerAiStatus();
           }
           await loadAiConfigForm();
-          toast(d.enabled ? `✅ Gemini (${d.model}) ativado no servidor para toda a equipe!` : 'Assistente IA configurado em Modo Local 100% Offline!', 'success');
+          toast(d.enabled ? `✅ Poli conectada ao Gemini (${d.model}) no servidor para toda a equipe!` : 'Poli configurada em Modo Local 100% Offline!', 'success');
         } catch (err) {
           toast('Erro ao salvar no servidor: ' + err.message, 'error');
         }
@@ -1147,7 +1147,7 @@
         localStorage.setItem('jip2027_gemini_cfg_v1', JSON.stringify(saved));
       }
       await loadAiConfigForm();
-      toast(saved.enabled ? `✅ Gemini (${model}) ativado neste navegador!` : 'Assistente IA configurado em Modo Local 100% Offline!', 'success');
+      toast(saved.enabled ? `✅ Poli conectada ao Gemini (${model}) neste navegador!` : 'Poli configurada em Modo Local 100% Offline!', 'success');
     });
   }
 

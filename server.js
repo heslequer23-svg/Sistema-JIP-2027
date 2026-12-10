@@ -672,9 +672,12 @@ const server = http.createServer(async (req, res) => {
         meta: s.meta,
         catalog: s.catalog,
         teamProfiles: s.teamProfiles,
+        athletes: s.athletes || [],
         matches: s.matches,
         gincana: s.gincana,
-        podiums: s.podiums
+        podiums: s.podiums,
+        awards: s.awards || [],
+        suspensions: s.suspensions || []
       } : null
     });
   }
@@ -946,7 +949,7 @@ const server = http.createServer(async (req, res) => {
         try {
           const gResp = await callGeminiInteractions(useKey, {
             model: cand,
-            system_instruction: String(body.systemInstruction || 'Você é o Assistente Oficial do Sistema JIP 2027 (Colégio Poliedro). Responda em português do Brasil.'),
+            system_instruction: String(body.systemInstruction || 'Você é a Poli, assistente oficial do Sistema JIP 2027 (Colégio Poliedro). Responda sempre em português do Brasil de acordo com o Regulamento Oficial do JIP 2027.'),
             store: false,
             input: promptInput
           });

@@ -801,9 +801,12 @@ try {
           meta         = $st.snapshot.meta
           catalog      = $st.snapshot.catalog
           teamProfiles = $st.snapshot.teamProfiles
+          athletes     = if ($st.snapshot.athletes) { $st.snapshot.athletes } else { @() }
           matches      = $st.snapshot.matches
           gincana      = $st.snapshot.gincana
           podiums      = $st.snapshot.podiums
+          awards       = if ($st.snapshot.awards) { $st.snapshot.awards } else { @() }
+          suspensions  = if ($st.snapshot.suspensions) { $st.snapshot.suspensions } else { @() }
         }
       }
       Send-JsonResponse $res 200 @{
@@ -1148,7 +1151,7 @@ try {
           Send-JsonResponse $res 400 @{ ok=$false; error="Pergunta vazia." }
           continue
         }
-        $sysInstr = if ($body.systemInstruction) { [string]$body.systemInstruction } else { "Você é o Assistente Oficial do Sistema JIP 2027 (Colégio Poliedro). Responda em português do Brasil." }
+        $sysInstr = if ($body.systemInstruction) { [string]$body.systemInstruction } else { "Você é a Poli, assistente oficial do Sistema JIP 2027 (Colégio Poliedro). Responda sempre em português do Brasil de acordo com o Regulamento Oficial do JIP 2027." }
 
         $tryModels = @($useModel)
         foreach ($fb in @("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-4-hydrogen")) {

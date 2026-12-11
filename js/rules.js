@@ -46,46 +46,100 @@
         { label: '+2 PTS', pts: 2, eventType: 'cesta_2' },
         { label: '+3 PTS', pts: 3, eventType: 'cesta_3' }
       ],
-      hasBlueCard: false, redCardRecoverySeconds: 180, redCardRecoveryOnGoal: false, defaultVenue: 'Ginásio Superior',
+      hasCards: true, hasBlueCard: false, redCardRecoverySeconds: 180, redCardRecoveryOnGoal: false, defaultVenue: 'Ginásio Superior',
       ruleNote: '2 tempos de 10 min (1º Fem / 2º Masc). Mínimo 4 atletas. Sem empate (prorrogação 2 min + lances livres).'
     },
     {
       id: 'Futebol Society', name: 'Futebol Society', type: 'Coletiva', theme: 'campo',
       periods: 2, periodSeconds: 720, allowDraw: true, minPlayers: 5, courtPlayers: 6,
       scoreButtons: [{ label: '+1 GOL', pts: 1, eventType: 'gol' }],
-      hasBlueCard: false, redCardRecoverySeconds: 180, redCardRecoveryOnGoal: true, defaultVenue: 'Campo',
+      hasCards: true, hasBlueCard: false, redCardRecoverySeconds: 180, redCardRecoveryOnGoal: true, defaultVenue: 'Campo',
       ruleNote: '2 tempos de 12 min corridos. Mínimo 5 atletas (1 gol + 5 linha). 2 amarelos/1 vermelho = 1 jogo suspensão; recomposição 3 min ou 1 gol.'
     },
     {
       id: 'Handebol', name: 'Handebol', type: 'Coletiva', theme: 'handebol',
       periods: 2, periodSeconds: 720, allowDraw: true, minPlayers: 6, courtPlayers: 7,
       scoreButtons: [{ label: '+1 GOL', pts: 1, eventType: 'gol' }],
-      hasBlueCard: true, redCardRecoverySeconds: 180, redCardRecoveryOnGoal: true, defaultVenue: 'Quadra Externa 1',
+      hasCards: true, hasBlueCard: true, redCardRecoverySeconds: 180, redCardRecoveryOnGoal: true, defaultVenue: 'Quadra Externa 1',
       ruleNote: '2 tempos de 12 min corridos. Mínimo 6 atletas. Cartão Azul = 2:00 min; Vermelho = recomposição 3 min ou 1 gol + 1 jogo suspensão.'
     },
     {
       id: 'Voleibol', name: 'Voleibol', type: 'Coletiva', theme: 'volei',
-      periods: 3, periodSeconds: 600, tieBreakSeconds: 300, allowDraw: false, minPlayers: 5, courtPlayers: 6,
+      periods: 3, periodSeconds: 600, tieBreakSeconds: 300, isSetBased: true, allowDraw: false, minPlayers: 5, courtPlayers: 6,
       scoreButtons: [{ label: '+1 PONTO', pts: 1, eventType: 'ponto_volei' }],
-      hasBlueCard: false, defaultVenue: 'Ginásio Superior',
+      hasCards: true, hasBlueCard: false, defaultVenue: 'Ginásio Superior',
       ruleNote: 'Melhor de 3 sets (10/10/5 min, vantagem mín. 2 pts). 1º Fem, 2º Masc, 3º Misto (3M+3F). Mín. 5 atletas. Amarelo=+1pt adversário; A+V separados=+1 jogo susp.'
     },
     {
       id: 'Queimada', name: 'Queimada', type: 'Coletiva', theme: 'queimada',
       periods: 1, periodSeconds: 1200, overtimeSeconds: 180, allowDraw: false, minPlayers: 8, minBoys: 4, minGirls: 4, courtPlayers: 10,
       scoreButtons: [{ label: '+1 QUEIMOU ADV.', pts: 1, eventType: 'queimado' }],
-      hasBlueCard: false, defaultVenue: 'Quadra Externa 2',
+      hasCards: false, hasBlueCard: false, defaultVenue: 'Quadra Externa 2',
       ruleNote: 'Partida de 20 min (morte súbita 3 min em empate). 10 jogadores (5M+5F). Mínimo: 4 meninos e 4 meninas equilibrados. Vence quem mantiver mais atletas em quadra (Art. 149º).'
     },
-    { id: 'Xadrez', name: 'Xadrez', type: 'Individual', theme: 'handebol', periods: 1, periodSeconds: 600, allowDraw: true, minPlayers: 1, scoreButtons: [{ label: '+1 PT', pts: 1, eventType: 'ponto' }], hasBlueCard: false, defaultVenue: 'Quadra Externa 2' },
-    { id: 'Tênis de Mesa', name: 'Tênis de Mesa', type: 'Individual', theme: 'volei', periods: 3, periodSeconds: 600, allowDraw: false, minPlayers: 1, scoreButtons: [{ label: '+1 PT', pts: 1, eventType: 'ponto' }], hasBlueCard: false, defaultVenue: 'Ginásio Superior' },
-    { id: 'Cubo Mágico', name: 'Cubo Mágico', type: 'Individual', theme: 'basquete', periods: 1, periodSeconds: 300, allowDraw: false, minPlayers: 1, scoreButtons: [{ label: '+1 PT', pts: 1, eventType: 'ponto' }], hasBlueCard: false, defaultVenue: 'Ginásio Superior' },
-    { id: 'Quizz', name: 'Quizz', type: 'Individual', theme: 'handebol', periods: 1, periodSeconds: 900, allowDraw: false, minPlayers: 3, scoreButtons: [{ label: '+10 PTS', pts: 10, eventType: 'ponto' }], hasBlueCard: false, defaultVenue: 'Ginásio Superior' },
-    { id: 'FIFA', name: 'FIFA (FC)', type: 'E-sports', theme: 'futsal', periods: 2, periodSeconds: 240, allowDraw: false, minPlayers: 2, scoreButtons: [{ label: '+1 GOL', pts: 1, eventType: 'gol' }], hasBlueCard: false, defaultVenue: 'Quadra Externa 1' },
-    { id: 'Just Dance', name: 'Just Dance', type: 'E-sports', theme: 'queimada', periods: 1, periodSeconds: 300, allowDraw: false, minPlayers: 1, scoreButtons: [{ label: '+100 PTS', pts: 100, eventType: 'ponto' }], hasBlueCard: false, defaultVenue: 'Ginásio Superior' },
-    { id: 'Canto', name: 'Canto', type: 'Cultural', theme: 'queimada', periods: 1, periodSeconds: 300, allowDraw: false, minPlayers: 1, scoreButtons: [{ label: '+1 NOTA', pts: 1, eventType: 'nota' }], hasBlueCard: false, defaultVenue: 'Ginásio Superior' },
-    { id: 'Dança', name: 'Dança', type: 'Cultural', theme: 'queimada', periods: 1, periodSeconds: 300, allowDraw: false, minPlayers: 1, scoreButtons: [{ label: '+1 NOTA', pts: 1, eventType: 'nota' }], hasBlueCard: false, defaultVenue: 'Ginásio Superior' },
-    { id: 'Instrumento', name: 'Instrumento', type: 'Cultural', theme: 'basquete', periods: 1, periodSeconds: 300, allowDraw: false, minPlayers: 1, scoreButtons: [{ label: '+1 NOTA', pts: 1, eventType: 'nota' }], hasBlueCard: false, defaultVenue: 'Ginásio Superior' }
+    {
+      id: 'Xadrez', name: 'Xadrez', type: 'Individual', theme: 'handebol',
+      periods: 1, periodSeconds: 600, allowDraw: true, minPlayers: 1,
+      scoreButtons: [{ label: '+1 PT', pts: 1, eventType: 'ponto' }],
+      hasCards: false, hasBlueCard: false, defaultVenue: 'Quadra Externa 2',
+      ruleNote: 'Regras FIDE (Arts. 98º–103º). Vitória +3, Empate +1, Derrota 0. Relógio 10 min (rodadas 1–4) e 15 min (5ª rodada). Top 5 individual soma bônus (5/4/3/2/1 pts) à equipe.'
+    },
+    {
+      id: 'Tênis de Mesa', name: 'Tênis de Mesa', type: 'Individual', theme: 'volei',
+      periods: 3, periodSeconds: 600, isSetBased: true, setTargetPoints: 11, allowDraw: false, minPlayers: 1,
+      scoreButtons: [{ label: '+1 PT', pts: 1, eventType: 'ponto' }],
+      hasCards: false, hasBlueCard: false, defaultVenue: 'Ginásio Superior',
+      ruleNote: 'Individual Masc/Fem (Arts. 89º–91º). Melhor de 3 sets de 11 pontos (vantagem mín. 2 pts, saque alternado a cada 2 pontos). Eliminação simples.'
+    },
+    {
+      id: 'Cubo Mágico', name: 'Cubo Mágico', type: 'Individual', theme: 'basquete',
+      periods: 1, periodSeconds: 300, allowDraw: false, minPlayers: 1,
+      scoreButtons: [{ label: '+1 PT', pts: 1, eventType: 'ponto' }],
+      hasCards: false, hasBlueCard: false, defaultVenue: 'Ginásio Superior',
+      ruleNote: 'Individual misto 3x3x3 (Arts. 92º–97º). Limite 5 min por montagem; 3 tentativas (vale melhor tempo). 8 melhores médias avançam às quartas X1.'
+    },
+    {
+      id: 'Quizz', name: 'Quizz', type: 'Individual', theme: 'handebol',
+      periods: 1, periodSeconds: 900, allowDraw: false, minPlayers: 3, maxPlayers: 6,
+      scoreButtons: [{ label: '+10 PTS', pts: 10, eventType: 'ponto' }],
+      hasCards: false, hasBlueCard: false, defaultVenue: 'Ginásio Superior',
+      ruleNote: 'Equipes de 3 a 6 alunos por rodada (Arts. 131º–136º). 10 perguntas por rodada (assertividade e rapidez). Sem empate (nova disputa).'
+    },
+    {
+      id: 'FIFA', name: 'FIFA (FC)', type: 'E-sports', theme: 'futsal',
+      periods: 2, periodSeconds: 240, allowDraw: false, minPlayers: 2,
+      scoreButtons: [{ label: '+1 GOL', pts: 1, eventType: 'gol' }],
+      hasCards: false, hasBlueCard: false, defaultVenue: 'Quadra Externa 1',
+      ruleNote: 'FC 26 no PS4 em duplas (cada integrante joga 1 tempo — Arts. 104º–111º). 2 tempos de 4 min. Eliminação simples; empate vai direto aos pênaltis (sem prorrogação).'
+    },
+    {
+      id: 'Just Dance', name: 'Just Dance', type: 'E-sports', theme: 'queimada',
+      periods: 1, periodSeconds: 300, allowDraw: false, minPlayers: 1,
+      scoreButtons: [{ label: '+100 PTS', pts: 100, eventType: 'ponto' }],
+      hasCards: false, hasBlueCard: false, defaultVenue: 'Ginásio Superior',
+      ruleNote: 'Just Dance 2022 (Xbox One — Arts. 112º–116º). Individual ou grupo; eliminação simples. Finais (1º/2º e 3º/4º) decididas em melhor de 3 músicas.'
+    },
+    {
+      id: 'Canto', name: 'Canto', type: 'Cultural', theme: 'queimada',
+      periods: 1, periodSeconds: 300, allowDraw: false, minPlayers: 1, maxPlayers: 5,
+      scoreButtons: [{ label: '+1 NOTA', pts: 1, eventType: 'nota' }],
+      hasCards: false, hasBlueCard: false, defaultVenue: 'Ginásio Superior',
+      ruleNote: 'Playback ou a capela (Arts. 124º–126º). Até 5 alunos (máx. 3 apresentações/turma; 1 por aluno). Notas 0–10: Técnica, Ritmo, Interpretação, Musicalidade e Afinação.'
+    },
+    {
+      id: 'Dança', name: 'Dança', type: 'Cultural', theme: 'queimada',
+      periods: 1, periodSeconds: 300, allowDraw: false, minPlayers: 1, maxPlayers: 7,
+      scoreButtons: [{ label: '+1 NOTA', pts: 1, eventType: 'nota' }],
+      hasCards: false, hasBlueCard: false, defaultVenue: 'Ginásio Superior',
+      ruleNote: 'Gênero livre, até 5 min (Arts. 117º–123º). Até 7 alunos (máx. 3 apresentações/turma; 1 por aluno). Notas 0–10: Técnica, Composição, Artística e Caracterização.'
+    },
+    {
+      id: 'Instrumento', name: 'Instrumento', type: 'Cultural', theme: 'basquete',
+      periods: 1, periodSeconds: 300, allowDraw: false, minPlayers: 1, maxPlayers: 1,
+      scoreButtons: [{ label: '+1 NOTA', pts: 1, eventType: 'nota' }],
+      hasCards: false, hasBlueCard: false, defaultVenue: 'Ginásio Superior',
+      ruleNote: 'Audição individual com repertório livre (Arts. 127º–130º). Aluno traz instrumento/cabos. Notas 0–10: Técnica, Ritmo, Interpretação, Musicalidade e Afinação.'
+    }
   ];
 
   // As 16 competições oficiais do Art. 158º (+ Gincana Solidária na Classificação Geral)
@@ -175,6 +229,11 @@
       if (s.overtimeSeconds === undefined && def.overtimeSeconds !== undefined) s.overtimeSeconds = def.overtimeSeconds;
       if (s.redCardRecoverySeconds === undefined && def.redCardRecoverySeconds !== undefined) s.redCardRecoverySeconds = def.redCardRecoverySeconds;
       if (s.redCardRecoveryOnGoal === undefined && def.redCardRecoveryOnGoal !== undefined) s.redCardRecoveryOnGoal = def.redCardRecoveryOnGoal;
+      if (s.hasCards === undefined && def.hasCards !== undefined) s.hasCards = def.hasCards;
+      if (s.isSetBased === undefined && def.isSetBased !== undefined) s.isSetBased = def.isSetBased;
+      if (s.setTargetPoints === undefined && def.setTargetPoints !== undefined) s.setTargetPoints = def.setTargetPoints;
+      if (s.maxPlayers === undefined && def.maxPlayers !== undefined) s.maxPlayers = def.maxPlayers;
+      if (!s.ruleNote && def.ruleNote) s.ruleNote = def.ruleNote;
       if (s.id === 'Queimada' && Array.isArray(s.scoreButtons) && s.scoreButtons[0] && s.scoreButtons[0].label === '+1 QUEIMADO') {
         s.scoreButtons[0].label = '+1 QUEIMOU ADV.';
       }
@@ -326,6 +385,10 @@
       }
     } else if (total < cfg.minPlayers) {
       errors.push(`${modalityName} exige quórum mínimo de ${cfg.minPlayers} atleta(s) (atual: ${total}). Risco de W.O. (Art. 12º).`);
+    }
+
+    if (cfg.maxPlayers && total > cfg.maxPlayers) {
+      warnings.push(`Atenção (Regulamento): ${modalityName} prevê no máximo ${cfg.maxPlayers} atleta(s) por rodada/apresentação (marcados: ${total}).`);
     }
 
     if (cfg.type === 'Coletiva' && modalityName !== 'Queimada' && (boys === 0 || girls === 0)) {

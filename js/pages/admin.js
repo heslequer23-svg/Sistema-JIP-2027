@@ -208,6 +208,245 @@
   document.getElementById('closeRbacModal').addEventListener('click', closeUserModal);
   document.getElementById('cancelRbacModal').addEventListener('click', closeUserModal);
 
+  // =========================================================================
+  // MODAL DE SELEÇÃO INTELIGENTE DE ÁRBITRO (BUSCA COM NOMES SIMILARES)
+  // =========================================================================
+  const assignRefModal = document.getElementById('assignRefereeModal');
+  const assignRefSearch = document.getElementById('assignRefSearch');
+  const assignRefList = document.getElementById('assignRefList');
+  const assignRefHint = document.getElementById('assignRefHint');
+  let assigningMatchId = null;
+
+  function normalizeSearchText(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  // Distância de Levenshtein leve para capturar nomes similares / erros leves de digitação
+  function levenshteinDist(a, b) {
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    const prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    const curr = new Array(b.length + 1);
+    for (let i = 1; i <= a.length; i++) {
+      curr[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+      }
+      for (let j = 0; j <= b.length; j++) prev[j] = curr[j];
+    }
+    return prev[b.length];
+  }
+
+  function scoreRefereeSimilarity(user, queryRaw) {
+    const q = normalizeSearchText(queryRaw);
+    if (!q) return { matched: true, score: 100, similarOnly: false };
+
+    const normName = normalizeSearchText(user.name);
+    const normEmail = normalizeSearchText(user.email);
+    const normRole = normalizeSearchText(`${user.role} ${user.roleLabel || ''}`);
+    const fullHay = `${normName} ${normEmail} ${normRole}`;
+
+    if (normName === q || normEmail === q) return { matched: true, score: 1000, similarOnly: false };
+    if (normName.startsWith(q) || normEmail.startsWith(q)) return { matched: true, score: 850, similarOnly: false };
+    if (fullHay.includes(q)) return { matched: true, score: 700, similarOnly: false };
+
+    const qTokens = q.split(/\s+/).filter(Boolean);
+    const nameTokens = normName.split(/[^a-z0-9]+/).filter(Boolean);
+
+    // Todos os termos aparecem parcialmente
+    if (qTokens.length > 1 && qTokens.every((t) => fullHay.includes(t))) {
+      return { matched: true, score: 620, similarOnly: false };
+    }
+
+    // Similaridade fonética/ortográfica por token (captura ex.: "marselo" -> "marcelo", "fernada" -> "fernanda")
+    let bestSim = 0;
+    qTokens.forEach((qt) => {
+      if (qt.length < 2) return;
+      nameTokens.forEach((nt) => {
+        if (nt.startsWith(qt) || qt.startsWith(nt)) {
+          bestSim = Math.max(bestSim, 0.88);
+          return;
+        }
+        const maxLen = Math.max(qt.length, nt.length);
+        const dist = levenshteinDist(qt, nt.slice(0, Math.max(qt.length + 2, nt.length)));
+        const fullDist = levenshteinDist(qt, nt);
+        const bestDist = Math.min(dist, fullDist);
+        const sim = 1 - bestDist / Math.max(1, maxLen);
+        if (sim > bestSim) bestSim = sim;
+      });
+    });
+
+    if (bestSim >= 0.52) {
+      return { matched: true, score: Math.round(bestSim * 500), similarOnly: true };
+    }
+    return { matched: false, score: Math.round(bestSim * 100), similarOnly: true };
+  }
+
+  function closeAssignRefModal() {
+    if (assignRefModal) assignRefModal.classList.remove('open');
+    assigningMatchId = null;
+  }
+
+  function renderAssignRefList() {
+    if (!assignRefList || !assigningMatchId) return;
+    const state = window.JIPDB.getState();
+    const m = (state.matches || []).find((x) => x.id === assigningMatchId);
+    if (!m) return;
+
+    const query = (assignRefSearch ? assignRefSearch.value : '').trim();
+    const users = state.users || [];
+    const roleWeight = { arbitro: 0, coord: 1, master: 2 };
+
+    // Conta jogos designados e detecta conflito no mesmo dia/horário
+    const loadByUserId = new Map();
+    const conflictByUserId = new Map();
+    (state.matches || []).forEach((xm) => {
+      const uid = xm.refereeId || '';
+      const uname = normalizeSearchText(xm.referee);
+      users.forEach((u) => {
+        const isSame = (uid && uid === u.id) || (uname && uname === normalizeSearchText(u.name));
+        if (!isSame) return;
+        loadByUserId.set(u.id, (loadByUserId.get(u.id) || 0) + 1);
+        if (xm.id !== m.id && xm.day === m.day && xm.time === m.time && xm.status !== 'finalizada') {
+          conflictByUserId.set(u.id, `${xm.id} (${xm.modality} • ${xm.venue})`);
+        }
+      });
+    });
+
+    const scored = users.map((u) => {
+      const res = scoreRefereeSimilarity(u, query);
+      const isCurrent = (m.refereeId && m.refereeId === u.id) ||
+        (m.referee && normalizeSearchText(m.referee) === normalizeSearchText(u.name));
+      return { user: u, ...res, isCurrent };
+    });
+
+    let visible = scored.filter((x) => x.matched);
+    let fallbackSimilar = false;
+    if (query && !visible.length) {
+      // Nenhum match forte: ainda exibe os nomes mais similares para evitar erro
+      fallbackSimilar = true;
+      visible = [...scored].sort((a, b) => b.score - a.score).slice(0, 6);
+    } else {
+      visible.sort((a, b) => {
+        if (query && b.score !== a.score) return b.score - a.score;
+        if (a.isCurrent !== b.isCurrent) return a.isCurrent ? -1 : 1;
+        const rw = (roleWeight[a.user.role] ?? 9) - (roleWeight[b.user.role] ?? 9);
+        if (rw !== 0) return rw;
+        return a.user.name.localeCompare(b.user.name, 'pt-BR');
+      });
+    }
+
+    if (assignRefHint) {
+      if (!query) {
+        assignRefHint.innerHTML = `Exibindo <strong>${visible.length}</strong> operador(es) cadastrado(s). Clique em um nome para designar imediatamente (sem risco de erro de digitação).`;
+      } else if (fallbackSimilar) {
+        assignRefHint.innerHTML = `<span style="color:#B45309;font-weight:700;">⚠️ Nenhum nome exato para "${escapeHtml(query)}" — exibindo operadores mais similares:</span>`;
+      } else {
+        const hasApprox = visible.some((v) => v.similarOnly);
+        assignRefHint.innerHTML = `<strong>${visible.length}</strong> resultado(s) encontrado(s) para "<strong>${escapeHtml(query)}</strong>"${hasApprox ? ' (incluindo nomes similares)' : ''}:`;
+      }
+    }
+
+    assignRefList.innerHTML = visible.length ? visible.map(({ user: u, isCurrent, similarOnly }) => {
+      const count = loadByUserId.get(u.id) || 0;
+      const conflict = conflictByUserId.get(u.id);
+      return `
+        <button type="button" data-pick-ref-uid="${escapeHtml(u.id)}"
+          style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;width:100%;text-align:left;padding:0.7rem 0.9rem;border-radius:12px;border:1.5px solid ${isCurrent ? 'var(--cyan-500)' : 'var(--border)'};background:${isCurrent ? '#F0F9FF' : 'var(--surface)'};cursor:pointer;transition:border-color 0.15s,background 0.15s;">
+          <div style="min-width:0;">
+            <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
+              <strong style="font-size:0.9rem;color:var(--navy-900);">${escapeHtml(u.name)}</strong>
+              <span class="role-badge role-${escapeHtml(u.role)}" style="font-size:0.66rem;">${escapeHtml(u.roleLabel || u.role)}</span>
+              ${isCurrent ? '<span class="chip chip-done" style="font-size:0.66rem;">✓ Atual</span>' : ''}
+              ${similarOnly && query ? '<span class="chip chip-sched" style="font-size:0.64rem;">≈ Similar</span>' : ''}
+            </div>
+            <div style="font-size:0.74rem;color:var(--text-muted);margin-top:0.18rem;">
+              <span class="text-mono">${escapeHtml(u.email)}</span> • ${count} partida(s) na escala
+            </div>
+            ${conflict ? `<div style="font-size:0.72rem;color:#B45309;font-weight:700;margin-top:0.2rem;">⚠️ Atenção: já escalado às ${escapeHtml(m.time)} em ${escapeHtml(conflict)}</div>` : ''}
+          </div>
+          <span class="btn btn-xs ${isCurrent ? 'btn-cyan' : 'btn-primary'}" style="pointer-events:none;flex-shrink:0;">
+            ${isCurrent ? 'Manter' : 'Selecionar'}
+          </span>
+        </button>
+      `;
+    }).join('') : '<div class="alert alert-info" style="margin:0;">Nenhum operador cadastrado na base RBAC.</div>';
+
+    assignRefList.querySelectorAll('[data-pick-ref-uid]').forEach((cardBtn) => {
+      cardBtn.addEventListener('click', async () => {
+        const uid = cardBtn.getAttribute('data-pick-ref-uid');
+        const chosen = (state.users || []).find((u) => u.id === uid);
+        if (!chosen) return;
+        const prevRef = m.referee || 'Sem árbitro';
+        m.referee = chosen.name;
+        m.refereeId = chosen.id;
+        m.refereeEmail = chosen.email;
+        const sess = window.JIPAuth.getSession();
+        await window.JIPDB.addAuditLog(
+          sess.name,
+          sess.role,
+          'ASSIGN_REFEREE',
+          `Alterou árbitro de ${m.id} (${m.modality}: ${m.teamA} × ${m.teamB}): ${prevRef} → ${chosen.name}.`
+        );
+        closeAssignRefModal();
+        toast(`✅ Árbitro de ${m.id} atualizado para ${chosen.name}!`, 'success');
+        render();
+      });
+    });
+  }
+
+  function openAssignRefModal(matchId) {
+    const state = window.JIPDB.getState();
+    const m = (state.matches || []).find((x) => x.id === matchId);
+    if (!m || !assignRefModal) return;
+    assigningMatchId = matchId;
+    document.getElementById('assignRefModalTitle').textContent = `👤 Designar / Trocar Árbitro — ${m.id}`;
+    document.getElementById('assignRefModalSub').textContent =
+      `${m.modality} • ${m.teamA} × ${m.teamB} • ${m.venue} (${m.day.slice(5)} ${m.time}) • Atual: ${m.referee || 'Sem árbitro'}`;
+    if (assignRefSearch) assignRefSearch.value = '';
+    renderAssignRefList();
+    assignRefModal.classList.add('open');
+    if (assignRefSearch) setTimeout(() => assignRefSearch.focus(), 60);
+  }
+
+  if (assignRefModal) {
+    document.getElementById('closeAssignRefModal').addEventListener('click', closeAssignRefModal);
+    document.getElementById('cancelAssignRefModal').addEventListener('click', closeAssignRefModal);
+    assignRefModal.addEventListener('click', (e) => {
+      if (e.target === assignRefModal) closeAssignRefModal();
+    });
+    if (assignRefSearch) {
+      assignRefSearch.addEventListener('input', renderAssignRefList);
+    }
+    const btnClearRef = document.getElementById('btnClearAssignedRef');
+    if (btnClearRef) {
+      btnClearRef.addEventListener('click', async () => {
+        if (!assigningMatchId) return;
+        const state = window.JIPDB.getState();
+        const m = (state.matches || []).find((x) => x.id === assigningMatchId);
+        if (!m) return;
+        const prevRef = m.referee || 'Sem árbitro';
+        m.referee = '';
+        m.refereeId = '';
+        m.refereeEmail = '';
+        const sess = window.JIPAuth.getSession();
+        await window.JIPDB.addAuditLog(sess.name, sess.role, 'ASSIGN_REFEREE', `Removeu árbitro (${prevRef}) da partida ${m.id}.`);
+        closeAssignRefModal();
+        toast(`Árbitro removido de ${m.id}.`, 'warn');
+        render();
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && assignRefModal.classList.contains('open')) closeAssignRefModal();
+    });
+  }
+
   const btnGenProv = document.getElementById('btnGenProvPass');
   if (btnGenProv) {
     btnGenProv.addEventListener('click', () => {
@@ -460,21 +699,8 @@
     });
 
     document.querySelectorAll('[data-assign-ref]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const id = btn.getAttribute('data-assign-ref');
-        const m = state.matches.find((x) => x.id === id);
-        if (!m) return;
-        const name = prompt(`Designar árbitro principal para ${id} (nome ou e-mail do operador):`, m.referee || '');
-        if (!name || !name.trim()) return;
-        const qRef = name.trim().toLowerCase();
-        const foundUser = (state.users || []).find((u) => u.name.toLowerCase() === qRef || u.email.toLowerCase() === qRef);
-        m.referee = foundUser ? foundUser.name : name.trim();
-        m.refereeId = foundUser ? foundUser.id : '';
-        m.refereeEmail = foundUser ? foundUser.email : '';
-        const sess = window.JIPAuth.getSession();
-        await window.JIPDB.addAuditLog(sess.name, sess.role, 'ASSIGN_REFEREE', `Designou ${m.referee} para ${id}.`);
-        toast('Árbitro atualizado!', 'success');
-        render();
+      btn.addEventListener('click', () => {
+        openAssignRefModal(btn.getAttribute('data-assign-ref'));
       });
     });
 

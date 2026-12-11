@@ -379,10 +379,13 @@
       </section>
 
       <!-- Tabela Partida a Partida -->
-      <section class="card card-compact">
+      <section class="card card-compact" id="arbMatchesSection">
         <div class="card-header" style="margin-bottom:0.75rem;">
           <div>
-            <h2 class="card-title" style="font-size:0.98rem;">📋 Escala Partida a Partida</h2>
+            <div class="flex-row" style="gap:0.45rem;align-items:center;">
+              <h2 class="card-title" style="font-size:0.98rem;">📋 Escala Partida a Partida</h2>
+              <span class="chip chip-sport" id="arbFilteredCountChip" style="font-size:0.7rem;">0 jogos</span>
+            </div>
             <div class="text-muted" style="font-size:0.76rem;">Escolha o árbitro responsável por cada confronto — alertas de choque de horário aparecem automaticamente</div>
           </div>
           <div class="flex-row">
@@ -395,6 +398,7 @@
               <option value="unassigned">⚠️ Sem árbitro designado</option>
               <option value="all">Todas (incl. Finalizadas)</option>
             </select>
+            <button type="button" class="btn btn-xs btn-outline" id="btnArbClearFilters" style="display:none;" title="Limpar filtros da escala">✖️ Limpar</button>
             <button type="button" class="btn btn-xs btn-primary" id="btnPrintArbScheduleA4" title="Imprimir prancheta A4 com os filtros atuais">🖨️ Imprimir A4</button>
           </div>
         </div>

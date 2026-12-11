@@ -941,17 +941,66 @@
       return dots.join('');
     };
 
-    const penaltyKickerOpts = (teamName, presentIds, kicks, suggestedGender) => {
+    const penaltyKickerOpts = (teamName, presentIds, kicks, requiredGender) => {
       const all = (state.athletes || []).filter((a) => a.className === teamName && isEligibleForMatchModality(a, m));
-      const list = (presentIds && presentIds.length ? all.filter((a) => presentIds.includes(a.id)) : all)
+      const baseList = (presentIds && presentIds.length ? all.filter((a) => presentIds.includes(a.id)) : all)
         .sort((a, b) => Number(a.number) - Number(b.number));
-      const usedIds = new Set((kicks || []).map((k) => k.athleteId).filter(Boolean));
-      const hint = suggestedGender ? ` (sugerido: ${suggestedGender})` : '';
-      return `<option value="">-- Cobrador${hint} --</option>` + list.map((a) => {
-        const already = usedIds.has(a.id);
-        const matchG = suggestedGender && a.gender === suggestedGender ? '★ ' : '';
-        return `<option value="${escapeHtml(a.id)}">${matchG}#${escapeHtml(a.number)} ${escapeHtml(a.fullName)} (${a.gender[0]})${already ? ' [já cobrou]' : ''}</option>`;
+
+      // Arts. 63º, 75º e 88º: quando a modalidade exige alternância F/M, filtra estritamente pelo gênero da vez
+      let filteredList = baseList;
+      let fallbackUsed = false;
+      if (requiredGender) {
+        const byGenderPresent = baseList.filter((a) => a.gender === requiredGender);
+        if (byGenderPresent.length) {
+          filteredList = byGenderPresent;
+        } else {
+          const byGenderAll = all
+            .filter((a) => a.gender === requiredGender)
+            .sort((a, b) => Number(a.number) - Number(b.number));
+          if (byGenderAll.length) {
+            filteredList = byGenderAll;
+          } else {
+            fallbackUsed = true;
+          }
+        }
+      }
+
+      // Cobradores diferentes no ciclo atual (Arts. 63º / 75º): desabilita quem já bateu até todos do gênero baterem
+      const genderKicks = requiredGender
+        ? (kicks || []).filter((k) => !k.gender || k.gender === requiredGender)
+        : (kicks || []);
+      const cycleLen = filteredList.length || 1;
+      const cycleStart = Math.floor(genderKicks.length / cycleLen) * cycleLen;
+      const usedInCycle = new Set(genderKicks.slice(cycleStart).map((k) => k.athleteId).filter(Boolean));
+      const allUsed = filteredList.length > 0 && filteredList.every((a) => usedInCycle.has(a.id));
+
+      const sorted = [...filteredList].sort((a, b) => {
+        const ua = !allUsed && usedInCycle.has(a.id) ? 1 : 0;
+        const ub = !allUsed && usedInCycle.has(b.id) ? 1 : 0;
+        return ua - ub || Number(a.number) - Number(b.number);
+      });
+
+      const placeholder = requiredGender
+        ? (fallbackUsed
+          ? `-- Sem atletas ${requiredGender} escalados (elenco completo) --`
+          : requiredGender === 'Feminino'
+            ? `-- Cobradora (somente Feminino • ${filteredList.length}) --`
+            : `-- Cobrador (somente Masculino • ${filteredList.length}) --`)
+        : `-- Selecione o cobrador (${filteredList.length}) --`;
+
+      return `<option value="">${escapeHtml(placeholder)}</option>` + sorted.map((a) => {
+        const already = !allUsed && usedInCycle.has(a.id);
+        return `<option value="${escapeHtml(a.id)}" ${already ? 'disabled' : ''}>#${escapeHtml(a.number)} ${escapeHtml(a.fullName)}${already ? ' [já cobrou]' : ''}</option>`;
       }).join('');
+    };
+
+    const renderNextGenderPill = (nextGender) => {
+      if (!nextGender) return '';
+      const isFem = nextGender === 'Feminino';
+      const bg = isFem ? 'rgba(236,72,153,0.22)' : 'rgba(59,130,246,0.22)';
+      const border = isFem ? 'rgba(244,114,182,0.55)' : 'rgba(96,165,250,0.55)';
+      const color = isFem ? '#FBCFE8' : '#BFDBFE';
+      return `<div style="text-align:center;font-size:0.74rem;font-weight:800;padding:0.22rem 0.55rem;border-radius:999px;background:${bg};border:1px solid ${border};color:${color};">${isFem ? '♀ Cobrança da vez: FEMININO' : '♂ Cobrança da vez: MASCULINO'}</div>`;
     };
 
     const penaltyPanelHtml = penActive && penEval ? `
@@ -981,7 +1030,7 @@
             <div style="text-align:center;font-weight:900;color:#93C5FD;">${escapeHtml(formatTeamLabel(state, m.teamA))}</div>
             <div class="penalty-score-big">${penEval.goalsA}</div>
             <div class="penalty-dots">${renderPenaltyDots(penEval.kicksA, penEval.regularKicks, penCfg.alternateGender)}</div>
-            ${penCfg.alternateGender && !penEval.winner ? `<div style="text-align:center;font-size:0.74rem;color:#FDE68A;font-weight:700;">Próxima cobrança: ${escapeHtml(penEval.nextGenderA)}</div>` : ''}
+            ${penCfg.alternateGender && !penEval.winner ? renderNextGenderPill(penEval.nextGenderA) : ''}
             <select id="penKickerA" class="select" style="background:#0F294A;color:#fff;border-color:rgba(255,255,255,0.22);min-height:36px;font-size:0.82rem;" ${isFinal || penEval.winner ? 'disabled' : ''}>
               ${penaltyKickerOpts(m.teamA, m.presentA, penEval.kicksA, penEval.nextGenderA)}
             </select>
@@ -1001,7 +1050,7 @@
             <div style="text-align:center;font-weight:900;color:#FDE047;">${escapeHtml(formatTeamLabel(state, m.teamB))}</div>
             <div class="penalty-score-big">${penEval.goalsB}</div>
             <div class="penalty-dots">${renderPenaltyDots(penEval.kicksB, penEval.regularKicks, penCfg.alternateGender)}</div>
-            ${penCfg.alternateGender && !penEval.winner ? `<div style="text-align:center;font-size:0.74rem;color:#FDE68A;font-weight:700;">Próxima cobrança: ${escapeHtml(penEval.nextGenderB)}</div>` : ''}
+            ${penCfg.alternateGender && !penEval.winner ? renderNextGenderPill(penEval.nextGenderB) : ''}
             <select id="penKickerB" class="select" style="background:#0F294A;color:#fff;border-color:rgba(255,255,255,0.22);min-height:36px;font-size:0.82rem;" ${isFinal || penEval.winner ? 'disabled' : ''}>
               ${penaltyKickerOpts(m.teamB, m.presentB, penEval.kicksB, penEval.nextGenderB)}
             </select>
@@ -1256,8 +1305,18 @@
         if (!m.penalties) return;
         const ord = m.penalties.order || [];
         const lastSide = ord.pop() || ((m.penalties.kicksB || []).length >= (m.penalties.kicksA || []).length ? 'B' : 'A');
+        const teamUndone = lastSide === 'A' ? m.teamA : m.teamB;
         if (lastSide === 'A' && m.penalties.kicksA.length) m.penalties.kicksA.pop();
         else if (lastSide === 'B' && m.penalties.kicksB.length) m.penalties.kicksB.pop();
+        if (Array.isArray(m.events) && m.events.length) {
+          for (let i = m.events.length - 1; i >= 0; i--) {
+            const ev = m.events[i];
+            if (ev && ev.team === teamUndone && (ev.type === 'penalti_gol' || ev.type === 'penalti_perdido')) {
+              m.events.splice(i, 1);
+              break;
+            }
+          }
+        }
         const evAfter = evaluatePenaltyShootout(m.penalties, m.teamA, m.teamB, m.modality);
         m.penalties.winner = evAfter.winner;
         await window.JIPDB.saveState('PENALTIES_UNDO');
@@ -1288,11 +1347,12 @@
         const arr = side === 'A' ? m.penalties.kicksA : m.penalties.kicksB;
         m.penalties.order = m.penalties.order || [];
 
+        const expectedGender = penCfg.alternateGender ? (arr.length % 2 === 0 ? 'Feminino' : 'Masculino') : '';
         arr.push({
           scored,
           athleteId: ath ? ath.id : '',
-          athleteName: ath ? `#${ath.number} ${ath.fullName}` : `Cobrador #${arr.length + 1}`,
-          gender: ath ? ath.gender : ''
+          athleteName: ath ? `#${ath.number} ${ath.fullName}` : `${expectedGender === 'Feminino' ? 'Cobradora' : 'Cobrador'} #${arr.length + 1}`,
+          gender: ath ? ath.gender : expectedGender
         });
         m.penalties.order.push(side);
 

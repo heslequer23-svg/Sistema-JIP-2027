@@ -447,6 +447,232 @@
     });
   }
 
+  // =========================================================================
+  // MODAL DE SELEÇÃO INTELIGENTE PARA SUSPENSÃO MANUAL (NOMES SIMILARES)
+  // =========================================================================
+  const addSuspModal = document.getElementById('addSuspensionModal');
+  const suspSearchInput = document.getElementById('suspAthleteSearch');
+  const suspClassFilter = document.getElementById('suspClassFilter');
+  const suspSearchHint = document.getElementById('suspSearchHint');
+  const suspAthleteList = document.getElementById('suspAthleteList');
+  const suspSelectedBanner = document.getElementById('suspSelectedBanner');
+  const suspReasonInput = document.getElementById('suspReasonInput');
+  const btnConfirmAddSusp = document.getElementById('btnConfirmAddSusp');
+  let selectedSuspAthleteId = null;
+
+  function scoreAthleteSimilarity(ath, queryRaw) {
+    const q = normalizeSearchText(queryRaw).replace(/^#/, '');
+    if (!q) return { matched: true, score: 100, similarOnly: false };
+
+    const normName = normalizeSearchText(ath.fullName);
+    const normBack = normalizeSearchText(ath.backName || '');
+    const normClass = normalizeSearchText(ath.className);
+    const normNum = String(ath.number || '').trim();
+    const fullHay = `${normNum} ${normName} ${normBack} ${normClass}`;
+
+    if (normName === q || normNum === q) return { matched: true, score: 1000, similarOnly: false };
+    if (normName.startsWith(q) || normBack.startsWith(q)) return { matched: true, score: 860, similarOnly: false };
+    if (fullHay.includes(q)) return { matched: true, score: 720, similarOnly: false };
+
+    const qTokens = q.split(/\s+/).filter(Boolean);
+    const nameTokens = `${normName} ${normBack}`.split(/[^a-z0-9]+/).filter(Boolean);
+
+    if (qTokens.length > 1 && qTokens.every((t) => fullHay.includes(t))) {
+      return { matched: true, score: 650, similarOnly: false };
+    }
+
+    let bestSim = 0;
+    qTokens.forEach((qt) => {
+      if (qt.length < 2) return;
+      nameTokens.forEach((nt) => {
+        if (nt.startsWith(qt) || qt.startsWith(nt)) {
+          bestSim = Math.max(bestSim, 0.88);
+          return;
+        }
+        const maxLen = Math.max(qt.length, nt.length);
+        const dist = levenshteinDist(qt, nt.slice(0, Math.max(qt.length + 2, nt.length)));
+        const fullDist = levenshteinDist(qt, nt);
+        const bestDist = Math.min(dist, fullDist);
+        const sim = 1 - bestDist / Math.max(1, maxLen);
+        if (sim > bestSim) bestSim = sim;
+      });
+    });
+
+    if (bestSim >= 0.56) {
+      return { matched: true, score: Math.round(bestSim * 500), similarOnly: true };
+    }
+    return { matched: false, score: Math.round(bestSim * 100), similarOnly: true };
+  }
+
+  function closeAddSuspModal() {
+    if (addSuspModal) addSuspModal.classList.remove('open');
+    selectedSuspAthleteId = null;
+  }
+
+  function updateSuspSelectionUi(state) {
+    const ath = selectedSuspAthleteId ? (state.athletes || []).find((a) => a.id === selectedSuspAthleteId) : null;
+    if (suspSelectedBanner) {
+      if (ath) {
+        suspSelectedBanner.style.display = 'block';
+        suspSelectedBanner.innerHTML = `⛔ <strong>Aluno selecionado:</strong> #${escapeHtml(ath.number)} <strong>${escapeHtml(ath.fullName)}</strong> (${escapeHtml(ath.className)} • ${ath.gender === 'Feminino' ? 'Fem.' : 'Masc.'})`;
+      } else {
+        suspSelectedBanner.style.display = 'none';
+        suspSelectedBanner.innerHTML = '';
+      }
+    }
+    if (btnConfirmAddSusp) {
+      btnConfirmAddSusp.disabled = !ath;
+      btnConfirmAddSusp.textContent = ath ? `⛔ Suspender #${ath.number} ${ath.fullName.split(' ')[0]}` : '⛔ Confirmar Suspensão';
+    }
+  }
+
+  function renderSuspAthleteList() {
+    if (!suspAthleteList) return;
+    const state = window.JIPDB.getState();
+    const query = (suspSearchInput ? suspSearchInput.value : '').trim();
+    const classVal = suspClassFilter ? suspClassFilter.value : 'all';
+
+    const pool = (state.athletes || []).filter((a) => classVal === 'all' || a.className === classVal);
+    const scored = pool.map((a) => {
+      const res = scoreAthleteSimilarity(a, query);
+      const susp = getAthleteSuspensionStatus(a, state.matches, state.suspensions);
+      return { ath: a, ...res, alreadySuspended: susp.suspended, suspReason: susp.reason };
+    });
+
+    let visible = scored.filter((x) => x.matched);
+    let fallbackSimilar = false;
+    if (query && !visible.length) {
+      fallbackSimilar = true;
+      visible = [...scored].sort((a, b) => b.score - a.score).slice(0, 10);
+    } else {
+      visible.sort((a, b) => {
+        if (a.ath.id === selectedSuspAthleteId) return -1;
+        if (b.ath.id === selectedSuspAthleteId) return 1;
+        if (query && b.score !== a.score) return b.score - a.score;
+        if (a.alreadySuspended !== b.alreadySuspended) return a.alreadySuspended ? 1 : -1;
+        const cCmp = String(a.ath.className || '').localeCompare(String(b.ath.className || ''), 'pt-BR');
+        if (cCmp !== 0) return cCmp;
+        return Number(a.ath.number) - Number(b.ath.number);
+      });
+    }
+
+    const totalFound = visible.length;
+    const shown = visible.slice(0, 35);
+
+    if (suspSearchHint) {
+      if (!query) {
+        suspSearchHint.innerHTML = `Exibindo <strong>${shown.length}</strong> de <strong>${totalFound}</strong> aluno(s)${classVal !== 'all' ? ` da turma <strong>${escapeHtml(classVal)}</strong>` : ''}. Digite o nome ou filtre a turma para encontrar rapidamente.`;
+      } else if (fallbackSimilar) {
+        suspSearchHint.innerHTML = `<span style="color:#B45309;font-weight:700;">⚠️ Nenhum nome exato para "${escapeHtml(query)}" — exibindo alunos com nomes mais similares:</span>`;
+      } else {
+        const hasApprox = shown.some((x) => x.similarOnly);
+        suspSearchHint.innerHTML = `<strong>${totalFound}</strong> aluno(s) encontrado(s) para "<strong>${escapeHtml(query)}</strong>"${hasApprox ? ' (incluindo nomes similares)' : ''}${totalFound > shown.length ? ` — mostrando os ${shown.length} mais relevantes` : ''}:`;
+      }
+    }
+
+    suspAthleteList.innerHTML = shown.length ? shown.map(({ ath, similarOnly, alreadySuspended, suspReason }) => {
+      const isSelected = ath.id === selectedSuspAthleteId;
+      const modsTxt = (ath.modalities || []).slice(0, 4).join(', ');
+      return `
+        <button type="button" data-pick-susp-ath="${escapeHtml(ath.id)}" ${alreadySuspended ? 'disabled' : ''}
+          style="display:flex;justify-content:space-between;align-items:center;gap:0.7rem;width:100%;text-align:left;padding:0.6rem 0.85rem;border-radius:11px;border:1.5px solid ${isSelected ? '#DC2626' : alreadySuspended ? '#E2E8F0' : 'var(--border)'};background:${isSelected ? '#FEF2F2' : alreadySuspended ? '#F8FAFC' : 'var(--surface)'};opacity:${alreadySuspended ? '0.68' : '1'};cursor:${alreadySuspended ? 'not-allowed' : 'pointer'};">
+          <div style="min-width:0;">
+            <div style="display:flex;align-items:center;gap:0.38rem;flex-wrap:wrap;">
+              <strong style="font-size:0.88rem;color:var(--navy-900);">#${escapeHtml(ath.number)} ${escapeHtml(ath.fullName)}</strong>
+              <span class="chip chip-sport" style="font-size:0.66rem;">${escapeHtml(ath.className)}</span>
+              <span style="font-size:0.7rem;color:var(--text-muted);font-weight:700;">${ath.gender === 'Feminino' ? 'Fem.' : 'Masc.'}</span>
+              ${isSelected ? '<span class="chip chip-susp" style="font-size:0.65rem;">✓ Selecionado</span>' : ''}
+              ${similarOnly && query ? '<span class="chip chip-sched" style="font-size:0.64rem;">≈ Similar</span>' : ''}
+              ${alreadySuspended ? `<span class="chip chip-susp" style="font-size:0.64rem;" title="${escapeHtml(suspReason || '')}">⛔ Já suspenso</span>` : ''}
+            </div>
+            ${modsTxt ? `<div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(modsTxt)}</div>` : ''}
+          </div>
+          <span class="btn btn-xs ${alreadySuspended ? 'btn-outline' : isSelected ? 'btn-danger' : 'btn-outline'}" style="pointer-events:none;flex-shrink:0;">
+            ${alreadySuspended ? 'Suspenso' : isSelected ? '✓ Escolhido' : 'Escolher'}
+          </span>
+        </button>
+      `;
+    }).join('') : '<div class="alert alert-info" style="margin:0;">Nenhum aluno cadastrado para este filtro.</div>';
+
+    suspAthleteList.querySelectorAll('[data-pick-susp-ath]').forEach((cardBtn) => {
+      cardBtn.addEventListener('click', () => {
+        selectedSuspAthleteId = cardBtn.getAttribute('data-pick-susp-ath');
+        updateSuspSelectionUi(state);
+        renderSuspAthleteList();
+      });
+    });
+
+    updateSuspSelectionUi(state);
+  }
+
+  function openAddSuspModal() {
+    if (!addSuspModal) return;
+    const state = window.JIPDB.getState();
+    selectedSuspAthleteId = null;
+
+    if (suspClassFilter) {
+      const classes = [...new Set((state.athletes || []).map((a) => a.className).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      suspClassFilter.innerHTML = '<option value="all">Todas as turmas</option>' +
+        classes.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      suspClassFilter.value = 'all';
+    }
+    if (suspSearchInput) suspSearchInput.value = '';
+    if (suspReasonInput) suspReasonInput.value = 'Decisão disciplinar da Comissão (Art. 33º)';
+
+    renderSuspAthleteList();
+    addSuspModal.classList.add('open');
+    if (suspSearchInput) setTimeout(() => suspSearchInput.focus(), 60);
+  }
+
+  if (addSuspModal) {
+    document.getElementById('closeAddSuspModal').addEventListener('click', closeAddSuspModal);
+    document.getElementById('cancelAddSuspModal').addEventListener('click', closeAddSuspModal);
+    addSuspModal.addEventListener('click', (e) => {
+      if (e.target === addSuspModal) closeAddSuspModal();
+    });
+    if (suspSearchInput) suspSearchInput.addEventListener('input', renderSuspAthleteList);
+    if (suspClassFilter) suspClassFilter.addEventListener('change', renderSuspAthleteList);
+
+    document.querySelectorAll('#suspReasonPresets [data-susp-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (suspReasonInput) suspReasonInput.value = btn.getAttribute('data-susp-preset') || '';
+      });
+    });
+
+    if (btnConfirmAddSusp) {
+      btnConfirmAddSusp.addEventListener('click', async () => {
+        const state = window.JIPDB.getState();
+        const found = (state.athletes || []).find((a) => a.id === selectedSuspAthleteId);
+        if (!found) return toast('Selecione um aluno da lista antes de confirmar.', 'warn');
+        const reason = (suspReasonInput ? suspReasonInput.value : '').trim();
+        if (!reason) return toast('Informe o motivo oficial da suspensão.', 'warn');
+
+        state.suspensions = state.suspensions || [];
+        state.suspensions.push({
+          athleteId: found.id,
+          reason,
+          active: true,
+          createdAt: new Date().toISOString()
+        });
+        const sess = window.JIPAuth.getSession();
+        await window.JIPDB.addAuditLog(
+          sess.name,
+          sess.role,
+          'ADD_SUSPENSION',
+          `Suspendeu manualmente #${found.number} ${found.fullName} (${found.className}): ${reason}`
+        );
+        closeAddSuspModal();
+        toast(`⛔ ${found.fullName} (${found.className}) bloqueado automaticamente no checklist pré-jogo!`, 'warn');
+        render();
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && addSuspModal.classList.contains('open')) closeAddSuspModal();
+    });
+  }
+
   const btnGenProv = document.getElementById('btnGenProvPass');
   if (btnGenProv) {
     btnGenProv.addEventListener('click', () => {
@@ -1262,23 +1488,8 @@
     render();
   });
 
-  // Adicionar Suspensão Manual
-  document.getElementById('btnAddSuspension').addEventListener('click', async () => {
-    const state = window.JIPDB.getState();
-    const query = prompt('Digite parte do nome do aluno para suspender:');
-    if (!query || !query.trim()) return;
-    const found = (state.athletes || []).find((a) => a.fullName.toLowerCase().includes(query.trim().toLowerCase()));
-    if (!found) return toast('Atleta não encontrado na base.', 'error');
-    const reason = prompt(`Motivo da suspensão para ${found.fullName} (${found.className}):`, 'Decisão disciplinar da Comissão (Art. 33º)');
-    if (!reason) return;
-
-    state.suspensions = state.suspensions || [];
-    state.suspensions.push({ athleteId: found.id, reason: reason.trim(), active: true, createdAt: new Date().toISOString() });
-    const sess = window.JIPAuth.getSession();
-    await window.JIPDB.addAuditLog(sess.name, sess.role, 'ADD_SUSPENSION', `Suspendeu manualmente ${found.fullName} (${found.className}): ${reason.trim()}`);
-    toast(`${found.fullName} bloqueado automaticamente no checklist pré-jogo!`, 'warn');
-    render();
-  });
+  // Adicionar Suspensão Manual (abre modal inteligente com busca por nomes similares)
+  document.getElementById('btnAddSuspension').addEventListener('click', openAddSuspModal);
 
   // Adicionar Operador RBAC (abre modal com perfis predefinidos e seleção de categorias)
   document.getElementById('btnAddUser').addEventListener('click', () => openUserModal(null));

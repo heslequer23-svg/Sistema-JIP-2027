@@ -417,6 +417,52 @@
     </div>
   </div>
 
+  <!-- Modal Nova Turma / Equipe -->
+  <div class="modal-backdrop" id="addClassModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <div>
+          <h3>+ Nova Turma / Equipe</h3>
+          <div style="font-size:0.78rem;color:#93C5FD;">Cadastre uma nova turma oficial para convocações e chaveamentos</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" id="closeAddClassModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+      </div>
+      <form id="addClassForm">
+        <div class="modal-body">
+          <div class="field mb-2">
+            <label for="newClassName">Nome da Turma / Equipe</label>
+            <input id="newClassName" class="input" type="text" maxlength="24" required placeholder='Ex: "6º E", "7º F", "9º F"'>
+          </div>
+          <div class="grid-2 mb-2">
+            <div class="field" style="margin:0;">
+              <label for="newClassGrade">Série</label>
+              <select id="newClassGrade" class="select" required>
+                <option value="6º Ano">6º Ano</option>
+                <option value="7º Ano">7º Ano</option>
+                <option value="8º Ano">8º Ano</option>
+                <option value="9º Ano">9º Ano</option>
+              </select>
+            </div>
+            <div class="field" id="newClassGroup9Wrap" style="margin:0;display:none;">
+              <label for="newClassGroup9">Grupo do 9º Ano</label>
+              <select id="newClassGroup9" class="select">
+                <option value="A">Grupo A</option>
+                <option value="B">Grupo B</option>
+              </select>
+            </div>
+          </div>
+          <div id="newClassCatPreview" class="alert alert-info" style="margin:0;padding:0.5rem 0.75rem;font-size:0.8rem;">
+            Categoria olímpica: <strong>6º/7º Ano</strong>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="cancelAddClassModal">Cancelar</button>
+          <button type="submit" class="btn btn-success">💾 Criar Turma</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="./js/rules.js"></script>
   <script src="./js/seed.js"></script>
   <script src="./js/db.js"></script>

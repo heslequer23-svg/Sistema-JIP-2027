@@ -45,8 +45,21 @@
       </button>
     </div>
 
-    <!-- Aba 1: Operação (Suspensões, Contas RBAC e Intervenção em Partidas) -->
+    <!-- Aba 1: Operação (Prontidão, Suspensões, Contas RBAC e Intervenção em Partidas) -->
     <div id="panelOperacao" class="no-print" role="tabpanel" aria-labelledby="tabBtnOperacao" data-admin-panel="operacao">
+      <!-- Checklist de Prontidão Pré-Evento (Pré-JIP 2027) -->
+      <section class="card card-compact mb-2" id="preEventReadinessCard">
+        <div class="card-header" style="margin-bottom:0.65rem;">
+          <div>
+            <h2 class="card-title" style="font-size:0.96rem;">🚦 Painel de Prontidão Pré-Evento (Pré-JIP 2027)</h2>
+            <div class="text-muted" style="font-size:0.76rem;">Diagnóstico automático de arbitragem, quórum mínimo das turmas, segurança das contas e grade oficial</div>
+          </div>
+          <span class="chip chip-sched" id="readinessOverallChip">Verificando...</span>
+        </div>
+        <div class="grid-4" id="readinessCardsGrid" style="gap:0.65rem;"></div>
+        <div id="readinessDetailsWrap" style="margin-top:0.55rem;"></div>
+      </section>
+
       <!-- Controle de Suspensões e Usuários RBAC -->
       <section class="admin-split mb-2">
         <div class="card card-compact">

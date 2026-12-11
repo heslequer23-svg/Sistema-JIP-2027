@@ -8,23 +8,40 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./assets/styles.css">
+  <style>
+    .print-only { display: none; }
+    @media print {
+      #jip-topbar, .no-print, [data-vidro-panel], .jip-ai-fab, .jip-ai-drawer, .modal-backdrop { display: none !important; }
+      body { background: #FFFFFF !important; }
+      .container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      .print-only { display: block !important; }
+      .court-sheet-page { page-break-after: always; padding: 8mm 10mm; color: #0F172A; font-family: "Segoe UI", Arial, sans-serif; }
+      .court-sheet-page:last-child { page-break-after: auto; }
+      .court-sheet-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 9pt; }
+      .court-sheet-table th, .court-sheet-table td { border: 1px solid #334155; padding: 5px 6px; text-align: left; }
+      .court-sheet-table th { background: #0B2545 !important; color: #FFFFFF !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
 </head>
 <body>
   <div id="jip-topbar"></div>
 
   <main class="container">
-    <div class="page-header" style="margin-bottom:1rem;">
+    <div class="page-header no-print" style="margin-bottom:1rem;">
       <div>
         <h1 class="page-title">🏢 Sala de Vidro — Catálogo &amp; Contingência</h1>
         <p class="page-subtitle">Remaneje locais em caso de imprevistos, mova jogos na Grade Rápida, decrete W.O. oficial e gerencie esportes, modalidades e arenas</p>
       </div>
+      <div class="flex-row" style="gap:0.45rem;">
+        <button type="button" class="btn btn-sm btn-primary" id="btnOpenPrintScheduleModal">🖨️ Escala de Quadra (A4)</button>
+      </div>
     </div>
 
     <!-- KPIs Operacionais da Sala de Vidro -->
-    <section class="kpi-grid" id="vidroKpis" style="margin-bottom:1.15rem;"></section>
+    <section class="kpi-grid no-print" id="vidroKpis" style="margin-bottom:1.15rem;"></section>
 
     <!-- Navegação por Abas -->
-    <div class="tabs" id="vidroTabs" role="tablist" aria-label="Seções da Sala de Vidro">
+    <div class="tabs no-print" id="vidroTabs" role="tablist" aria-label="Seções da Sala de Vidro">
       <button type="button" class="tab-btn active" role="tab" id="tabBtnRemanejar" aria-selected="true" aria-controls="panelRemanejar" data-vidro-tab="remanejar">
         🔄 Remanejar Locais
       </button>
@@ -51,7 +68,7 @@
     <!-- =================================================================== -->
     <!-- ABA 1: REMANEJAR LOCAIS (CONTINGÊNCIA E IMPREVISTOS)                -->
     <!-- =================================================================== -->
-    <div id="panelRemanejar" role="tabpanel" aria-labelledby="tabBtnRemanejar" data-vidro-panel="remanejar">
+    <div id="panelRemanejar" class="no-print" role="tabpanel" aria-labelledby="tabBtnRemanejar" data-vidro-panel="remanejar">
       <section class="card mb-2">
         <div class="card-header" style="margin-bottom:0.85rem;">
           <div>
@@ -378,6 +395,7 @@
               <option value="unassigned">⚠️ Sem árbitro designado</option>
               <option value="all">Todas (incl. Finalizadas)</option>
             </select>
+            <button type="button" class="btn btn-xs btn-primary" id="btnPrintArbScheduleA4" title="Imprimir prancheta A4 com os filtros atuais">🖨️ Imprimir A4</button>
           </div>
         </div>
         <div class="table-wrap">
@@ -741,6 +759,44 @@
       </form>
     </div>
   </div>
+
+  <!-- Modal Configurar & Imprimir Escala de Quadra A4 (Prancheta de Backup) -->
+  <div class="modal-backdrop no-print" id="printCourtScheduleModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <div>
+          <h3>🖨️ Escala de Quadra A4 (Backup Físico)</h3>
+          <div style="font-size:0.78rem;color:#93C5FD;">Gere uma folha A4 por arena com horários, confrontos, árbitros e espaço de placar</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" id="closePrintScheduleModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field mb-2">
+          <label for="printSchedDay">Dia do Evento</label>
+          <select id="printSchedDay" class="select"></select>
+        </div>
+        <div class="field mb-2">
+          <label for="printSchedVenue">Local / Arena</label>
+          <select id="printSchedVenue" class="select"></select>
+        </div>
+        <div class="field mb-2">
+          <label for="printSchedScope">Partidas incluídas</label>
+          <select id="printSchedScope" class="select">
+            <option value="all">Todas as partidas do filtro (incl. finalizadas)</option>
+            <option value="open">Somente partidas abertas (Agendadas + Ao Vivo)</option>
+          </select>
+        </div>
+        <div id="printSchedPreviewInfo" class="alert alert-info" style="margin:0;padding:0.55rem 0.8rem;font-size:0.82rem;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="cancelPrintScheduleModal">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btnRunCourtPrintA4">🖨️ Imprimir Escala A4</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Folha A4 dedicada para Impressão de Escala de Quadra -->
+  <section id="courtSchedulePrintSheet" class="print-only"></section>
 
   <script src="./js/rules.js"></script>
   <script src="./js/seed.js"></script>

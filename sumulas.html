@@ -110,6 +110,54 @@
     </div>
   </div>
 
+  <!-- Modal de Retificação Master de Súmula -->
+  <div class="modal-backdrop no-print" id="rectifySumulaModal" style="z-index:1100;">
+    <div class="modal" style="max-width:540px;">
+      <div class="modal-header" style="background:linear-gradient(135deg,#92400E,#D97706);">
+        <div>
+          <h3 id="rectifyModalTitle">🛠️ Retificar Súmula (Master)</h3>
+          <div id="rectifyModalSub" style="font-size:0.78rem;color:#FEF3C7;">Toda retificação é registrada no histórico oficial da súmula e nos logs de auditoria</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" id="closeRectifyModal" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.32);">✕</button>
+      </div>
+      <form id="rectifySumulaForm">
+        <div class="modal-body">
+          <div class="grid-2 mb-2" style="background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:0.85rem;">
+            <div class="field" style="margin:0;">
+              <label for="rectScoreA" id="rectLabelA">Placar Equipe A</label>
+              <input id="rectScoreA" class="input text-mono" type="number" min="0" max="999" required style="font-size:1.35rem;font-weight:900;text-align:center;">
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="rectScoreB" id="rectLabelB">Placar Equipe B</label>
+              <input id="rectScoreB" class="input text-mono" type="number" min="0" max="999" required style="font-size:1.35rem;font-weight:900;text-align:center;">
+            </div>
+          </div>
+
+          <div id="rectWoWrap" class="alert alert-warn mb-2" style="display:none;padding:0.6rem 0.85rem;font-size:0.82rem;">
+            <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;margin:0;">
+              <input type="checkbox" id="rectRemoveWo" style="width:17px;height:17px;">
+              <span id="rectWoText">Remover marcação de W.O. e considerar placar jogado</span>
+            </label>
+          </div>
+
+          <div class="field" style="margin:0;">
+            <label for="rectReason">📝 Justificativa obrigatória para auditoria Master</label>
+            <div id="rectReasonPresets" style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.45rem;">
+              <button type="button" class="btn btn-xs btn-outline" data-rect-preset="Correção de erro de lançamento da mesa">Erro de lançamento</button>
+              <button type="button" class="btn btn-xs btn-outline" data-rect-preset="Decisão oficial da Comissão Organizadora">Decisão da Comissão</button>
+              <button type="button" class="btn btn-xs btn-outline" data-rect-preset="Conferência com súmula física / vídeo">Conferência súmula física</button>
+            </div>
+            <textarea id="rectReason" class="textarea" rows="3" required placeholder="Descreva claramente o motivo da retificação..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="cancelRectifyModal">Cancelar</button>
+          <button type="submit" class="btn btn-warning">💾 Confirmar Retificação</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Área Dedicada para Impressão A4 Folha Única -->
   <section id="a4PrintSheet" class="print-only"></section>
 

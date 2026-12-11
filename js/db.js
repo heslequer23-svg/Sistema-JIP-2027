@@ -639,21 +639,25 @@
       notify('STATE_CHANGED', { reason, payload });
     },
 
-    async publishLiveState(liveState, popupEvent = null) {
+    async publishLiveState(liveState, popupEvent = null, opts = {}) {
       if (!memoryState) return;
+      const lightTick = Boolean(opts && opts.lightTick);
       const stampedPopup = popupEvent
         ? { ...popupEvent, ts: popupEvent.ts || `${Date.now()}_${Math.random().toString(36).slice(2, 6)}` }
         : null;
       const nowTs = Date.now();
       lastLiveUpdatedAt = nowTs;
       memoryState.liveState = { ...liveState, lastPopup: stampedPopup, updatedAt: nowTs };
-      await idbSet('main', memoryState);
+      if (!lightTick) {
+        await idbSet('main', memoryState);
+      }
 
       const packet = {
         type: 'LIVE_EVENT',
         liveState: memoryState.liveState,
         payload: stampedPopup,
-        timestamp: nowTs
+        timestamp: nowTs,
+        lightTick
       };
 
       if (bc) {
@@ -662,7 +666,9 @@
       if (ws && ws.readyState === WebSocket.OPEN) {
         try { ws.send(JSON.stringify(packet)); } catch (_) {}
       }
-      pushToServer('LIVE_EVENT', popupEvent);
+      if (!lightTick || serverAvailable) {
+        pushToServer('LIVE_EVENT', popupEvent);
+      }
       notify('LIVE_EVENT', packet);
     },
 

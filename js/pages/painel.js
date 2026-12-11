@@ -113,6 +113,12 @@
     return list.sort((a, b) => Number(a.number) - Number(b.number));
   }
 
+  function resolveAutoIndividualAthlete(m, state, teamName) {
+    const list = getTeamMatchAthletes(m, state, teamName);
+    if (list.length === 1) return list[0];
+    return null;
+  }
+
   function getCurrentPeriodDuration(m, cfg) {
     if (m.modality === 'Voleibol' && m.currentPeriod === 3) {
       return cfg.tieBreakSeconds || 300;
@@ -724,7 +730,7 @@
       <!-- Navegação de Etapas Touch-First -->
       <div class="tabs" id="panelSubTabs" style="margin-bottom:0.9rem;">
         <button type="button" class="tab-btn ${activeSubTab === 'checklist' ? 'active' : ''}" data-sub="checklist">1. Chamada ${m.checklistDone ? '✓' : ''}</button>
-        <button type="button" class="tab-btn ${activeSubTab === 'scoreboard' ? 'active' : ''}" data-sub="scoreboard">2. Placar, Tempo &amp; Cartões</button>
+        <button type="button" class="tab-btn ${activeSubTab === 'scoreboard' ? 'active' : ''}" data-sub="scoreboard">${(cfg.hasCards !== undefined ? Boolean(cfg.hasCards) : (cfg.type === 'Coletiva' && m.modality !== 'Queimada')) ? '2. Placar, Tempo &amp; Cartões' : '2. Placar &amp; Tempo'}</button>
         <button type="button" class="tab-btn ${activeSubTab === 'close' ? 'active' : ''}" data-sub="close">3. Encerrar</button>
       </div>
 
@@ -900,6 +906,10 @@
     const isTableTennis = m.modality === 'Tênis de Mesa';
     const isSetBased = isVolley || isTableTennis || Boolean(cfg.isSetBased);
     const hasCards = cfg.hasCards !== undefined ? Boolean(cfg.hasCards) : (cfg.type === 'Coletiva' && m.modality !== 'Queimada');
+    const isIndividualAutoScore = Boolean(cfg.skipScorerPicker || cfg.type === 'Individual' || cfg.maxPlayers === 1);
+    const isSinglePlayerMod = (cfg.type === 'Individual' && (cfg.minPlayers || 1) === 1) || cfg.maxPlayers === 1;
+    const autoAthA = isIndividualAutoScore ? resolveAutoIndividualAthlete(m, state, m.teamA) : null;
+    const autoAthB = isIndividualAutoScore ? resolveAutoIndividualAthlete(m, state, m.teamB) : null;
 
     const scoreBtnsHtml = (side) => cfg.scoreButtons.map((b) => `
       <button type="button" class="btn btn-success touch-btn" data-score="${side}|${b.pts}|${b.eventType}|${escapeHtml(b.label)}" ${isFinal ? 'disabled' : ''}>
@@ -1115,9 +1125,15 @@
         <div class="flex-between" style="margin-bottom:0.55rem;flex-wrap:wrap;gap:0.4rem;">
           <span class="chip ${m.status === 'ao_vivo' ? 'chip-live' : 'chip-sched'}">${m.status === 'ao_vivo' ? '● AO VIVO' : '🕒 ' + escapeHtml(m.status.toUpperCase())} • ${escapeHtml(m.modality.toUpperCase())}</span>
           <div class="flex-row" style="gap:0.5rem;align-items:center;">
-            <button type="button" class="btn btn-xs btn-outline" id="btnToggleAutoScorer" style="background:${autoAskScorer ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.08)'};color:${autoAskScorer ? '#A7F3D0' : '#CBD5E1'};border-color:${autoAskScorer ? 'rgba(52,211,153,0.55)' : 'rgba(255,255,255,0.22)'};" title="Quando ativado, ao tocar em +1 Gol/Ponto abre automaticamente a tela para escolher o atleta">
-              👤 Autor automático: <strong>${autoAskScorer ? 'SIM' : 'NÃO'}</strong>
-            </button>
+            ${isIndividualAutoScore ? `
+              <span class="btn btn-xs btn-outline" id="badgeIndividualAutoScore" style="cursor:default;background:rgba(56,189,248,0.16);color:#BAE6FD;border-color:rgba(56,189,248,0.42);" title="Modalidade sem seletor de marcador: os pontos são registrados diretamente para o aluno/equipe com 1 toque.">
+                ⚡ ${isSinglePlayerMod ? 'Pontuação automática (Individual)' : 'Pontuação direta (Sem seletor)'}
+              </span>
+            ` : `
+              <button type="button" class="btn btn-xs btn-outline" id="btnToggleAutoScorer" style="background:${autoAskScorer ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.08)'};color:${autoAskScorer ? '#A7F3D0' : '#CBD5E1'};border-color:${autoAskScorer ? 'rgba(52,211,153,0.55)' : 'rgba(255,255,255,0.22)'};" title="Quando ativado, ao tocar em +1 Gol/Ponto abre automaticamente a tela para escolher o atleta">
+                👤 Autor automático: <strong>${autoAskScorer ? 'SIM' : 'NÃO'}</strong>
+              </button>
+            `}
             <span style="font-size:0.82rem;color:#93C5FD;font-weight:700;">${escapeHtml(m.venue)} • ${escapeHtml(m.phase)}</span>
           </div>
         </div>
@@ -1157,6 +1173,7 @@
               <div style="text-align:left;">
                 <div style="font-size:1.25rem;font-weight:900;color:#93C5FD;line-height:1.1;">${escapeHtml(m.teamA)}</div>
                 ${pA && pA.teamName ? `<div style="font-size:0.9rem;font-weight:800;color:#E2E8F0;margin-top:0.15rem;">${escapeHtml(pA.teamName)} ${pA.code ? `<span style="opacity:0.75;font-size:0.74rem;">(${escapeHtml(pA.code)})</span>` : ''}</div>` : ''}
+                ${autoAthA ? `<div style="font-size:0.76rem;font-weight:700;color:#A7F3D0;margin-top:0.2rem;">👤 #${escapeHtml(autoAthA.number)} ${escapeHtml(autoAthA.fullName)}</div>` : ''}
               </div>
             </div>
             <div class="ref-score-num">${isSetBased ? curPeriodObj.scoreA : m.scoreA}</div>
@@ -1173,6 +1190,7 @@
               <div style="text-align:left;">
                 <div style="font-size:1.25rem;font-weight:900;color:#FDE047;line-height:1.1;">${escapeHtml(m.teamB)}</div>
                 ${pB && pB.teamName ? `<div style="font-size:0.9rem;font-weight:800;color:#E2E8F0;margin-top:0.15rem;">${escapeHtml(pB.teamName)} ${pB.code ? `<span style="opacity:0.75;font-size:0.74rem;">(${escapeHtml(pB.code)})</span>` : ''}</div>` : ''}
+                ${autoAthB ? `<div style="font-size:0.76rem;font-weight:700;color:#A7F3D0;margin-top:0.2rem;">👤 #${escapeHtml(autoAthB.number)} ${escapeHtml(autoAthB.fullName)}</div>` : ''}
               </div>
             </div>
             <div class="ref-score-num">${isSetBased ? curPeriodObj.scoreB : m.scoreB}</div>
@@ -1204,7 +1222,7 @@
             ${(m.events || []).length ? [...m.events].reverse().slice(0, 12).map((e) => `
               <div style="padding:0.45rem 0;border-bottom:1px solid var(--border);font-size:0.84rem;display:flex;justify-content:space-between;gap:0.5rem;">
                 <span><strong class="text-mono">[${escapeHtml(e.minute)}]</strong> <strong>${escapeHtml(e.team)}</strong> — ${escapeHtml(e.type.replace(/_/g, ' ').toUpperCase())} (${escapeHtml(e.athleteName || 'Equipe')})</span>
-                <span class="text-muted">${e.period}ºT</span>
+                <span class="text-muted">${e.period}º${isSetBased ? ' Set' : 'T'}</span>
               </div>
             `).join('') : '<div class="text-muted">Nenhum lançamento nesta partida ainda.</div>'}
           </div>
@@ -1486,7 +1504,7 @@
       });
     }
 
-    // Botões de pontuação — abrem automaticamente o seletor rápido de atleta quando pts > 0
+    // Botões de pontuação — em modalidades individuais/pontuação direta registra automático sem abrir modal; nas coletivas/duplas abre seletor se autoAskScorer estiver ativo
     content.querySelectorAll('[data-score]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         window.JIPAudio.unlock();
@@ -1494,6 +1512,11 @@
         const pts = Number(ptsStr);
         const teamName = side === 'A' ? m.teamA : m.teamB;
 
+        if (pts > 0 && isIndividualAutoScore) {
+          const autoAth = resolveAutoIndividualAthlete(m, state, teamName);
+          await recordScoreEvent(m, state, cfg, { side, pts, evType, ath: autoAth });
+          return;
+        }
         if (pts > 0 && autoAskScorer) {
           openQuickAthletePicker({
             mode: 'score',

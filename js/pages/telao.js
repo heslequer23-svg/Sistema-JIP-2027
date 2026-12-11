@@ -268,11 +268,12 @@
     applyTheme(live.modality, live.venue);
     const icon = SPORT_ICONS[live.modality] || '🏆';
     const isVolley = live.modality === 'Voleibol';
+    const isSetBased = isVolley || live.modality === 'Tênis de Mesa';
     const isFinal = live.status === 'finalizada';
     const isSched = live.status === 'agendada';
     const isLive = live.status === 'ao_vivo';
 
-    const curSetObj = isVolley
+    const curSetObj = isSetBased
       ? ((live.periodScores || []).find((p) => Number(p.period) === Number(live.period)) || { scoreA: 0, scoreB: 0 })
       : null;
 
@@ -291,7 +292,7 @@
       `${live.venue.toUpperCase()} • ${live.phase.toUpperCase()} • ${live.matchId}${live.day ? ` • ${getDayShort(live.day).toUpperCase()} ${live.time || ''}` : ''}`;
 
     const badgeEl = document.getElementById('telaoSportBadge');
-    badgeEl.textContent = `${statusTag}  •  ${icon} ${live.modality.toUpperCase()}${isLive ? ` • ${live.period}º ${isVolley ? 'SET' : 'TEMPO'}` : ''}`;
+    badgeEl.textContent = `${statusTag}  •  ${icon} ${live.modality.toUpperCase()}${isLive ? ` • ${live.period}º ${isSetBased ? 'SET' : 'TEMPO'}` : ''}`;
     badgeEl.style.background = isLive
       ? 'rgba(220,38,38,0.82)'
       : isFinal
@@ -331,9 +332,9 @@
     if (cardA) cardA.style.borderColor = profA ? profA.primaryColor : 'rgba(255,255,255,0.18)';
     if (cardB) cardB.style.borderColor = profB ? profB.primaryColor : 'rgba(255,255,255,0.18)';
 
-    // Em jogos finalizados de Vôlei mostramos sets vencidos no placar gigante; ao vivo mostramos pontos do set atual
-    const bigA = isVolley ? (isLive ? curSetObj.scoreA : live.scoreA) : live.scoreA;
-    const bigB = isVolley ? (isLive ? curSetObj.scoreB : live.scoreB) : live.scoreB;
+    // Em jogos por sets (Vôlei / Tênis de Mesa), finalizados mostram sets vencidos; ao vivo mostram pontos do set atual
+    const bigA = isSetBased ? (isLive ? curSetObj.scoreA : live.scoreA) : live.scoreA;
+    const bigB = isSetBased ? (isLive ? curSetObj.scoreB : live.scoreB) : live.scoreB;
     document.getElementById('telaoScoreA').textContent = isSched ? '—' : bigA;
     document.getElementById('telaoScoreB').textContent = isSched ? '—' : bigB;
 
@@ -348,13 +349,13 @@
     } else if (isFinal) {
       if (clockCap) clockCap.textContent = live.woWinner ? 'RESULTADO W.O.' : 'FIM DE JOGO';
       clockEl.textContent = live.woWinner ? 'W.O.' : 'FINAL';
-      periodEl.textContent = isVolley
+      periodEl.textContent = isSetBased
         ? `SETS FINAIS: ${live.scoreA} × ${live.scoreB}`
         : `${getDayShort(live.day)} • ${live.venue}`;
     } else {
       if (clockCap) clockCap.textContent = 'CRONÔMETRO';
       clockEl.textContent = formatClock(live.clockSeconds);
-      periodEl.textContent = isVolley
+      periodEl.textContent = isSetBased
         ? `${live.period}º SET • SETS: ${live.scoreA} × ${live.scoreB}`
         : `${live.period}º TEMPO`;
     }

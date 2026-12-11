@@ -125,6 +125,7 @@
 
   async function recordScoreEvent(m, state, cfg, { side, pts, evType, ath = null }) {
     const isVolley = m.modality === 'Voleibol';
+    const isSetBased = isVolley || m.modality === 'Tênis de Mesa' || Boolean(cfg.isSetBased);
     if (m.status === 'agendada') m.status = 'ao_vivo';
 
     m.periodScores = m.periodScores || [{ period: 1, scoreA: 0, scoreB: 0 }];
@@ -136,10 +137,10 @@
 
     if (side === 'A') {
       curP.scoreA = Math.max(0, curP.scoreA + pts);
-      if (!isVolley) m.scoreA = Math.max(0, m.scoreA + pts);
+      if (!isSetBased) m.scoreA = Math.max(0, m.scoreA + pts);
     } else {
       curP.scoreB = Math.max(0, curP.scoreB + pts);
-      if (!isVolley) m.scoreB = Math.max(0, m.scoreB + pts);
+      if (!isSetBased) m.scoreB = Math.max(0, m.scoreB + pts);
     }
 
     const teamName = side === 'A' ? m.teamA : m.teamB;
@@ -156,7 +157,7 @@
         athleteName: ath ? `#${ath.number} ${ath.fullName}` : `Equipe ${teamName}`,
         type: evType,
         points: pts,
-        note: `${m.currentPeriod}º ${isVolley ? 'Set' : 'Tempo'}`
+        note: `${m.currentPeriod}º ${isSetBased ? 'Set' : 'Tempo'}`
       });
 
       if (evType === 'gol' || evType === 'cesta_3') window.JIPAudio.goal();
@@ -329,7 +330,7 @@
     header.classList.remove('is-goal', 'is-yellow', 'is-blue', 'is-red');
     if (mode === 'score') {
       header.classList.add('is-goal');
-      const actionTxt = evType === 'gol' ? 'GOL' : evType.startsWith('cesta') ? `CESTA (${btnLabel || `+${pts}`})` : evType === 'queimado' ? 'QUEIMADO' : `PONTO (${btnLabel || `+${pts}`})`;
+      const actionTxt = evType === 'gol' ? 'GOL' : evType.startsWith('cesta') ? `CESTA (${btnLabel || `+${pts}`})` : evType === 'queimado' ? 'QUEIMOU ADV.' : `PONTO (${btnLabel || `+${pts}`})`;
       titleEl.textContent = `⚽ Quem marcou? ${actionTxt}`;
       subEl.textContent = `${teamDisplay} • Toque no número/nome do atleta para confirmar`;
     } else {
@@ -896,6 +897,9 @@
     const content = document.getElementById('panelSubContent');
     const isFinal = m.status === 'finalizada';
     const isVolley = m.modality === 'Voleibol';
+    const isTableTennis = m.modality === 'Tênis de Mesa';
+    const isSetBased = isVolley || isTableTennis || Boolean(cfg.isSetBased);
+    const hasCards = cfg.hasCards !== undefined ? Boolean(cfg.hasCards) : (cfg.type === 'Coletiva' && m.modality !== 'Queimada');
 
     const scoreBtnsHtml = (side) => cfg.scoreButtons.map((b) => `
       <button type="button" class="btn btn-success touch-btn" data-score="${side}|${b.pts}|${b.eventType}|${escapeHtml(b.label)}" ${isFinal ? 'disabled' : ''}>
@@ -906,6 +910,7 @@
     `;
 
     const quickCardBtnsHtml = (side) => {
+      if (!hasCards) return '';
       if (isVolley) {
         return `
           <button type="button" class="ref-qcard-btn yellow" data-qcard="${side}|cartao_amarelo" title="Art. 41º: Penalidade 1 — +1 ponto e direito ao saque para o adversário" ${isFinal ? 'disabled' : ''}>🟨 Amar. (+1)</button>
@@ -921,11 +926,11 @@
       `;
     };
 
-    // No Vôlei mostramos pontos do set atual + sets ganhos
+    // Em modalidades por set (Vôlei / Tênis de Mesa) mostramos pontos do set atual + sets ganhos
     const curPeriodObj = (m.periodScores || []).find((p) => p.period === m.currentPeriod) || { period: m.currentPeriod, scoreA: 0, scoreB: 0 };
 
     const isExtraPeriod = m.currentPeriod > cfg.periods;
-    const periodUnit = isVolley ? 'SET' : 'TEMPO';
+    const periodUnit = isSetBased ? 'SET' : 'TEMPO';
     const genderHint = cfg.type === 'Coletiva' && cfg.periods >= 2 && m.modality !== 'Queimada'
       ? (m.currentPeriod === 1 ? ' • FEMININO' : m.currentPeriod === 2 ? ' • MASCULINO' : (isVolley && m.currentPeriod === 3 ? ' • TIE-BREAK MISTO' : ''))
       : '';
@@ -1128,6 +1133,7 @@
         </div>
         ${stopHistoryText ? `<div class="ref-stoppage-history">${escapeHtml(stopHistoryText)}</div>` : '<div style="height:0.35rem;"></div>'}
         ${m.modality === 'Queimada' ? '<div class="ref-stoppage-history" style="color:#FDE68A;">🔥 Art. 149º: toque em <strong>+1 QUEIMOU ADV.</strong> na equipe que queimou um adversário (vence quem mantiver mais atletas em quadra).</div>' : ''}
+        ${isTableTennis ? '<div class="ref-stoppage-history" style="color:#BAE6FD;">🏓 Art. 90º: melhor de <strong>3 sets de 11 pontos</strong> (vantagem mín. de 2 pontos; saque alternado a cada 2 pontos).</div>' : ''}
 
         <div class="touch-actions" style="margin-bottom:1rem;">
           <button type="button" class="btn ${m.clockRunning ? 'btn-warning' : 'btn-success'} btn-lg" id="btnToggleClock" ${isFinal ? 'disabled' : ''}>
@@ -1135,7 +1141,7 @@
           </button>
           <button type="button" class="btn btn-outline" style="background:rgba(245,158,11,0.18);color:#FDE68A;border-color:rgba(251,191,36,0.5);" id="btnAddStoppage" ${isFinal ? 'disabled' : ''}>+1 Min Acréscimo${curStopMin > 0 ? ` (+${curStopMin})` : ''}</button>
           ${curStopMin > 0 ? `<button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.08);color:#CBD5E1;" id="btnSubStoppage" title="Desfazer 1 minuto de acréscimo" ${isFinal ? 'disabled' : ''}>-1 Min</button>` : ''}
-          <button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.1);color:#fff;" id="btnNextPeriod" ${isFinal ? 'disabled' : ''}>⏭ Próximo ${isVolley ? 'Set' : 'Período'}</button>
+          <button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.1);color:#fff;" id="btnNextPeriod" ${isFinal ? 'disabled' : ''}>⏭ Próximo ${isSetBased ? 'Set' : 'Período'}</button>
           ${penCfg.enabled ? `<button type="button" class="btn ${penActive || isKnockoutTied ? 'btn-warning' : 'btn-outline'}" style="${penActive || isKnockoutTied ? '' : 'background:rgba(255,255,255,0.1);color:#fff;'}" id="btnTogglePenalties" ${isFinal ? 'disabled' : ''}>${escapeHtml(penCfg.btnLabel)}</button>` : ''}
           <button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.1);color:#fff;" id="btnWhistle">📯 Apito</button>
         </div>
@@ -1153,10 +1159,10 @@
                 ${pA && pA.teamName ? `<div style="font-size:0.9rem;font-weight:800;color:#E2E8F0;margin-top:0.15rem;">${escapeHtml(pA.teamName)} ${pA.code ? `<span style="opacity:0.75;font-size:0.74rem;">(${escapeHtml(pA.code)})</span>` : ''}</div>` : ''}
               </div>
             </div>
-            <div class="ref-score-num">${isVolley ? curPeriodObj.scoreA : m.scoreA}</div>
-            ${isVolley ? `<div style="font-size:0.86rem;color:#FDE047;font-weight:800;">SETS VENCIDOS: ${m.scoreA}</div>` : ''}
+            <div class="ref-score-num">${isSetBased ? curPeriodObj.scoreA : m.scoreA}</div>
+            ${isSetBased ? `<div style="font-size:0.86rem;color:#FDE047;font-weight:800;">SETS VENCIDOS: ${m.scoreA}</div>` : ''}
             <div class="touch-actions">${scoreBtnsHtml('A')}</div>
-            <div class="ref-quick-card-row">${quickCardBtnsHtml('A')}</div>
+            ${hasCards ? `<div class="ref-quick-card-row">${quickCardBtnsHtml('A')}</div>` : ''}
           </div>
 
           <div style="text-align:center;font-weight:900;font-size:1.4rem;color:#64748B;">VS</div>
@@ -1169,10 +1175,10 @@
                 ${pB && pB.teamName ? `<div style="font-size:0.9rem;font-weight:800;color:#E2E8F0;margin-top:0.15rem;">${escapeHtml(pB.teamName)} ${pB.code ? `<span style="opacity:0.75;font-size:0.74rem;">(${escapeHtml(pB.code)})</span>` : ''}</div>` : ''}
               </div>
             </div>
-            <div class="ref-score-num">${isVolley ? curPeriodObj.scoreB : m.scoreB}</div>
-            ${isVolley ? `<div style="font-size:0.86rem;color:#FDE047;font-weight:800;">SETS VENCIDOS: ${m.scoreB}</div>` : ''}
+            <div class="ref-score-num">${isSetBased ? curPeriodObj.scoreB : m.scoreB}</div>
+            ${isSetBased ? `<div style="font-size:0.86rem;color:#FDE047;font-weight:800;">SETS VENCIDOS: ${m.scoreB}</div>` : ''}
             <div class="touch-actions">${scoreBtnsHtml('B')}</div>
-            <div class="ref-quick-card-row">${quickCardBtnsHtml('B')}</div>
+            ${hasCards ? `<div class="ref-quick-card-row">${quickCardBtnsHtml('B')}</div>` : ''}
           </div>`;
           })()}
         </div>
@@ -1180,7 +1186,7 @@
         <div id="blueTimersContainer"></div>
         ${penaltyPanelHtml}
 
-        ${isVolley && !isFinal ? `
+        ${isSetBased && !isFinal ? `
           <div class="touch-actions" style="border-top:1px solid rgba(255,255,255,0.14);padding-top:0.85rem;">
             <button type="button" class="btn btn-warning" id="btnCloseSetA">🏆 Fechar ${m.currentPeriod}º Set para ${escapeHtml(m.teamA)}</button>
             <button type="button" class="btn btn-warning" id="btnCloseSetB">🏆 Fechar ${m.currentPeriod}º Set para ${escapeHtml(m.teamB)}</button>
@@ -1206,18 +1212,20 @@
 
         ${(() => {
           const cards = (m.events || []).filter((e) => e.type.startsWith('cartao_'));
-          const cardRuleTip = m.modality === 'Voleibol'
-            ? 'Arts. 40º–44º: 1) Advertência verbal (s/ sanção) → 2) 🟨 Amarelo (+1 pt e saque adv.) → 3) 🟥 Vermelho (fora do set) → 4) 🟨🟥 A+V Juntos (fora do jogo) → 5) 🟨|🟥 A+V Separados (jogo + 1 jogo susp.).'
-            : cfg.hasBlueCard
-              ? 'Art. 73º: Azul = 2:00 min; Vermelho = 3:00 min (ou 1 gol) + 1 jogo susp.'
-              : cfg.redCardRecoverySeconds
-                ? `Arts. 58º–59º/85º–86º: 2 amarelos ou 1 vermelho = 1 jogo susp. (Vermelho: 3:00 min${cfg.redCardRecoveryOnGoal ? ' ou 1 gol' : ''}).`
-                : 'Use os botões de cartão abaixo do placar de cada equipe.';
+          const cardRuleTip = !hasCards
+            ? 'Modalidade sem cartões esportivos no Regulamento — ocorrências disciplinares devem ser registradas em Observações para a Comissão (Art. 33º).'
+            : m.modality === 'Voleibol'
+              ? 'Arts. 40º–44º: 1) Advertência verbal (s/ sanção) → 2) 🟨 Amarelo (+1 pt e saque adv.) → 3) 🟥 Vermelho (fora do set) → 4) 🟨🟥 A+V Juntos (fora do jogo) → 5) 🟨|🟥 A+V Separados (jogo + 1 jogo susp.).'
+              : cfg.hasBlueCard
+                ? 'Art. 73º: Azul = 2:00 min; Vermelho = 3:00 min (ou 1 gol) + 1 jogo susp.'
+                : cfg.redCardRecoverySeconds
+                  ? `Arts. 58º–59º/85º–86º: 2 amarelos ou 1 vermelho = 1 jogo susp. (Vermelho: 3:00 min${cfg.redCardRecoveryOnGoal ? ' ou 1 gol' : ''}).`
+                  : 'Use os botões de cartão abaixo do placar de cada equipe.';
           return `
             <div class="card">
               <div class="card-header">
-                <h3 class="card-title">🟨🟥 Cartões desta Partida</h3>
-                <span class="chip ${cards.length ? 'chip-susp' : 'chip-done'}">${cards.length} cartão(ões)</span>
+                <h3 class="card-title">${hasCards ? '🟨🟥 Cartões desta Partida' : '📋 Disciplina &amp; Conduta (Art. 33º)'}</h3>
+                <span class="chip ${cards.length ? 'chip-susp' : 'chip-done'}">${hasCards ? `${cards.length} cartão(ões)` : 'Sem cartões'}</span>
               </div>
               <div style="max-height:190px;overflow-y:auto;">
                 ${cards.length ? cards.map((c) => {
@@ -1236,7 +1244,7 @@
                       ${c.note ? `<div class="text-muted" style="font-size:0.75rem;">${escapeHtml(c.note)}</div>` : ''}
                     </div>
                   `;
-                }).join('') : '<div class="text-muted" style="font-size:0.84rem;">✓ Fair Play — nenhum cartão aplicado nesta partida.</div>'}
+                }).join('') : `<div class="text-muted" style="font-size:0.84rem;">${hasCards ? '✓ Fair Play — nenhum cartão aplicado nesta partida.' : '✓ Modalidade sem cartões esportivos (eventuais ocorrências devem constar nas Observações ao encerrar).'}</div>`}
               </div>
               <div class="text-muted mt-1" style="font-size:0.74rem;border-top:1px dashed var(--border);padding-top:0.4rem;">${cardRuleTip}</div>
             </div>
@@ -1457,7 +1465,7 @@
       }
       const nextLbl = enteringOvertime
         ? (m.modality === 'Queimada' ? 'MORTE SÚBITA (3 MIN)' : m.modality === 'Basquetebol' ? 'PRORROGAÇÃO (2 MIN)' : 'TEMPO EXTRA')
-        : `${m.currentPeriod}º ${isVolley ? 'SET' : 'TEMPO'}`;
+        : `${m.currentPeriod}º ${isSetBased ? 'SET' : 'TEMPO'}`;
       window.JIPAudio.whistle();
       await window.JIPDB.saveState('NEXT_PERIOD');
       await syncToTelao(m, { kind: 'info', title: nextLbl, subtitle: `${m.teamA} × ${m.teamB}` });
@@ -1512,12 +1520,19 @@
       });
     });
 
-    if (isVolley && !isFinal) {
+    if (isSetBased && !isFinal) {
       const closeSet = async (winnerSide) => {
         const curP = (m.periodScores || []).find((p) => p.period === m.currentPeriod) || { scoreA: 0, scoreB: 0 };
-        const diff = Math.abs((curP.scoreA || 0) - (curP.scoreB || 0));
-        if (diff < 2) {
-          if (!confirm(`Atenção (Art. 18º — Voleibol): o set atual está ${curP.scoreA} × ${curP.scoreB} (diferença menor que 2 pontos). Pelo regulamento, o jogo continua até vantagem de 2 pontos.\n\nDeseja atribuir o set mesmo assim?`)) {
+        const ptsA = Number(curP.scoreA || 0);
+        const ptsB = Number(curP.scoreB || 0);
+        const diff = Math.abs(ptsA - ptsB);
+        const targetPts = Number(cfg.setTargetPoints || 0);
+        if (isTableTennis && (Math.max(ptsA, ptsB) < (targetPts || 11) || diff < 2)) {
+          if (!confirm(`Atenção (Art. 90º — Tênis de Mesa): o set atual está ${ptsA} × ${ptsB}. Pelo regulamento, o set vai até 11 pontos com vantagem mínima de 2 pontos (ex.: 11×9, 14×12).\n\nDeseja atribuir o set mesmo assim?`)) {
+            return;
+          }
+        } else if (isVolley && diff < 2) {
+          if (!confirm(`Atenção (Art. 18º — Voleibol): o set atual está ${ptsA} × ${ptsB} (diferença menor que 2 pontos). Pelo regulamento, o jogo continua até vantagem de 2 pontos.\n\nDeseja atribuir o set mesmo assim?`)) {
             return;
           }
         }
@@ -1525,7 +1540,7 @@
         else m.scoreB++;
         const winTeam = winnerSide === 'A' ? m.teamA : m.teamB;
         window.JIPAudio.goal();
-        await window.JIPDB.saveState('VOLLEY_SET');
+        await window.JIPDB.saveState('CLOSE_SET');
         await syncToTelao(m, { kind: 'goal', sound: 'goal', title: `SET ${winTeam}!`, subtitle: `Placar em sets: ${m.scoreA} × ${m.scoreB}` });
         toast(`Set atribuído a ${winTeam}!`, 'success');
         renderScoreboard(m, state, cfg);

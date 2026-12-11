@@ -485,6 +485,31 @@
     </div>
   </div>
 
+  <!-- Modal Seleção Inteligente de Árbitro (Evita Erros de Digitação) -->
+  <div class="modal-backdrop" id="assignRefereeModal">
+    <div class="modal" style="max-width:600px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="assignRefModalTitle">👤 Designar / Trocar Árbitro</h3>
+          <div id="assignRefModalSub" style="font-size:0.78rem;color:#93C5FD;">Selecione o árbitro na lista abaixo ou busque por nome similar</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" id="closeAssignRefModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field mb-2">
+          <label for="assignRefSearch">🔎 Filtrar por nome, sobrenome, e-mail ou perfil</label>
+          <input id="assignRefSearch" class="input" type="search" autocomplete="off" placeholder="Digite para filtrar nomes similares (ex: Marcelo, Fernanda, Coord)...">
+        </div>
+        <div id="assignRefHint" style="font-size:0.76rem;color:var(--text-muted);margin-bottom:0.55rem;"></div>
+        <div id="assignRefList" style="display:flex;flex-direction:column;gap:0.45rem;max-height:360px;overflow-y:auto;padding-right:0.2rem;"></div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <button type="button" class="btn btn-sm btn-outline" id="btnClearAssignedRef" style="color:#B91C1C;border-color:#FCA5A5;">🧹 Remover Árbitro</button>
+        <button type="button" class="btn btn-outline" id="cancelAssignRefModal">Fechar</button>
+      </div>
+    </div>
+  </div>
+
   <script src="./js/rules.js"></script>
   <script src="./js/seed.js"></script>
   <script src="./js/db.js"></script>

@@ -1883,6 +1883,189 @@
     render();
   }
 
+  // =========================================================================
+  // ESCALA DE QUADRA PARA IMPRESSÃO A4 (PRANCHETA DE BACKUP POR ARENA / DIA)
+  // =========================================================================
+  const printSchedModal = document.getElementById('printCourtScheduleModal');
+  const printSchedDay = document.getElementById('printSchedDay');
+  const printSchedVenue = document.getElementById('printSchedVenue');
+  const printSchedScope = document.getElementById('printSchedScope');
+  const printSchedPreview = document.getElementById('printSchedPreviewInfo');
+  const courtSheetHost = document.getElementById('courtSchedulePrintSheet');
+
+  function getFilteredCourtScheduleMatches(state) {
+    const dayVal = printSchedDay ? printSchedDay.value : 'all';
+    const venueVal = printSchedVenue ? printSchedVenue.value : 'all';
+    const scopeVal = printSchedScope ? printSchedScope.value : 'all';
+    return (state.matches || [])
+      .filter((m) => {
+        if (!m) return false;
+        if (dayVal !== 'all' && m.day !== dayVal) return false;
+        if (venueVal !== 'all' && m.venue !== venueVal) return false;
+        if (scopeVal === 'open' && m.status === 'finalizada') return false;
+        return true;
+      })
+      .sort((a, b) => `${a.venue}|${a.day}|${a.time}|${a.id}`.localeCompare(`${b.venue}|${b.day}|${b.time}|${b.id}`));
+  }
+
+  function updatePrintSchedPreview() {
+    if (!printSchedPreview) return;
+    const state = window.JIPDB.getState();
+    const list = getFilteredCourtScheduleMatches(state);
+    const arenasCount = new Set(list.map((m) => m.venue)).size;
+    const noRefCount = list.filter((m) => m.status !== 'finalizada' && (!m.referee || !String(m.referee).trim())).length;
+    printSchedPreview.innerHTML = list.length
+      ? `📋 <strong>${list.length} partida(s)</strong> em <strong>${arenasCount} arena(s)</strong> pronta(s) para impressão (1 folha/seção por arena).${noRefCount ? ` <span style="color:#B45309;font-weight:700;">⚠️ ${noRefCount} sem árbitro.</span>` : ''}`
+      : '⚠️ Nenhuma partida encontrada para este filtro.';
+  }
+
+  function buildCourtSchedulePrintHtml(state) {
+    const list = getFilteredCourtScheduleMatches(state);
+    if (!list.length) return '';
+
+    const byVenue = new Map();
+    list.forEach((m) => {
+      const v = m.venue || 'Arena não informada';
+      if (!byVenue.has(v)) byVenue.set(v, []);
+      byVenue.get(v).push(m);
+    });
+
+    const emittedAt = new Date().toLocaleString('pt-BR');
+    const pages = [];
+
+    byVenue.forEach((matches, venueName) => {
+      const byDay = new Map();
+      matches.forEach((m) => {
+        const d = m.day || 'Sem data';
+        if (!byDay.has(d)) byDay.set(d, []);
+        byDay.get(d).push(m);
+      });
+
+      const dayBlocks = [];
+      byDay.forEach((dayMatches, dayKey) => {
+        dayMatches.sort((a, b) => `${a.time}|${a.id}`.localeCompare(`${b.time}|${b.id}`));
+        const rows = dayMatches.map((m) => {
+          const scoreCell = m.status === 'finalizada'
+            ? `<strong>${m.scoreA} × ${m.scoreB}</strong>${m.woWinner ? ' (W.O.)' : ''}`
+            : '_____ × _____';
+          return `
+            <tr>
+              <td style="font-family:monospace;font-weight:700;width:54px;">${escapeHtml(m.time || '—')}</td>
+              <td style="font-family:monospace;font-weight:700;width:66px;">${escapeHtml(m.id)}</td>
+              <td><strong>${escapeHtml(m.modality)}</strong><br><span style="font-size:8pt;color:#475569;">${escapeHtml(m.phase || '')}</span></td>
+              <td><strong>${escapeHtml(formatTeamLabel(state, m.teamA, { short: true }))}</strong> × <strong>${escapeHtml(formatTeamLabel(state, m.teamB, { short: true }))}</strong></td>
+              <td style="width:145px;">${m.referee ? escapeHtml(m.referee) : '<em style="color:#B45309;">Sem árbitro</em>'}</td>
+              <td style="width:105px;text-align:center;">${scoreCell}</td>
+            </tr>
+          `;
+        }).join('');
+
+        dayBlocks.push(`
+          <div style="margin-top:10px;">
+            <div style="font-weight:800;font-size:10pt;background:#E2E8F0;padding:4px 8px;border-left:4px solid #0B2545;">
+              📅 ${escapeHtml(getDayLabel(dayKey))} (${escapeHtml(dayKey)}) — ${dayMatches.length} jogo(s)
+            </div>
+            <table class="court-sheet-table">
+              <thead>
+                <tr>
+                  <th>Hora</th>
+                  <th>Código</th>
+                  <th>Modalidade / Fase</th>
+                  <th>Confronto</th>
+                  <th>Árbitro Designado</th>
+                  <th style="text-align:center;">Placar / Backup</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `);
+      });
+
+      pages.push(`
+        <div class="court-sheet-page">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0B2545;padding-bottom:6px;">
+            <div>
+              <div style="font-size:13pt;font-weight:900;color:#0B2545;">COLÉGIO POLIEDRO — JIP 2027 (EFAF 6º AO 9º ANO)</div>
+              <div style="font-size:10.5pt;font-weight:800;color:#1D4ED8;margin-top:2px;">🏟️ ESCALA OFICIAL DE QUADRA: ${escapeHtml(venueName.toUpperCase())}</div>
+            </div>
+            <div style="text-align:right;font-size:8pt;color:#475569;">
+              <div><strong>Prancheta de Backup Físico</strong></div>
+              <div>Emitido em ${escapeHtml(emittedAt)}</div>
+            </div>
+          </div>
+          ${dayBlocks.join('')}
+          <div style="margin-top:14px;display:flex;justify-content:space-between;font-size:8pt;color:#475569;border-top:1px dashed #94A3B8;padding-top:6px;">
+            <span>Responsável da Arena / Mesário: ______________________________________</span>
+            <span>Coordenação / Sala de Vidro: ______________________________</span>
+          </div>
+        </div>
+      `);
+    });
+
+    return pages.join('');
+  }
+
+  function openPrintScheduleModal(presetDay = 'all', presetVenue = 'all') {
+    if (!printSchedModal) return;
+    const state = window.JIPDB.getState();
+    const cat = getCatalog(state);
+    const venueNames = [...new Set([...(VENUES || []), ...((cat.venues || []).map((v) => v.name)), ...((state.matches || []).map((m) => m.venue))])].filter(Boolean);
+
+    if (printSchedDay) {
+      printSchedDay.innerHTML = '<option value="all">Todos os dias</option>' +
+        EVENT_DAYS.map((d) => `<option value="${escapeHtml(d.key)}">${escapeHtml(d.label)} — ${escapeHtml(d.note)}</option>`).join('');
+      printSchedDay.value = presetDay && EVENT_DAYS.some((d) => d.key === presetDay) ? presetDay : 'all';
+    }
+    if (printSchedVenue) {
+      printSchedVenue.innerHTML = '<option value="all">Todas as arenas (1 folha por arena)</option>' +
+        venueNames.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+      printSchedVenue.value = presetVenue && venueNames.includes(presetVenue) ? presetVenue : 'all';
+    }
+    if (printSchedScope) printSchedScope.value = 'all';
+
+    updatePrintSchedPreview();
+    printSchedModal.classList.add('open');
+  }
+
+  function closePrintScheduleModal() {
+    if (printSchedModal) printSchedModal.classList.remove('open');
+  }
+
+  const btnOpenPrintSched = document.getElementById('btnOpenPrintScheduleModal');
+  if (btnOpenPrintSched) {
+    btnOpenPrintSched.addEventListener('click', () => openPrintScheduleModal('all', 'all'));
+  }
+  const btnPrintArbA4 = document.getElementById('btnPrintArbScheduleA4');
+  if (btnPrintArbA4) {
+    btnPrintArbA4.addEventListener('click', () => {
+      const d = (document.getElementById('arbFilterDay') || {}).value || 'all';
+      const v = (document.getElementById('arbFilterVenue') || {}).value || 'all';
+      openPrintScheduleModal(d, v);
+    });
+  }
+  if (printSchedModal) {
+    document.getElementById('closePrintScheduleModal').addEventListener('click', closePrintScheduleModal);
+    document.getElementById('cancelPrintScheduleModal').addEventListener('click', closePrintScheduleModal);
+    printSchedModal.addEventListener('click', (e) => {
+      if (e.target === printSchedModal) closePrintScheduleModal();
+    });
+    [printSchedDay, printSchedVenue, printSchedScope].forEach((el) => {
+      if (el) el.addEventListener('change', updatePrintSchedPreview);
+    });
+    document.getElementById('btnRunCourtPrintA4').addEventListener('click', () => {
+      const state = window.JIPDB.getState();
+      const html = buildCourtSchedulePrintHtml(state);
+      if (!html) return toast('Nenhuma partida para imprimir com este filtro.', 'warn');
+      if (courtSheetHost) courtSheetHost.innerHTML = html;
+      closePrintScheduleModal();
+      setTimeout(() => window.print(), 80);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && printSchedModal.classList.contains('open')) closePrintScheduleModal();
+    });
+  }
+
   // Listeners de Decretar W.O. Oficial (Exclusivo Sala de Vidro)
   ['svWoSearch', 'svWoFilterVenue', 'svWoFilterSport'].forEach((id) => {
     const el = document.getElementById(id);

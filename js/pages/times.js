@@ -790,29 +790,84 @@
     });
   }
 
-  const btnAddTurma = document.getElementById('btnAddTurma');
-  if (btnAddTurma) {
-    btnAddTurma.addEventListener('click', async () => {
+  const addClassModal = document.getElementById('addClassModal');
+  const closeAddClassModal = () => {
+    if (addClassModal) addClassModal.classList.remove('open');
+  };
+
+  function syncNewClassMeta() {
+    const gradeEl = document.getElementById('newClassGrade');
+    const grpWrap = document.getElementById('newClassGroup9Wrap');
+    const prevEl = document.getElementById('newClassCatPreview');
+    if (!gradeEl) return;
+    const g = gradeEl.value || '6º Ano';
+    const is9 = g.startsWith('9');
+    const cat = (g.startsWith('8') || is9) ? '8º/9º Ano' : '6º/7º Ano';
+    if (grpWrap) grpWrap.style.display = is9 ? '' : 'none';
+    if (prevEl) prevEl.innerHTML = `Categoria olímpica: <strong>${escapeHtml(cat)}</strong>${is9 ? ' (participa de grupo no 9º Ano)' : ''}`;
+  }
+
+  if (addClassModal) {
+    document.getElementById('closeAddClassModal').addEventListener('click', closeAddClassModal);
+    document.getElementById('cancelAddClassModal').addEventListener('click', closeAddClassModal);
+    addClassModal.addEventListener('click', (e) => {
+      if (e.target === addClassModal) closeAddClassModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && addClassModal.classList.contains('open')) closeAddClassModal();
+    });
+
+    const nameInp = document.getElementById('newClassName');
+    const gradeSel = document.getElementById('newClassGrade');
+    if (nameInp && gradeSel) {
+      nameInp.addEventListener('input', () => {
+        const v = nameInp.value.trim();
+        if (/^9/.test(v)) gradeSel.value = '9º Ano';
+        else if (/^8/.test(v)) gradeSel.value = '8º Ano';
+        else if (/^7/.test(v)) gradeSel.value = '7º Ano';
+        else if (/^6/.test(v)) gradeSel.value = '6º Ano';
+        syncNewClassMeta();
+      });
+      gradeSel.addEventListener('change', syncNewClassMeta);
+    }
+
+    document.getElementById('addClassForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
       if (!canEdit) return toast('Sem permissão para criar turmas.', 'error');
-      const rawName = prompt('Nome da Turma / Equipe (ex: "6º A", "7º B", "Equipe Alfa"):');
-      if (!rawName || !rawName.trim()) return;
-      const name = rawName.trim().slice(0, 24);
+      const name = (document.getElementById('newClassName').value || '').trim().slice(0, 24);
+      if (!name) return toast('Informe o nome da turma.', 'warn');
+
       const st = window.JIPDB.getState();
       st.catalog = st.catalog || { allowEmpty: true, classes: [], sports: [], competitions: [], venues: [], relocationHistory: [] };
       st.catalog.classes = st.catalog.classes || [];
       if (st.catalog.classes.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
         return toast('Já existe uma turma/time com este nome.', 'warn');
       }
-      const gradeRaw = prompt('Série da turma (6º Ano, 7º Ano, 8º Ano ou 9º Ano):', /^9/.test(name) ? '9º Ano' : (/^8/.test(name) ? '8º Ano' : (/^7/.test(name) ? '7º Ano' : '6º Ano')));
-      if (gradeRaw === null) return;
-      const grade = gradeRaw.trim() || '6º Ano';
+
+      const grade = (document.getElementById('newClassGrade').value || '6º Ano').trim();
       const category = (grade.startsWith('8') || grade.startsWith('9')) ? '8º/9º' : '6º/7º';
+      const group9 = grade.startsWith('9') ? (document.getElementById('newClassGroup9').value || 'A') : null;
       const id = name.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 8) || ('T' + Date.now().toString().slice(-4));
-      st.catalog.classes.push({ id, name, grade, category, group9: grade.startsWith('9') ? 'A' : null });
+      st.catalog.classes.push({ id, name, grade, category, group9 });
       await window.JIPDB.saveState('ADD_CLASS', { className: name });
+      closeAddClassModal();
       refreshTurmaSelects();
       renderIdentidade();
       toast(`Turma "${name}" criada! Clique em Editar para personalizar o nome do time e a camisa.`, 'success');
+    });
+  }
+
+  const btnAddTurma = document.getElementById('btnAddTurma');
+  if (btnAddTurma) {
+    btnAddTurma.addEventListener('click', () => {
+      if (!canEdit) return toast('Sem permissão para criar turmas.', 'error');
+      if (!addClassModal) return;
+      document.getElementById('newClassName').value = '';
+      document.getElementById('newClassGrade').value = '6º Ano';
+      document.getElementById('newClassGroup9').value = 'A';
+      syncNewClassMeta();
+      addClassModal.classList.add('open');
+      setTimeout(() => document.getElementById('newClassName').focus(), 60);
     });
   }
 

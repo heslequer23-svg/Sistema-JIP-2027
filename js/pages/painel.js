@@ -68,6 +68,56 @@
     return 'scoreboard';
   }
 
+  function findNextMatchForArena(state, currentMatch) {
+    if (!state || !currentMatch) return null;
+    const sess = window.JIPAuth.getSession();
+    const restricted = !canManageAllMatches(sess);
+    const curKey = `${currentMatch.day || ''} ${currentMatch.time || ''}`;
+
+    const candidates = (state.matches || []).filter((x) => {
+      if (!x || x.id === currentMatch.id) return false;
+      if (x.status === 'finalizada') return false;
+      if (!x.teamA || String(x.teamA).startsWith('A definir') || String(x.teamA).startsWith('Vencedor')) return false;
+      if (restricted && !isMatchAssignedToUser(x, sess)) return false;
+      return true;
+    });
+    if (!candidates.length) return null;
+
+    const sortBySchedule = (a, b) => {
+      const ka = `${a.day || ''} ${a.time || ''} ${a.id || ''}`;
+      const kb = `${b.day || ''} ${b.time || ''} ${b.id || ''}`;
+      return ka.localeCompare(kb);
+    };
+
+    const sameVenue = candidates.filter((x) => x.venue === currentMatch.venue).sort(sortBySchedule);
+    if (sameVenue.length) {
+      const after = sameVenue.find((x) => `${x.day || ''} ${x.time || ''}` >= curKey);
+      return { match: after || sameVenue[0], sameVenue: true };
+    }
+    const otherSorted = [...candidates].sort(sortBySchedule);
+    const afterOther = otherSorted.find((x) => `${x.day || ''} ${x.time || ''}` >= curKey);
+    return { match: afterOther || otherSorted[0], sameVenue: false };
+  }
+
+  function openMatchInPanel(targetMatch) {
+    if (!targetMatch) return;
+    if (selMod && selMod.value !== 'all' && selMod.value !== targetMatch.modality) {
+      selMod.value = 'all';
+    }
+    if (selVenue && selVenue.value !== 'all' && selVenue.value !== targetMatch.venue) {
+      selVenue.value = targetMatch.venue;
+    }
+    activeMatchId = targetMatch.id;
+    populateMatchDropdown();
+    if (selMatch) selMatch.value = targetMatch.id;
+    const telaoBtn = document.getElementById('btnOpenTelao');
+    if (telaoBtn) telaoBtn.href = `telao.html?match=${encodeURIComponent(targetMatch.id)}`;
+    halfAlertFired = false;
+    activeSubTab = resolveDefaultSubTab(targetMatch);
+    renderWorkspace();
+    toast(`⏭️ Próximo jogo aberto: ${targetMatch.id} (${targetMatch.modality}: ${targetMatch.teamA} × ${targetMatch.teamB})`, 'info');
+  }
+
   // Modal de Confirmação de Encerramento com Resumo Completo do Jogo
   const finalizeConfirmModal = document.getElementById('refFinalizeConfirmModal');
   let pendingFinalizeConfirmFn = null;
@@ -736,6 +786,8 @@
     const cfg = getModalityConfig(m.modality);
     const state = window.JIPDB.getState();
     const isFinal = m.status === 'finalizada';
+    const nextArenaInfo = isFinal ? findNextMatchForArena(state, m) : null;
+    const nextArenaMatch = nextArenaInfo ? nextArenaInfo.match : null;
 
     host.innerHTML = `
       <div class="card card-compact flex-between" style="margin-bottom:0.85rem;padding:0.6rem 0.9rem;background:var(--surface-alt);">
@@ -748,7 +800,16 @@
         </div>
       </div>
 
-      ${isFinal ? `<div class="alert alert-success" style="padding:0.55rem 0.85rem;font-size:0.84rem;margin-bottom:0.85rem;">✅ Súmula encerrada e lacrada. <a href="sumulas.html?match=${encodeURIComponent(m.id)}" style="text-decoration:underline;font-weight:800;">Ver Súmula A4</a></div>` : ''}
+      ${isFinal ? `
+        <div class="alert alert-success flex-between" style="padding:0.6rem 0.9rem;font-size:0.84rem;margin-bottom:0.85rem;flex-wrap:wrap;gap:0.6rem;">
+          <span>✅ Súmula encerrada e lacrada. <a href="sumulas.html?match=${encodeURIComponent(m.id)}" style="text-decoration:underline;font-weight:800;">Ver Súmula A4</a></span>
+          ${nextArenaMatch ? `
+            <button type="button" class="btn btn-sm btn-primary" id="btnOpenNextArenaTop" data-open-next-match="${escapeHtml(nextArenaMatch.id)}">
+              ⏭️ ${nextArenaInfo.sameVenue ? 'Próximo Jogo desta Quadra' : 'Próximo Jogo na Escala'}: ${escapeHtml(nextArenaMatch.id)} (${escapeHtml(nextArenaMatch.time)} • ${escapeHtml(nextArenaMatch.teamA)} × ${escapeHtml(nextArenaMatch.teamB)})
+            </button>
+          ` : ''}
+        </div>
+      ` : ''}
 
       <!-- Navegação de Etapas Touch-First -->
       <div class="tabs" id="panelSubTabs" style="margin-bottom:0.9rem;">
@@ -759,6 +820,11 @@
 
       <div id="panelSubContent"></div>
     `;
+
+    const btnNextTop = document.getElementById('btnOpenNextArenaTop');
+    if (btnNextTop && nextArenaMatch) {
+      btnNextTop.addEventListener('click', () => openMatchInPanel(nextArenaMatch));
+    }
 
     document.getElementById('btnPushTelao').addEventListener('click', async () => {
       window.JIPAudio.unlock();
@@ -1725,16 +1791,41 @@
         </div>
       </div>
 
-      <div class="card flex-between">
-        <div>
-          <strong>Lacrar Súmula Oficial</strong>
-          <div class="text-muted" style="font-size:0.82rem;">Após o encerramento, os resultados alimentam automaticamente Chaveamento, Classificação, Score e Súmulas A4.</div>
-        </div>
-        <button type="button" class="btn btn-success btn-lg" id="btnFinalizeMatch" ${isFinal ? 'disabled' : ''}>
-          🔒 Encerrar Partida &amp; Salvar Súmula
-        </button>
-      </div>
+      ${(() => {
+        const nextInfo = isFinal ? findNextMatchForArena(state, m) : null;
+        const nextM = nextInfo ? nextInfo.match : null;
+        return `
+          <div class="card flex-between" style="flex-wrap:wrap;gap:0.75rem;">
+            <div>
+              <strong>${isFinal ? 'Súmula Lacrada Oficialmente' : 'Lacrar Súmula Oficial'}</strong>
+              <div class="text-muted" style="font-size:0.82rem;">
+                ${isFinal && nextM
+                  ? `Próximo compromisso: <strong>${escapeHtml(nextM.id)}</strong> • ${escapeHtml(nextM.modality)} (${escapeHtml(nextM.teamA)} × ${escapeHtml(nextM.teamB)}) às ${escapeHtml(nextM.time)} em ${escapeHtml(nextM.venue)}.`
+                  : 'Após o encerramento, os resultados alimentam automaticamente Chaveamento, Classificação, Score e Súmulas A4.'}
+              </div>
+            </div>
+            <div class="flex-row" style="gap:0.5rem;flex-wrap:wrap;">
+              ${isFinal && nextM ? `
+                <button type="button" class="btn btn-primary btn-lg" id="btnOpenNextArenaClose">
+                  ⏭️ Abrir Próximo Jogo (${escapeHtml(nextM.id)})
+                </button>
+              ` : ''}
+              <button type="button" class="btn btn-success btn-lg" id="btnFinalizeMatch" ${isFinal ? 'disabled' : ''}>
+                🔒 Encerrar Partida &amp; Salvar Súmula
+              </button>
+            </div>
+          </div>
+        `;
+      })()}
     `;
+
+    const btnNextClose = document.getElementById('btnOpenNextArenaClose');
+    if (btnNextClose) {
+      const nextInfo = findNextMatchForArena(state, m);
+      if (nextInfo && nextInfo.match) {
+        btnNextClose.addEventListener('click', () => openMatchInPanel(nextInfo.match));
+      }
+    }
 
     setTimeout(() => {
       initSignatureCanvas('canvasSigA', m.signatures && m.signatures.capA);

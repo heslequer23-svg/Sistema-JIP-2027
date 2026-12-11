@@ -8,7 +8,10 @@
   if (!boot.allowed) return;
 
   const { escapeHtml, toast, downloadFile, can, ACCESS_CATEGORIES, ROLE_PRESETS, getUserCategories, apiFetch } = window.JIPAuth;
-  const { getAthleteSuspensionStatus, sanitizeHexColor, sanitizeImageDataUrl } = window.JIPRules;
+  const {
+    getAthleteSuspensionStatus, sanitizeHexColor, sanitizeImageDataUrl,
+    TURMAS, MODALIDADES, EVENT_DAYS, validatePreGameLineup
+  } = window.JIPRules;
   const isFullAdmin = can('view_admin');
 
   if (typeof window.JIPInitAdminAnalytics === 'function') {
@@ -741,8 +744,142 @@
     }
   });
 
+  function renderPreEventReadiness(state) {
+    const grid = document.getElementById('readinessCardsGrid');
+    const chip = document.getElementById('readinessOverallChip');
+    const detailsWrap = document.getElementById('readinessDetailsWrap');
+    if (!grid || !state) return;
+
+    const allMatches = state.matches || [];
+    const openDefined = allMatches.filter(
+      (m) => m && m.status !== 'finalizada' && m.teamA && !String(m.teamA).startsWith('A definir') && !String(m.teamA).startsWith('Vencedor')
+    );
+    const unassigned = openDefined.filter((m) => !m.referee || !String(m.referee).trim());
+
+    // Quórum mínimo nas modalidades coletivas
+    const collectives = (MODALIDADES || []).filter((mod) => mod && mod.type === 'Coletiva');
+    const quorumIssues = [];
+    (TURMAS || []).forEach((turma) => {
+      const classAthletes = (state.athletes || []).filter((a) => a.className === turma.name && a.active !== false);
+      collectives.forEach((mod) => {
+        const enrolled = classAthletes.filter((a) => Array.isArray(a.modalities) && a.modalities.includes(mod.id));
+        const val = validatePreGameLineup(mod.id, enrolled);
+        if (!val.valid) {
+          quorumIssues.push({ turma: turma.name, modality: mod.name || mod.id, reason: val.errors[0] || 'Abaixo do quórum' });
+        }
+      });
+    });
+
+    // Segurança das contas RBAC
+    const users = state.users || [];
+    const pendingPwdUsers = users.filter((u) => u && u.mustChangePassword);
+
+    // Calendário / Grade
+    const daysRange = (EVENT_DAYS || []).length
+      ? `${EVENT_DAYS[0].label} → ${EVENT_DAYS[EVENT_DAYS.length - 1].label}`
+      : 'Não definido';
+    const finalizedCount = allMatches.filter((m) => m.status === 'finalizada').length;
+    const liveCount = allMatches.filter((m) => m.status === 'ao_vivo').length;
+
+    const totalPendingCategories =
+      (unassigned.length > 0 ? 1 : 0) +
+      (quorumIssues.length > 0 ? 1 : 0) +
+      (pendingPwdUsers.length > 0 ? 1 : 0);
+
+    if (chip) {
+      if (totalPendingCategories === 0) {
+        chip.className = 'chip chip-done';
+        chip.textContent = '✅ Tudo pronto para o evento';
+      } else {
+        chip.className = 'chip chip-sched';
+        chip.textContent = `⚠️ ${totalPendingCategories} ponto(s) de atenção`;
+      }
+    }
+
+    const cardBox = (ok, icon, title, valueHtml, subHtml, actionHtml = '') => `
+      <div style="border:1.5px solid ${ok ? '#86EFAC' : '#FCD34D'};background:${ok ? '#F0FDF4' : '#FFFBEB'};border-radius:12px;padding:0.65rem 0.8rem;display:flex;flex-direction:column;justify-content:space-between;gap:0.35rem;">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.3rem;">
+            <span style="font-size:0.74rem;font-weight:800;color:var(--navy-900);">${icon} ${title}</span>
+            <span style="font-size:0.7rem;font-weight:900;color:${ok ? '#15803D' : '#B45309'};">${ok ? '✓ OK' : '⚠️ Atenção'}</span>
+          </div>
+          <div style="font-size:1.12rem;font-weight:900;color:${ok ? '#166534' : '#92400E'};margin-top:0.2rem;">${valueHtml}</div>
+          <div style="font-size:0.72rem;color:var(--text-muted);line-height:1.3;margin-top:0.12rem;">${subHtml}</div>
+        </div>
+        ${actionHtml ? `<div style="margin-top:0.2rem;">${actionHtml}</div>` : ''}
+      </div>
+    `;
+
+    grid.innerHTML =
+      cardBox(
+        unassigned.length === 0,
+        '📣',
+        'Arbitragem Escalada',
+        unassigned.length === 0 ? '100% escalado' : `${unassigned.length} jogo(s) sem árbitro`,
+        `${openDefined.length - unassigned.length}/${openDefined.length} partidas abertas com árbitro definido.`,
+        unassigned.length > 0 ? '<a href="sala-de-vidro.html#arbitragem" class="btn btn-xs btn-warning">Escalar na Sala de Vidro →</a>' : ''
+      ) +
+      cardBox(
+        quorumIssues.length === 0,
+        '👥',
+        'Quórum (5 Coletivas)',
+        quorumIssues.length === 0 ? `${(TURMAS || []).length} turmas completas` : `${quorumIssues.length} alerta(s) de quórum`,
+        quorumIssues.length === 0
+          ? 'Todas as turmas atingem o mínimo regulamentar (Art. 12º).'
+          : 'Há turma(s) abaixo do mínimo em modalidade coletiva.',
+        quorumIssues.length > 0 ? '<a href="times.html" class="btn btn-xs btn-warning">Ajustar em Times →</a>' : ''
+      ) +
+      cardBox(
+        pendingPwdUsers.length === 0,
+        '🔐',
+        'Contas & Senhas RBAC',
+        pendingPwdUsers.length === 0 ? `${users.length} contas ativas` : `${pendingPwdUsers.length} senha(s) provisória(s)`,
+        pendingPwdUsers.length === 0
+          ? 'Lembre-se de trocar senhas de teste antes do evento oficial.'
+          : `Pendente 1º acesso: ${pendingPwdUsers.map((u) => escapeHtml(u.name.split(' ')[0])).join(', ')}.`,
+        ''
+      ) +
+      cardBox(
+        true,
+        '📅',
+        'Calendário & Grade',
+        `${allMatches.length} partidas`,
+        `${daysRange} • ${liveCount} ao vivo • ${finalizedCount} finalizadas (ajuste datas quando oficializadas).`,
+        '<a href="sala-de-vidro.html#grade" class="btn btn-xs btn-outline">Abrir Grade Rápida →</a>'
+      );
+
+    if (detailsWrap) {
+      if (quorumIssues.length || unassigned.length) {
+        detailsWrap.innerHTML = `
+          <details style="font-size:0.76rem;color:var(--text-muted);border-top:1px dashed var(--border);padding-top:0.45rem;">
+            <summary style="cursor:pointer;font-weight:800;color:var(--navy-900);">🔎 Ver lista detalhada de pendências (${unassigned.length} sem árbitro • ${quorumIssues.length} quórum)</summary>
+            <div class="grid-2" style="margin-top:0.45rem;gap:0.65rem;">
+              <div>
+                <strong style="color:var(--navy-900);">Partidas abertas sem árbitro (${unassigned.length}):</strong>
+                ${unassigned.length
+                  ? `<ul style="margin:0.25rem 0 0 1rem;padding:0;">${unassigned.slice(0, 12).map((m) => `<li><strong class="text-mono">${escapeHtml(m.id)}</strong> • ${escapeHtml(m.modality)}: ${escapeHtml(m.teamA)} × ${escapeHtml(m.teamB)} (${escapeHtml(m.venue)} ${escapeHtml(m.time)})</li>`).join('')}${unassigned.length > 12 ? `<li>… e mais ${unassigned.length - 12} partida(s)</li>` : ''}</ul>`
+                  : '<div style="color:#15803D;">✓ Nenhuma pendência.</div>'}
+              </div>
+              <div>
+                <strong style="color:var(--navy-900);">Alertas de quórum mínimo (${quorumIssues.length}):</strong>
+                ${quorumIssues.length
+                  ? `<ul style="margin:0.25rem 0 0 1rem;padding:0;">${quorumIssues.slice(0, 12).map((q) => `<li><strong>${escapeHtml(q.turma)}</strong> (${escapeHtml(q.modality)}): ${escapeHtml(q.reason)}</li>`).join('')}${quorumIssues.length > 12 ? `<li>… e mais ${quorumIssues.length - 12} alerta(s)</li>` : ''}</ul>`
+                  : '<div style="color:#15803D;">✓ Todas as turmas cumprem o Art. 12º.</div>'}
+              </div>
+            </div>
+          </details>
+        `;
+      } else {
+        detailsWrap.innerHTML = '';
+      }
+    }
+  }
+
   function render() {
     const state = window.JIPDB.getState();
+
+    // 0. Painel de Prontidão Pré-Evento
+    renderPreEventReadiness(state);
 
     // 1. Suspensões (automáticas + manuais)
     const suspRows = [];

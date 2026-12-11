@@ -427,50 +427,103 @@
     window.print();
   }
 
-  document.getElementById('btnRectifySumula').addEventListener('click', async () => {
+  const rectifyModal = document.getElementById('rectifySumulaModal');
+  const closeRectifyModal = () => {
+    if (rectifyModal) rectifyModal.classList.remove('open');
+  };
+
+  if (rectifyModal) {
+    document.getElementById('closeRectifyModal').addEventListener('click', closeRectifyModal);
+    document.getElementById('cancelRectifyModal').addEventListener('click', closeRectifyModal);
+    rectifyModal.addEventListener('click', (e) => {
+      if (e.target === rectifyModal) closeRectifyModal();
+    });
+    document.querySelectorAll('#rectReasonPresets [data-rect-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const inp = document.getElementById('rectReason');
+        if (inp) inp.value = btn.getAttribute('data-rect-preset') || '';
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && rectifyModal.classList.contains('open')) closeRectifyModal();
+    });
+
+    document.getElementById('rectifySumulaForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!can('rectify_sumula')) return toast('Exclusivo Administrador Master.', 'error');
+      const state = window.JIPDB.getState();
+      const m = state.matches.find((x) => x.id === currentMatchId);
+      if (!m) return;
+
+      const newA = Math.max(0, Number(document.getElementById('rectScoreA').value) || 0);
+      const newB = Math.max(0, Number(document.getElementById('rectScoreB').value) || 0);
+      const reason = (document.getElementById('rectReason').value || '').trim();
+      if (!reason) return toast('Justificativa obrigatória para retificação.', 'warn');
+
+      const oldStr = `${m.scoreA}×${m.scoreB}`;
+      m.scoreA = newA;
+      m.scoreB = newB;
+      const removeWoChk = document.getElementById('rectRemoveWo');
+      if (m.woWinner && removeWoChk && removeWoChk.checked) {
+        m.woWinner = null;
+      }
+      if (m.scoreA !== m.scoreB && m.penalties) {
+        m.penalties = null;
+      }
+      if (state.liveState && state.liveState.matchId === m.id) {
+        state.liveState.scoreA = m.scoreA;
+        state.liveState.scoreB = m.scoreB;
+        state.liveState.penalties = m.penalties || null;
+        state.liveState.updatedAt = Date.now();
+      }
+      m.rectifiedHistory = m.rectifiedHistory || [];
+      const sess = window.JIPAuth.getSession();
+      m.rectifiedHistory.push({
+        at: new Date().toISOString(),
+        by: sess.name,
+        reason,
+        change: `${oldStr} -> ${m.scoreA}×${m.scoreB}`
+      });
+
+      if (window.JIPRules && typeof window.JIPRules.syncBracketKnockout === 'function') {
+        window.JIPRules.syncBracketKnockout(state, m.competition || m.modality, m.modality, m.category);
+      }
+      await window.JIPDB.addAuditLog(sess.name, sess.role, 'RECTIFY_SUMULA', `Retificou súmula ${m.id} (${oldStr} -> ${m.scoreA}×${m.scoreB}). Motivo: ${reason}`);
+      closeRectifyModal();
+      toast('Súmula retificada e registrada no log de auditoria!', 'success');
+      render();
+      renderTab();
+    });
+  }
+
+  document.getElementById('btnRectifySumula').addEventListener('click', () => {
     if (!can('rectify_sumula')) return toast('Exclusivo Administrador Master.', 'error');
     const state = window.JIPDB.getState();
     const m = state.matches.find((x) => x.id === currentMatchId);
-    if (!m) return;
+    if (!m || !rectifyModal) return;
 
-    const newA = prompt(`Retificar placar de ${m.teamA} (atual: ${m.scoreA}):`, String(m.scoreA));
-    if (newA === null) return;
-    const newB = prompt(`Retificar placar de ${m.teamB} (atual: ${m.scoreB}):`, String(m.scoreB));
-    if (newB === null) return;
-    const reason = prompt('Justificativa obrigatória para auditoria Master:');
-    if (!reason || !reason.trim()) return toast('Justificativa obrigatória para retificação.', 'warn');
+    document.getElementById('rectifyModalTitle').textContent = `🛠️ Retificar Súmula — ${m.id}`;
+    document.getElementById('rectifyModalSub').textContent = `${m.modality} (${m.phase}) • Placar atual: ${m.teamA} ${m.scoreA} × ${m.scoreB} ${m.teamB}`;
+    document.getElementById('rectLabelA').textContent = `Placar ${formatTeamLabel(state, m.teamA, { short: true })}`;
+    document.getElementById('rectLabelB').textContent = `Placar ${formatTeamLabel(state, m.teamB, { short: true })}`;
+    document.getElementById('rectScoreA').value = String(m.scoreA);
+    document.getElementById('rectScoreB').value = String(m.scoreB);
+    document.getElementById('rectReason').value = '';
 
-    const oldStr = `${m.scoreA}×${m.scoreB}`;
-    m.scoreA = Math.max(0, Number(newA) || 0);
-    m.scoreB = Math.max(0, Number(newB) || 0);
-    if (m.woWinner && confirm(`Esta partida estava marcada como W.O. (${m.woWinner}). Deseja REMOVER o W.O. e considerar placar jogado?`)) {
-      m.woWinner = null;
+    const woWrap = document.getElementById('rectWoWrap');
+    const woChk = document.getElementById('rectRemoveWo');
+    const woTxt = document.getElementById('rectWoText');
+    if (m.woWinner) {
+      woWrap.style.display = 'block';
+      woChk.checked = false;
+      woTxt.textContent = `Esta partida tem W.O. (${m.woWinner}). Marque para remover o W.O. e considerar placar jogado.`;
+    } else {
+      woWrap.style.display = 'none';
+      woChk.checked = false;
     }
-    if (m.scoreA !== m.scoreB && m.penalties) {
-      m.penalties = null;
-    }
-    if (state.liveState && state.liveState.matchId === m.id) {
-      state.liveState.scoreA = m.scoreA;
-      state.liveState.scoreB = m.scoreB;
-      state.liveState.penalties = m.penalties || null;
-      state.liveState.updatedAt = Date.now();
-    }
-    m.rectifiedHistory = m.rectifiedHistory || [];
-    const sess = window.JIPAuth.getSession();
-    m.rectifiedHistory.push({
-      at: new Date().toISOString(),
-      by: sess.name,
-      reason: reason.trim(),
-      change: `${oldStr} -> ${m.scoreA}×${m.scoreB}`
-    });
 
-    if (window.JIPRules && typeof window.JIPRules.syncBracketKnockout === 'function') {
-      window.JIPRules.syncBracketKnockout(state, m.competition || m.modality, m.modality, m.category);
-    }
-    await window.JIPDB.addAuditLog(sess.name, sess.role, 'RECTIFY_SUMULA', `Retificou súmula ${m.id} (${oldStr} -> ${m.scoreA}×${m.scoreB}). Motivo: ${reason.trim()}`);
-    toast('Súmula retificada e registrada no log de auditoria!', 'success');
-    render();
-    renderTab();
+    rectifyModal.classList.add('open');
+    setTimeout(() => document.getElementById('rectScoreA').focus(), 60);
   });
 
   document.querySelectorAll('#sumulaTabs .tab-btn').forEach((btn) => {

@@ -52,13 +52,43 @@
 
   let activeMatchId = new URLSearchParams(window.location.search).get('match') || null;
   let tickTimer = null;
-  let activeSubTab = 'scoreboard'; // 'checklist' | 'scoreboard' | 'discipline' | 'close'
+  let activeSubTab = 'checklist'; // 'checklist' | 'scoreboard' | 'close'
   let halfAlertFired = false;
   let autoAskScorer = true;
   try {
     const savedAuto = localStorage.getItem('jip2027_auto_ask_scorer');
     if (savedAuto === '0') autoAskScorer = false;
   } catch (_) {}
+
+  function resolveDefaultSubTab(m) {
+    if (!m) return 'checklist';
+    if (m.status === 'agendada' || (m.status !== 'finalizada' && !m.checklistDone)) {
+      return 'checklist';
+    }
+    return 'scoreboard';
+  }
+
+  // Modal de Confirmação de Encerramento com Resumo Completo do Jogo
+  const finalizeConfirmModal = document.getElementById('refFinalizeConfirmModal');
+  let pendingFinalizeConfirmFn = null;
+  function closeFinalizeConfirm() {
+    if (finalizeConfirmModal) finalizeConfirmModal.classList.remove('open');
+    pendingFinalizeConfirmFn = null;
+  }
+  if (finalizeConfirmModal) {
+    document.getElementById('closeFinalizeConfirmModal').addEventListener('click', closeFinalizeConfirm);
+    document.getElementById('btnCancelFinalizeModal').addEventListener('click', closeFinalizeConfirm);
+    finalizeConfirmModal.addEventListener('click', (e) => {
+      if (e.target === finalizeConfirmModal) closeFinalizeConfirm();
+    });
+    document.getElementById('btnConfirmFinalizeModal').addEventListener('click', async () => {
+      if (typeof pendingFinalizeConfirmFn === 'function') {
+        const fn = pendingFinalizeConfirmFn;
+        closeFinalizeConfirm();
+        await fn();
+      }
+    });
+  }
 
   // Modal Touch-First para seleção automática do autor do gol/ponto ou atleta do cartão
   const refPickerModal = document.getElementById('refQuickPickerModal');
@@ -72,6 +102,7 @@
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && refPickerModal.classList.contains('open')) closeQuickPicker();
+      if (e.key === 'Escape' && finalizeConfirmModal && finalizeConfirmModal.classList.contains('open')) closeFinalizeConfirm();
     });
   }
 
@@ -1641,58 +1672,171 @@
     document.getElementById('clearSigA').addEventListener('click', () => sigPads.canvasSigA && sigPads.canvasSigA.clear());
     document.getElementById('clearSigB').addEventListener('click', () => sigPads.canvasSigB && sigPads.canvasSigB.clear());
 
-    document.getElementById('btnFinalizeMatch').addEventListener('click', async () => {
+    document.getElementById('btnFinalizeMatch').addEventListener('click', () => {
       const cfg = getModalityConfig(m.modality);
       const hasPenaltyWinner = Boolean(m.penalties && m.penalties.winner);
       if ((!cfg.allowDraw || m.phase !== 'Fase de Grupos') && m.scoreA === m.scoreB && !m.woWinner && !hasPenaltyWinner) {
         return toast('Esta modalidade/fase não permite empate (Art. 15º/17º). Realize desempate antes de encerrar.', 'error');
       }
-      if (sigPads.canvasSigA.isEmpty() || sigPads.canvasSigB.isEmpty()) {
-        if (!confirm('Uma ou ambas as assinaturas dos capitães estão em branco. Deseja encerrar a súmula mesmo assim?')) return;
-      }
 
       const mvpSel = document.getElementById('closeMvpSelect');
       const mvpId = mvpSel ? mvpSel.value : '';
       const mvpAth = mvpId ? (state.athletes || []).find((a) => a.id === mvpId) : null;
-      m.mvp = mvpAth ? {
-        athleteId: mvpAth.id,
-        athleteName: `#${mvpAth.number} ${mvpAth.fullName}`,
-        team: mvpAth.className,
-        number: mvpAth.number,
-        gender: mvpAth.gender
-      } : null;
+      const obsDraft = (document.getElementById('closeObs')?.value || '').trim();
+      const sigAEmpty = sigPads.canvasSigA ? sigPads.canvasSigA.isEmpty() : true;
+      const sigBEmpty = sigPads.canvasSigB ? sigPads.canvasSigB.isEmpty() : true;
 
-      m.clockRunning = false;
-      m.status = 'finalizada';
-      m.finalizedAt = new Date().toISOString();
-      m.observations = document.getElementById('closeObs').value.trim();
-      m.signatures = {
-        capA: sigPads.canvasSigA.toDataURL(),
-        capB: sigPads.canvasSigB.toDataURL()
+      const executeFinalize = async () => {
+        m.mvp = mvpAth ? {
+          athleteId: mvpAth.id,
+          athleteName: `#${mvpAth.number} ${mvpAth.fullName}`,
+          team: mvpAth.className,
+          number: mvpAth.number,
+          gender: mvpAth.gender
+        } : null;
+
+        m.clockRunning = false;
+        m.status = 'finalizada';
+        m.finalizedAt = new Date().toISOString();
+        m.observations = obsDraft;
+        m.signatures = {
+          capA: sigPads.canvasSigA ? sigPads.canvasSigA.toDataURL() : '',
+          capB: sigPads.canvasSigB ? sigPads.canvasSigB.toDataURL() : ''
+        };
+
+        const sess = window.JIPAuth.getSession();
+        m.referee = sess.name;
+        if (m.category) {
+          syncBracketKnockout(window.JIPDB.getState(), m.competition || m.modality, m.modality, m.category);
+        }
+        window.JIPAudio.buzzer();
+
+        const mvpLogNote = m.mvp ? ` | Destaque (MVP): ${m.mvp.athleteName} (${m.mvp.team})` : '';
+        await window.JIPDB.addAuditLog(sess.name, sess.role, 'FINALIZE_MATCH', `Encerrou súmula ${m.id}: ${m.teamA} ${m.scoreA} × ${m.scoreB} ${m.teamB}.${mvpLogNote}`);
+        await syncToTelao(m, { kind: 'goal', sound: 'buzzer', title: 'FIM DE JOGO!', subtitle: `${m.teamA} ${m.scoreA} × ${m.scoreB} ${m.teamB}` });
+        toast('Súmula oficial encerrada e arquivada com sucesso!', 'success');
+        populateMatchDropdown();
+        renderWorkspace();
       };
 
-      const sess = window.JIPAuth.getSession();
-      m.referee = sess.name;
-      if (m.category) {
-        syncBracketKnockout(window.JIPDB.getState(), m.competition || m.modality, m.modality, m.category);
-      }
-      window.JIPAudio.buzzer();
+      // Monta janela de confirmação com resumo completo do jogo
+      const isVolley = m.modality === 'Voleibol';
+      const penEval = (m.penalties && m.penalties.active)
+        ? evaluatePenaltyShootout(m.penalties, m.teamA, m.teamB, m.modality)
+        : null;
 
-      const mvpLogNote = m.mvp ? ` | Destaque (MVP): ${m.mvp.athleteName} (${m.mvp.team})` : '';
-      await window.JIPDB.addAuditLog(sess.name, sess.role, 'FINALIZE_MATCH', `Encerrou súmula ${m.id}: ${m.teamA} ${m.scoreA} × ${m.scoreB} ${m.teamB}.${mvpLogNote}`);
-      await syncToTelao(m, { kind: 'goal', sound: 'buzzer', title: 'FIM DE JOGO!', subtitle: `${m.teamA} ${m.scoreA} × ${m.scoreB} ${m.teamB}` });
-      toast('Súmula oficial encerrada e arquivada com sucesso!', 'success');
-      populateMatchDropdown();
-      renderWorkspace();
+      let winnerText = '🤝 Empate Oficial';
+      if (m.woWinner) winnerText = `⚖️ ${formatTeamLabel(state, m.woWinner, { short: true })} (W.O.)`;
+      else if (Number(m.scoreA) > Number(m.scoreB)) winnerText = `🏆 ${formatTeamLabel(state, m.teamA, { short: true })}`;
+      else if (Number(m.scoreB) > Number(m.scoreA)) winnerText = `🏆 ${formatTeamLabel(state, m.teamB, { short: true })}`;
+      else if (penEval && penEval.winner) winnerText = `🏆 ${formatTeamLabel(state, penEval.winner, { short: true })} (${penEval.cfg.shortLabel}: ${penEval.goalsA}×${penEval.goalsB})`;
+
+      const ps = (m.periodScores && m.periodScores.length) ? m.periodScores : [{ period: 1, scoreA: m.scoreA, scoreB: m.scoreB }];
+      const stopMap = m.stoppageByPeriod || {};
+      const unitLbl = isVolley ? 'Set' : 'Tempo';
+
+      const scoreEvents = (m.events || []).filter((ev) => ev && !String(ev.type || '').startsWith('cartao_') && ev.type !== 'acrescimo' && ev.type !== 'penalti_gol' && ev.type !== 'penalti_perdido' && Number(ev.points || 0) > 0);
+      const cardEvents = (m.events || []).filter((ev) => ev && String(ev.type || '').startsWith('cartao_'));
+
+      const cardBadge = (t) => t === 'cartao_amarelo' ? '🟨 Amarelo' : t === 'cartao_azul' ? '🟦 Azul (2m)' : t === 'cartao_vermelho' ? '🟥 Vermelho' : t === 'cartao_av_juntos' ? '🟨🟥 A+V Juntos' : '🟨|🟥 A+V Sep.';
+
+      const subEl = document.getElementById('finalizeConfirmSub');
+      const bodyEl = document.getElementById('finalizeConfirmBody');
+      if (subEl) subEl.textContent = `${m.id} • ${m.modality} (${m.phase}) • 📍 ${m.venue} • ${m.day} às ${m.time}`;
+      if (bodyEl) {
+        bodyEl.innerHTML = `
+          <div class="match-versus mb-2" style="padding:0.9rem;background:var(--surface-alt);border-radius:12px;">
+            <div class="team-side">${renderTeamInlineHtml(state, m.teamA, { size: 'sm', stack: true })}</div>
+            <div style="text-align:center;">
+              <div class="score-pill" style="font-size:1.7rem;padding:0.35rem 1.05rem;">${m.scoreA} × ${m.scoreB}</div>
+              ${penEval ? `<div style="font-size:0.78rem;font-weight:800;color:#B45309;margin-top:0.25rem;">${penEval.cfg.icon} ${escapeHtml(penEval.cfg.shortLabel)}: ${penEval.goalsA} × ${penEval.goalsB}</div>` : ''}
+            </div>
+            <div class="team-side right">${renderTeamInlineHtml(state, m.teamB, { size: 'sm', stack: true })}</div>
+          </div>
+
+          <div class="alert alert-success mb-2" style="padding:0.55rem 0.85rem;font-size:0.86rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.4rem;">
+            <span><strong>Resultado Oficial:</strong> ${escapeHtml(winnerText)}</span>
+            <span class="chip">👥 Chamada: ${(m.presentA || []).length} × ${(m.presentB || []).length} atletas</span>
+          </div>
+
+          ${(sigAEmpty || sigBEmpty) ? `
+            <div class="alert alert-warn mb-2" style="padding:0.5rem 0.8rem;font-size:0.8rem;">
+              ⚠️ <strong>Atenção:</strong> ${sigAEmpty && sigBEmpty ? 'as assinaturas dos dois capitães estão em branco' : `a assinatura do capitão de ${escapeHtml(sigAEmpty ? m.teamA : m.teamB)} está em branco`}. Você pode voltar para coletar ou confirmar assim mesmo.
+            </div>
+          ` : ''}
+
+          <div class="table-wrap mb-2">
+            <table class="table-compact">
+              <thead>
+                <tr><th>Período / Set</th><th>${escapeHtml(m.teamA)}</th><th>${escapeHtml(m.teamB)}</th><th>Acréscimos</th></tr>
+              </thead>
+              <tbody>
+                ${ps.map((p) => {
+                  const sMin = Math.round(Number(stopMap[p.period] || 0) / 60);
+                  return `<tr><td><strong>${p.period}º ${unitLbl}</strong></td><td class="text-mono">${p.scoreA}</td><td class="text-mono">${p.scoreB}</td><td class="text-mono">${sMin > 0 ? `+${sMin} min` : '—'}</td></tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="grid-2 mb-2">
+            <div class="card card-compact" style="margin:0;">
+              <div style="font-weight:800;font-size:0.82rem;color:var(--navy-900);margin-bottom:0.4rem;">⚽ Pontuações Registradas (${scoreEvents.length})</div>
+              <div style="max-height:130px;overflow-y:auto;font-size:0.78rem;">
+                ${scoreEvents.length ? scoreEvents.map((ev) => `<div style="padding:0.2rem 0;border-bottom:1px solid var(--border);"><strong class="text-mono">[${escapeHtml(ev.minute)}]</strong> <strong>${escapeHtml(ev.team)}</strong> — ${escapeHtml(ev.athleteName || 'Equipe')} (+${ev.points})</div>`).join('') : '<span class="text-muted">Nenhum lance individual registrado.</span>'}
+              </div>
+            </div>
+            <div class="card card-compact" style="margin:0;">
+              <div style="font-weight:800;font-size:0.82rem;color:var(--navy-900);margin-bottom:0.4rem;">🟨🟥 Cartões &amp; Disciplina (${cardEvents.length})</div>
+              <div style="max-height:130px;overflow-y:auto;font-size:0.78rem;">
+                ${cardEvents.length ? cardEvents.map((c) => `<div style="padding:0.2rem 0;border-bottom:1px solid var(--border);"><strong class="text-mono">[${escapeHtml(c.minute)}]</strong> ${cardBadge(c.type)} • <strong>${escapeHtml(c.team)}</strong> (${escapeHtml(c.athleteName || '—')})</div>`).join('') : '<span style="color:var(--emerald-600);font-weight:700;">✓ Fair Play — 0 cartões aplicados.</span>'}
+              </div>
+            </div>
+          </div>
+
+          <div class="card card-compact" style="margin:0;background:var(--surface-alt);font-size:0.8rem;">
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem 1rem;margin-bottom:0.4rem;">
+              <span><strong>⭐ Destaque (MVP):</strong> ${mvpAth ? `#${escapeHtml(mvpAth.number)} ${escapeHtml(mvpAth.fullName)} (${escapeHtml(mvpAth.className)})` : '<span class="text-muted">Não indicado</span>'}</span>
+              <span><strong>✍️ Assinatura ${escapeHtml(m.teamA)}:</strong> ${sigAEmpty ? '<span style="color:#B45309;font-weight:700;">Em branco</span>' : '<span style="color:var(--emerald-600);font-weight:700;">✓ Assinada</span>'}</span>
+              <span><strong>✍️ Assinatura ${escapeHtml(m.teamB)}:</strong> ${sigBEmpty ? '<span style="color:#B45309;font-weight:700;">Em branco</span>' : '<span style="color:var(--emerald-600);font-weight:700;">✓ Assinada</span>'}</span>
+            </div>
+            <div><strong>📝 Observações:</strong> ${escapeHtml(obsDraft || 'Sem observações adicionais.')}</div>
+          </div>
+        `;
+      }
+
+      pendingFinalizeConfirmFn = executeFinalize;
+      if (finalizeConfirmModal) {
+        finalizeConfirmModal.classList.add('open');
+      } else {
+        executeFinalize();
+      }
     });
   }
 
-  selVenue.addEventListener('change', () => { populateMatchDropdown(); renderWorkspace(); });
-  selMod.addEventListener('change', () => { populateMatchDropdown(); renderWorkspace(); });
+  selVenue.addEventListener('change', () => {
+    const prevId = activeMatchId;
+    populateMatchDropdown();
+    if (activeMatchId !== prevId) {
+      halfAlertFired = false;
+      activeSubTab = resolveDefaultSubTab(getMatch());
+    }
+    renderWorkspace();
+  });
+  selMod.addEventListener('change', () => {
+    const prevId = activeMatchId;
+    populateMatchDropdown();
+    if (activeMatchId !== prevId) {
+      halfAlertFired = false;
+      activeSubTab = resolveDefaultSubTab(getMatch());
+    }
+    renderWorkspace();
+  });
   selMatch.addEventListener('change', () => {
     activeMatchId = selMatch.value;
     document.getElementById('btnOpenTelao').href = `telao.html?match=${encodeURIComponent(activeMatchId)}`;
     halfAlertFired = false;
+    activeSubTab = resolveDefaultSubTab(getMatch());
     renderWorkspace();
   });
 
@@ -1703,12 +1847,14 @@
     const activeTag = document.activeElement ? document.activeElement.tagName : '';
     const isEditingField = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
     const isPickerOpen = refPickerModal && refPickerModal.classList.contains('open');
-    if (!isEditingField && !isPickerOpen && activeSubTab !== 'close') {
+    const isFinalizeOpen = finalizeConfirmModal && finalizeConfirmModal.classList.contains('open');
+    if (!isEditingField && !isPickerOpen && !isFinalizeOpen && activeSubTab !== 'close') {
       renderWorkspace();
     }
   });
 
   populateMatchDropdown();
+  activeSubTab = resolveDefaultSubTab(getMatch());
   ensureTicker();
   renderWorkspace();
 })();

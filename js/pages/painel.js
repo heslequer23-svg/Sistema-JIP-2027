@@ -113,6 +113,16 @@
     return list.sort((a, b) => Number(a.number) - Number(b.number));
   }
 
+  function getCurrentPeriodDuration(m, cfg) {
+    if (m.modality === 'Voleibol' && m.currentPeriod === 3) {
+      return cfg.tieBreakSeconds || 300;
+    }
+    if (m.currentPeriod > cfg.periods && cfg.overtimeSeconds) {
+      return cfg.overtimeSeconds;
+    }
+    return cfg.periodSeconds || 600;
+  }
+
   async function recordScoreEvent(m, state, cfg, { side, pts, evType, ath = null }) {
     const isVolley = m.modality === 'Voleibol';
     if (m.status === 'agendada') m.status = 'ao_vivo';
@@ -135,10 +145,11 @@
     const teamName = side === 'A' ? m.teamA : m.teamB;
 
     if (pts > 0) {
+      const periodDur = getCurrentPeriodDuration(m, cfg);
       m.events = m.events || [];
       m.events.push({
         id: 'ev_' + Date.now(),
-        minute: formatClock(Math.max(0, cfg.periodSeconds - m.clockSeconds)),
+        minute: formatClock(Math.max(0, periodDur - m.clockSeconds)),
         period: m.currentPeriod,
         team: teamName,
         athleteId: ath ? ath.id : null,
@@ -202,7 +213,7 @@
     if (m.status === 'agendada') m.status = 'ao_vivo';
 
     const isVolley = m.modality === 'Voleibol';
-    const minute = formatClock(Math.max(0, cfg.periodSeconds - m.clockSeconds));
+    const minute = formatClock(Math.max(0, getCurrentPeriodDuration(m, cfg) - m.clockSeconds));
     const defaultNotes = {
       cartao_amarelo: isVolley ? 'Penalidade 1 — +1 ponto e saque ao adversário (Art. 41º)' : 'Infração disciplinar',
       cartao_vermelho: isVolley ? 'Penalidade 2 — Expulso pelo resto do set (Art. 42º)' : 'Expulsão da partida (1 jogo de suspensão)',
@@ -338,7 +349,7 @@
     const mascList = athletes.filter((a) => a.gender === 'Masculino');
     const isMixedCollective = cfg.type === 'Coletiva' && cfg.periods >= 2 && m.modality !== 'Queimada';
     let genderFilter = 'all';
-    if (mode === 'score' && isMixedCollective) {
+    if ((mode === 'score' || mode === 'card') && isMixedCollective) {
       if (m.currentPeriod === 1 && femList.length) genderFilter = 'Feminino';
       else if (m.currentPeriod === 2 && mascList.length) genderFilter = 'Masculino';
     }
@@ -897,10 +908,10 @@
     const quickCardBtnsHtml = (side) => {
       if (isVolley) {
         return `
-          <button type="button" class="ref-qcard-btn yellow" data-qcard="${side}|cartao_amarelo" ${isFinal ? 'disabled' : ''}>🟨 Amar. (+1)</button>
-          <button type="button" class="ref-qcard-btn red" data-qcard="${side}|cartao_vermelho" ${isFinal ? 'disabled' : ''}>🟥 Verm. (Set)</button>
-          <button type="button" class="ref-qcard-btn av" data-qcard="${side}|cartao_av_juntos" ${isFinal ? 'disabled' : ''}>🟨🟥 A+V</button>
-          <button type="button" class="ref-qcard-btn red" data-qcard="${side}|cartao_av_separados" ${isFinal ? 'disabled' : ''}>🟨|🟥 Susp.</button>
+          <button type="button" class="ref-qcard-btn yellow" data-qcard="${side}|cartao_amarelo" title="Art. 41º: Penalidade 1 — +1 ponto e direito ao saque para o adversário" ${isFinal ? 'disabled' : ''}>🟨 Amar. (+1)</button>
+          <button type="button" class="ref-qcard-btn red" data-qcard="${side}|cartao_vermelho" title="Art. 42º: Penalidade 2 — Expulsão do set atual (pode voltar no set seguinte)" ${isFinal ? 'disabled' : ''}>🟥 Verm. (Set)</button>
+          <button type="button" class="ref-qcard-btn av" data-qcard="${side}|cartao_av_juntos" title="Art. 43º: Expulsão — Fora da partida sem suspensão no próximo jogo" ${isFinal ? 'disabled' : ''}>🟨🟥 A+V Juntos (Jogo)</button>
+          <button type="button" class="ref-qcard-btn red" data-qcard="${side}|cartao_av_separados" title="Art. 44º: Desqualificação — Fora da partida + 1 jogo de suspensão" ${isFinal ? 'disabled' : ''}>🟨|🟥 A+V Sep. (+1j)</button>
         `;
       }
       return `
@@ -1196,7 +1207,7 @@
         ${(() => {
           const cards = (m.events || []).filter((e) => e.type.startsWith('cartao_'));
           const cardRuleTip = m.modality === 'Voleibol'
-            ? 'Arts. 40º–44º: Amarelo (+1 pt adv.); Vermelho (set); A+V separados (+1 jogo susp.).'
+            ? 'Arts. 40º–44º: 1) Advertência verbal (s/ sanção) → 2) 🟨 Amarelo (+1 pt e saque adv.) → 3) 🟥 Vermelho (fora do set) → 4) 🟨🟥 A+V Juntos (fora do jogo) → 5) 🟨|🟥 A+V Separados (jogo + 1 jogo susp.).'
             : cfg.hasBlueCard
               ? 'Art. 73º: Azul = 2:00 min; Vermelho = 3:00 min (ou 1 gol) + 1 jogo susp.'
               : cfg.redCardRecoverySeconds

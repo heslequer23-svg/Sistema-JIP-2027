@@ -754,7 +754,10 @@
     const openDefined = allMatches.filter(
       (m) => m && m.status !== 'finalizada' && m.teamA && !String(m.teamA).startsWith('A definir') && !String(m.teamA).startsWith('Vencedor')
     );
-    const unassigned = openDefined.filter((m) => !m.referee || !String(m.referee).trim());
+    const unassigned = openDefined.filter((m) => {
+      const refTxt = String(m.referee || '').trim().toLowerCase();
+      return !refTxt || refTxt === 'a definir' || refTxt === 'sem árbitro' || refTxt === 'sem arbitro';
+    });
 
     // Quórum mínimo nas modalidades coletivas
     const collectives = (MODALIDADES || []).filter((mod) => mod && mod.type === 'Coletiva');

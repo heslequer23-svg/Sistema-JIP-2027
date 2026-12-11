@@ -735,11 +735,14 @@
     const workloadHost = document.getElementById('arbWorkloadGrid');
 
     // Cartões de carga por árbitro (prioriza perfil arbitro, mas mostra outros que tenham jogos)
+    const activeRefFilter = document.getElementById('arbFilterRef').value;
+    const activeStFilter = document.getElementById('arbFilterStatus').value;
     const cardUsers = refUsers.filter((u) => u.role === 'arbitro' || matches.some((m) => m.status !== 'finalizada' && isMatchAssignedToUser(m, u)));
     workloadHost.innerHTML = cardUsers.map((u) => {
       const assigned = matches.filter((m) => m.status !== 'finalizada' && isMatchAssignedToUser(m, u));
       const liveN = assigned.filter((m) => m.status === 'ao_vivo').length;
       const schedN = assigned.filter((m) => m.status === 'agendada').length;
+      const isSelectedCard = activeRefFilter === u.id;
 
       // Detecta choque de horário na escala deste árbitro
       const slotCounts = {};
@@ -750,13 +753,13 @@
       const conflictsN = Object.values(slotCounts).filter((n) => n > 1).length;
 
       return `
-        <article class="venue-card ${conflictsN > 0 ? 'status-atencao' : ''}" style="cursor:pointer;" data-arb-card-filter="${escapeHtml(u.id)}" title="Clique para filtrar os jogos de ${escapeHtml(u.name)}">
+        <article class="venue-card ${conflictsN > 0 ? 'status-atencao' : ''}" style="cursor:pointer;${isSelectedCard ? 'outline:2.5px solid var(--cyan-500);box-shadow:0 0 0 4px rgba(14,165,233,0.16);' : ''}" data-arb-card-filter="${escapeHtml(u.id)}" title="Clique para filtrar os jogos de ${escapeHtml(u.name)}">
           <div class="flex-between">
             <div>
               <h3 style="margin:0;font-size:0.96rem;color:var(--navy-900);">⚽ ${escapeHtml(u.name)}</h3>
               <div class="text-mono text-muted" style="font-size:0.7rem;">${escapeHtml(u.email)}</div>
             </div>
-            <span class="role-badge role-${escapeHtml(u.role)}">${escapeHtml(u.role)}</span>
+            <span class="role-badge role-${escapeHtml(u.role)}">${isSelectedCard ? '✓ Filtrando' : escapeHtml(u.role)}</span>
           </div>
           <div class="venue-stats">
             <div><strong>${liveN}</strong><small>Ao Vivo</small></div>
@@ -769,23 +772,45 @@
         </article>
       `;
     }).join('') + (unassignedOpen > 0 ? `
-      <article class="venue-card status-interditado" style="cursor:pointer;" data-arb-card-filter="__none__">
+      <article class="venue-card status-interditado" style="cursor:pointer;${(activeRefFilter === '__none__' || activeStFilter === 'unassigned') ? 'outline:2.5px solid #DC2626;box-shadow:0 0 0 4px rgba(220,38,38,0.16);' : ''}" data-arb-card-filter="__none__" title="Clique para listar somente as partidas sem árbitro designado">
         <div class="flex-between">
           <h3 style="margin:0;font-size:0.96rem;color:#B91C1C;">⚠️ Sem Árbitro Designado</h3>
           <span class="chip chip-susp">${unassignedOpen}</span>
         </div>
         <p class="text-muted" style="margin:0;font-size:0.78rem;">Partidas abertas sem árbitro vinculado ficam ocultas no Painel do Árbitro até serem convocadas.</p>
-        <div style="font-size:0.74rem;font-weight:700;color:#B91C1C;">Clique para listar apenas as pendentes</div>
+        <div style="font-size:0.74rem;font-weight:700;color:#B91C1C;">${(activeRefFilter === '__none__' || activeStFilter === 'unassigned') ? '✓ Exibindo pendências abaixo' : 'Clique para listar apenas as pendentes ↓'}</div>
       </article>
     ` : '');
 
     workloadHost.querySelectorAll('[data-arb-card-filter]').forEach((card) => {
       card.addEventListener('click', () => {
         const val = card.getAttribute('data-arb-card-filter');
+        // Limpa filtros secundários para evitar que conflitem com o card clicado
+        document.getElementById('arbSearch').value = '';
+        document.getElementById('arbFilterDay').value = 'all';
+        document.getElementById('arbFilterVenue').value = 'all';
         document.getElementById('arbFilterRef').value = val;
         if (val === '__none__') document.getElementById('arbFilterStatus').value = 'unassigned';
         else document.getElementById('arbFilterStatus').value = 'open';
-        renderArbitragemTab(window.JIPDB.getState(), getRefereeUsers(window.JIPDB.getState()), unassignedOpen);
+        const stNow = window.JIPDB.getState();
+        const refsNow = getRefereeUsers(stNow);
+        const openNow = (stNow.matches || []).filter((m) => m.status !== 'finalizada' && !String(m.teamA || '').startsWith('A definir'));
+        const unassNow = openNow.filter((m) => !getAssignedRefUser(m, refsNow)).length;
+        renderArbitragemTab(stNow, refsNow, unassNow);
+
+        const targetSec = document.getElementById('arbMatchesSection');
+        if (targetSec) {
+          targetSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          targetSec.style.transition = 'box-shadow 0.25s';
+          targetSec.style.boxShadow = val === '__none__' ? '0 0 0 3px rgba(220,38,38,0.35)' : '0 0 0 3px rgba(14,165,233,0.35)';
+          setTimeout(() => { targetSec.style.boxShadow = ''; }, 1400);
+        }
+        if (val === '__none__') {
+          toast(`⚠️ Listando ${unassNow} partida(s) aberta(s) sem árbitro designado.`, 'warn');
+        } else {
+          const pickedU = refsNow.find((u) => u.id === val);
+          toast(`📋 Filtrando escala de ${pickedU ? pickedU.name : 'árbitro selecionado'}.`, 'info');
+        }
       });
     });
 
@@ -807,6 +832,17 @@
       if (q && !`${m.id} ${m.teamA} ${m.teamB} ${m.modality} ${m.venue} ${m.referee || ''}`.toLowerCase().includes(q)) return false;
       return true;
     }).sort((a, b) => `${a.day}${a.time}${a.id}`.localeCompare(`${b.day}${b.time}${b.id}`));
+
+    const countChip = document.getElementById('arbFilteredCountChip');
+    if (countChip) {
+      countChip.textContent = `${list.length} ${list.length === 1 ? 'jogo' : 'jogos'}`;
+      countChip.className = fSt === 'unassigned' || fRef === '__none__' ? 'chip chip-susp' : 'chip chip-sport';
+    }
+    const clearBtn = document.getElementById('btnArbClearFilters');
+    if (clearBtn) {
+      const hasAnyFilter = Boolean(q || fDay !== 'all' || fVenue !== 'all' || fRef !== 'all' || fSt !== 'open');
+      clearBtn.style.display = hasAnyFilter ? '' : 'none';
+    }
 
     const tbody = document.getElementById('arbMatchesBody');
     if (!list.length) {
@@ -2083,10 +2119,41 @@
     r.addEventListener('change', () => renderRelocationPreview(window.JIPDB.getState()));
   });
 
-  ['arbSearch', 'arbFilterDay', 'arbFilterVenue', 'arbFilterRef', 'arbFilterStatus'].forEach((id) => {
+  ['arbSearch', 'arbFilterDay', 'arbFilterVenue'].forEach((id) => {
     document.getElementById(id).addEventListener('input', render);
     document.getElementById(id).addEventListener('change', render);
   });
+  document.getElementById('arbFilterStatus').addEventListener('change', () => {
+    const stEl = document.getElementById('arbFilterStatus');
+    const refEl = document.getElementById('arbFilterRef');
+    if (stEl.value === 'unassigned') {
+      refEl.value = '__none__';
+    } else if (refEl.value === '__none__') {
+      refEl.value = 'all';
+    }
+    render();
+  });
+  document.getElementById('arbFilterRef').addEventListener('change', () => {
+    const stEl = document.getElementById('arbFilterStatus');
+    const refEl = document.getElementById('arbFilterRef');
+    if (refEl.value === '__none__') {
+      stEl.value = 'unassigned';
+    } else if (stEl.value === 'unassigned') {
+      stEl.value = 'open';
+    }
+    render();
+  });
+  const btnArbClear = document.getElementById('btnArbClearFilters');
+  if (btnArbClear) {
+    btnArbClear.addEventListener('click', () => {
+      document.getElementById('arbSearch').value = '';
+      document.getElementById('arbFilterDay').value = 'all';
+      document.getElementById('arbFilterVenue').value = 'all';
+      document.getElementById('arbFilterRef').value = 'all';
+      document.getElementById('arbFilterStatus').value = 'open';
+      render();
+    });
+  }
   document.getElementById('sportSearch').addEventListener('input', render);
   document.getElementById('sportTypeFilter').addEventListener('change', render);
   document.getElementById('compSportFilter').addEventListener('change', render);

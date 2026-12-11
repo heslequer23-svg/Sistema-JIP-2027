@@ -81,63 +81,63 @@
       id: 'Xadrez', name: 'Xadrez', type: 'Individual', theme: 'handebol',
       periods: 1, periodSeconds: 600, allowDraw: true, minPlayers: 1,
       scoreButtons: [{ label: '+1 PT', pts: 1, eventType: 'ponto' }],
-      hasCards: false, hasBlueCard: false, defaultVenue: 'Quadra Externa 2',
+      hasCards: false, hasBlueCard: false, skipScorerPicker: true, defaultVenue: 'Quadra Externa 2',
       ruleNote: 'Regras FIDE (Arts. 98º–103º). Vitória +3, Empate +1, Derrota 0. Relógio 10 min (rodadas 1–4) e 15 min (5ª rodada). Top 5 individual soma bônus (5/4/3/2/1 pts) à equipe.'
     },
     {
       id: 'Tênis de Mesa', name: 'Tênis de Mesa', type: 'Individual', theme: 'volei',
       periods: 3, periodSeconds: 600, isSetBased: true, setTargetPoints: 11, allowDraw: false, minPlayers: 1,
       scoreButtons: [{ label: '+1 PT', pts: 1, eventType: 'ponto' }],
-      hasCards: false, hasBlueCard: false, defaultVenue: 'Ginásio Superior',
+      hasCards: false, hasBlueCard: false, skipScorerPicker: true, defaultVenue: 'Ginásio Superior',
       ruleNote: 'Individual Masc/Fem (Arts. 89º–91º). Melhor de 3 sets de 11 pontos (vantagem mín. 2 pts, saque alternado a cada 2 pontos). Eliminação simples.'
     },
     {
       id: 'Cubo Mágico', name: 'Cubo Mágico', type: 'Individual', theme: 'basquete',
       periods: 1, periodSeconds: 300, allowDraw: false, minPlayers: 1,
       scoreButtons: [{ label: '+1 PT', pts: 1, eventType: 'ponto' }],
-      hasCards: false, hasBlueCard: false, defaultVenue: 'Ginásio Superior',
+      hasCards: false, hasBlueCard: false, skipScorerPicker: true, defaultVenue: 'Ginásio Superior',
       ruleNote: 'Individual misto 3x3x3 (Arts. 92º–97º). Limite 5 min por montagem; 3 tentativas (vale melhor tempo). 8 melhores médias avançam às quartas X1.'
     },
     {
       id: 'Quizz', name: 'Quizz', type: 'Individual', theme: 'handebol',
       periods: 1, periodSeconds: 900, allowDraw: false, minPlayers: 3, maxPlayers: 6,
       scoreButtons: [{ label: '+10 PTS', pts: 10, eventType: 'ponto' }],
-      hasCards: false, hasBlueCard: false, defaultVenue: 'Ginásio Superior',
+      hasCards: false, hasBlueCard: false, skipScorerPicker: true, defaultVenue: 'Ginásio Superior',
       ruleNote: 'Equipes de 3 a 6 alunos por rodada (Arts. 131º–136º). 10 perguntas por rodada (assertividade e rapidez). Sem empate (nova disputa).'
     },
     {
       id: 'FIFA', name: 'FIFA (FC)', type: 'E-sports', theme: 'futsal',
       periods: 2, periodSeconds: 240, allowDraw: false, minPlayers: 2,
       scoreButtons: [{ label: '+1 GOL', pts: 1, eventType: 'gol' }],
-      hasCards: false, hasBlueCard: false, defaultVenue: 'Quadra Externa 1',
+      hasCards: false, hasBlueCard: false, skipScorerPicker: false, defaultVenue: 'Quadra Externa 1',
       ruleNote: 'FC 26 no PS4 em duplas (cada integrante joga 1 tempo — Arts. 104º–111º). 2 tempos de 4 min. Eliminação simples; empate vai direto aos pênaltis (sem prorrogação).'
     },
     {
       id: 'Just Dance', name: 'Just Dance', type: 'E-sports', theme: 'queimada',
       periods: 1, periodSeconds: 300, allowDraw: false, minPlayers: 1,
       scoreButtons: [{ label: '+100 PTS', pts: 100, eventType: 'ponto' }],
-      hasCards: false, hasBlueCard: false, defaultVenue: 'Ginásio Superior',
+      hasCards: false, hasBlueCard: false, skipScorerPicker: true, defaultVenue: 'Ginásio Superior',
       ruleNote: 'Just Dance 2022 (Xbox One — Arts. 112º–116º). Individual ou grupo; eliminação simples. Finais (1º/2º e 3º/4º) decididas em melhor de 3 músicas.'
     },
     {
       id: 'Canto', name: 'Canto', type: 'Cultural', theme: 'queimada',
       periods: 1, periodSeconds: 300, allowDraw: false, minPlayers: 1, maxPlayers: 5,
       scoreButtons: [{ label: '+1 NOTA', pts: 1, eventType: 'nota' }],
-      hasCards: false, hasBlueCard: false, defaultVenue: 'Ginásio Superior',
+      hasCards: false, hasBlueCard: false, skipScorerPicker: true, defaultVenue: 'Ginásio Superior',
       ruleNote: 'Playback ou a capela (Arts. 124º–126º). Até 5 alunos (máx. 3 apresentações/turma; 1 por aluno). Notas 0–10: Técnica, Ritmo, Interpretação, Musicalidade e Afinação.'
     },
     {
       id: 'Dança', name: 'Dança', type: 'Cultural', theme: 'queimada',
       periods: 1, periodSeconds: 300, allowDraw: false, minPlayers: 1, maxPlayers: 7,
       scoreButtons: [{ label: '+1 NOTA', pts: 1, eventType: 'nota' }],
-      hasCards: false, hasBlueCard: false, defaultVenue: 'Ginásio Superior',
+      hasCards: false, hasBlueCard: false, skipScorerPicker: true, defaultVenue: 'Ginásio Superior',
       ruleNote: 'Gênero livre, até 5 min (Arts. 117º–123º). Até 7 alunos (máx. 3 apresentações/turma; 1 por aluno). Notas 0–10: Técnica, Composição, Artística e Caracterização.'
     },
     {
       id: 'Instrumento', name: 'Instrumento', type: 'Cultural', theme: 'basquete',
       periods: 1, periodSeconds: 300, allowDraw: false, minPlayers: 1, maxPlayers: 1,
       scoreButtons: [{ label: '+1 NOTA', pts: 1, eventType: 'nota' }],
-      hasCards: false, hasBlueCard: false, defaultVenue: 'Ginásio Superior',
+      hasCards: false, hasBlueCard: false, skipScorerPicker: true, defaultVenue: 'Ginásio Superior',
       ruleNote: 'Audição individual com repertório livre (Arts. 127º–130º). Aluno traz instrumento/cabos. Notas 0–10: Técnica, Ritmo, Interpretação, Musicalidade e Afinação.'
     }
   ];
@@ -230,6 +230,7 @@
       if (s.redCardRecoverySeconds === undefined && def.redCardRecoverySeconds !== undefined) s.redCardRecoverySeconds = def.redCardRecoverySeconds;
       if (s.redCardRecoveryOnGoal === undefined && def.redCardRecoveryOnGoal !== undefined) s.redCardRecoveryOnGoal = def.redCardRecoveryOnGoal;
       if (s.hasCards === undefined && def.hasCards !== undefined) s.hasCards = def.hasCards;
+      if (s.skipScorerPicker === undefined && def.skipScorerPicker !== undefined) s.skipScorerPicker = def.skipScorerPicker;
       if (s.isSetBased === undefined && def.isSetBased !== undefined) s.isSetBased = def.isSetBased;
       if (s.setTargetPoints === undefined && def.setTargetPoints !== undefined) s.setTargetPoints = def.setTargetPoints;
       if (s.maxPlayers === undefined && def.maxPlayers !== undefined) s.maxPlayers = def.maxPlayers;

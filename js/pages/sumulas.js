@@ -9,7 +9,7 @@
   if (!boot.allowed) return;
 
   const { escapeHtml, can, toast } = window.JIPAuth;
-  const { MODALIDADES, VENUES, getTeamProfile, renderTeamInlineHtml } = window.JIPRules;
+  const { MODALIDADES, VENUES, getTeamProfile, formatTeamLabel, renderTeamInlineHtml } = window.JIPRules;
 
   function refreshCatalogSelects() {
     const sSport = document.getElementById('sSport');

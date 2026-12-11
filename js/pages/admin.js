@@ -836,7 +836,7 @@
         pendingPwdUsers.length === 0 ? `${users.length} contas ativas` : `${pendingPwdUsers.length} senha(s) provisória(s)`,
         pendingPwdUsers.length === 0
           ? 'Lembre-se de trocar senhas de teste antes do evento oficial.'
-          : `Pendente 1º acesso: ${pendingPwdUsers.map((u) => escapeHtml(u.name.split(' ')[0])).join(', ')}.`,
+          : `Pendente 1º acesso: ${pendingPwdUsers.map((u) => escapeHtml(u.name)).join(', ')}.`,
         ''
       ) +
       cardBox(

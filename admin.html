@@ -510,6 +510,51 @@
     </div>
   </div>
 
+  <!-- Modal Seleção Inteligente para Suspensão Manual (Art. 33º) -->
+  <div class="modal-backdrop" id="addSuspensionModal">
+    <div class="modal" style="max-width:650px;">
+      <div class="modal-header" style="background:linear-gradient(135deg,#7F1D1D,#B91C1C);">
+        <div>
+          <h3 id="addSuspModalTitle">⛔ Aplicar Suspensão Manual (Art. 33º)</h3>
+          <div style="font-size:0.78rem;color:#FECACA;">Selecione o aluno correto na lista (com busca por nomes similares) para bloquear na chamada pré-jogo</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" id="closeAddSuspModal" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.3);">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:grid;grid-template-columns:1fr 170px;gap:0.6rem;margin-bottom:0.6rem;">
+          <div class="field" style="margin:0;">
+            <label for="suspAthleteSearch">🔎 Buscar aluno (nome, sobrenome ou nº)</label>
+            <input id="suspAthleteSearch" class="input" type="search" autocomplete="off" placeholder="Digite nome, sobrenome ou nº (ex: Gabriel, #12)...">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="suspClassFilter">Turma</label>
+            <select id="suspClassFilter" class="select"></select>
+          </div>
+        </div>
+
+        <div id="suspSearchHint" style="font-size:0.76rem;color:var(--text-muted);margin-bottom:0.5rem;"></div>
+        <div id="suspAthleteList" style="display:flex;flex-direction:column;gap:0.4rem;max-height:240px;overflow-y:auto;padding-right:0.2rem;margin-bottom:0.85rem;"></div>
+
+        <div id="suspSelectedBanner" class="alert alert-warn" style="display:none;margin-bottom:0.75rem;padding:0.55rem 0.8rem;font-size:0.84rem;"></div>
+
+        <div class="field" style="margin:0;">
+          <label for="suspReasonInput">📋 Motivo oficial da suspensão (Art. 33º)</label>
+          <div id="suspReasonPresets" style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.45rem;">
+            <button type="button" class="btn btn-xs btn-outline" data-susp-preset="Decisão disciplinar da Comissão (Art. 33º)">Decisão Comissão (Art. 33º)</button>
+            <button type="button" class="btn btn-xs btn-outline" data-susp-preset="Conduta antidesportiva grave (Art. 33º)">Conduta antidesportiva</button>
+            <button type="button" class="btn btn-xs btn-outline" data-susp-preset="Desrespeito à arbitragem / mesário (Art. 33º)">Desrespeito à arbitragem</button>
+            <button type="button" class="btn btn-xs btn-outline" data-susp-preset="Infração disciplinar fora de quadra (Art. 33º)">Infração fora de quadra</button>
+          </div>
+          <input id="suspReasonInput" class="input" type="text" value="Decisão disciplinar da Comissão (Art. 33º)" placeholder="Informe o motivo da suspensão...">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="cancelAddSuspModal">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmAddSusp" disabled>⛔ Confirmar Suspensão</button>
+      </div>
+    </div>
+  </div>
+
   <script src="./js/rules.js"></script>
   <script src="./js/seed.js"></script>
   <script src="./js/db.js"></script>

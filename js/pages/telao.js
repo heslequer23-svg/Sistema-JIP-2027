@@ -42,7 +42,12 @@
   let slideDeck = [];
   let slideIndex = 0;
   let slideRemainingSec = SLIDE_DURATION_SEC;
-  let currentMatchLive = null; // Mantém o placar/timers do slide atual para contagem fluida 1s no Telão
+  let slideEndTs = Date.now() + SLIDE_DURATION_SEC * 1000;
+  let currentMatchLive = null; // Mantém o placar/timers do slide atual para contagem fluida via Date.now() no Telão
+  let lastTickerText = '';
+  let lastRenderedClockText = '';
+  let lastRenderedTimersSig = '';
+  let lastRenderedSlideChip = '';
 
   function applyTheme(modality, venue, customTheme = null) {
     const stage = document.getElementById('telaoStage');
@@ -164,8 +169,12 @@
     const leader = rank[0];
     const activeArenas = (window.JIPRules.VENUES || []).length;
 
-    document.getElementById('telaoTicker').textContent =
+    const nextText =
       `🏆 JIP 2027 — COLÉGIO POLIEDRO (EFAF 6º AO 9º ANO)  •  🥇 LÍDER GERAL: ${leader ? `${leader.className} (${leader.totalPts} PTS)` : '—'}  •  🤝 GINCANA SOLIDÁRIA: ${totalKg.toFixed(1)} KG ARRECADADOS (LÍDER: ${gincana[0] ? gincana[0].className : '—'})  •  📊 ÚLTIMOS RESULTADOS: ${resultsText || `Jogos em andamento nas ${activeArenas} arenas!`}  •  FAIR PLAY E RESPEITO EM QUADRA!`;
+    if (nextText !== lastTickerText) {
+      lastTickerText = nextText;
+      document.getElementById('telaoTicker').textContent = nextText;
+    }
   }
 
   function updateSlideHud() {
@@ -173,18 +182,65 @@
     const track = document.getElementById('telaoSlideProgressTrack');
     const fill = document.getElementById('telaoSlideProgressFill');
     if (manualMatchId) {
-      if (chip) chip.textContent = `🏟️ MODO QUADRA • ${manualMatchId}`;
+      const manualLbl = `🏟️ MODO QUADRA • ${manualMatchId}`;
+      if (chip && lastRenderedSlideChip !== manualLbl) {
+        lastRenderedSlideChip = manualLbl;
+        chip.textContent = manualLbl;
+      }
       if (track) track.style.display = 'none';
       return;
     }
     if (track) track.style.display = 'block';
     const total = Math.max(1, slideDeck.length);
     const currentNum = Math.min(total, slideIndex + 1);
-    if (chip) chip.textContent = `🎞️ SLIDE ${currentNum}/${total} • ${slideRemainingSec}s`;
-    if (fill) {
-      const pct = Math.max(0, Math.min(100, (slideRemainingSec / SLIDE_DURATION_SEC) * 100));
-      fill.style.width = `${pct}%`;
+    const remMs = Math.max(0, slideEndTs - Date.now());
+    slideRemainingSec = Math.ceil(remMs / 1000);
+    const chipTxt = `🎞️ SLIDE ${currentNum}/${total} • ${slideRemainingSec}s`;
+    if (chip && lastRenderedSlideChip !== chipTxt) {
+      lastRenderedSlideChip = chipTxt;
+      chip.textContent = chipTxt;
     }
+    if (fill) {
+      const pct = Math.max(0, Math.min(100, (remMs / (SLIDE_DURATION_SEC * 1000)) * 100));
+      fill.style.width = `${pct.toFixed(2)}%`;
+    }
+  }
+
+  function anchorMatchClock(live) {
+    if (!live) return live;
+    const now = Date.now();
+    // Compensa pequena latência de rede/broadcast (0..3s) se o cronômetro estiver rodando
+    const syncedAt = Number(live.clockSyncedAt || live.updatedAt || 0);
+    const netLagSec = (live.clockRunning && syncedAt > 0 && now >= syncedAt)
+      ? Math.min(3, Math.floor((now - syncedAt) / 1000))
+      : 0;
+    const baseClock = Math.max(0, Number(live.clockSeconds || 0) - netLagSec);
+    const baseBlues = (live.blueCardTimers || [])
+      .map((t) => ({ ...t, baseRemaining: Math.max(0, Number(t.remaining || 0) - netLagSec), remaining: Math.max(0, Number(t.remaining || 0) - netLagSec) }))
+      .filter((t) => t.remaining > 0);
+    const baseReds = (live.redCardTimers || [])
+      .map((t) => ({ ...t, baseRemaining: Math.max(0, Number(t.remaining || 0) - netLagSec), remaining: Math.max(0, Number(t.remaining || 0) - netLagSec) }))
+      .filter((t) => t.remaining > 0);
+
+    return {
+      ...live,
+      clockSeconds: baseClock,
+      baseClockSeconds: baseClock,
+      anchorTs: now,
+      blueCardTimers: baseBlues,
+      redCardTimers: baseReds
+    };
+  }
+
+  function getVisualSignature(live) {
+    if (!live) return '';
+    const ps = JSON.stringify(live.periodScores || []);
+    const evLen = Array.isArray(live.events) ? live.events.length : 0;
+    const lastEvId = evLen ? (live.events[evLen - 1].id || '') : '';
+    const blueIds = (live.blueCardTimers || []).map((t) => t.id || t.athleteName).join(',');
+    const redIds = (live.redCardTimers || []).map((t) => t.id || t.athleteName).join(',');
+    const penSig = live.penalties ? `${live.penalties.active ? 1 : 0}:${(live.penalties.kicksA || []).length}:${(live.penalties.kicksB || []).length}` : '0';
+    return `${live.matchId}|${live.status}|${live.scoreA}|${live.scoreB}|${live.period}|${live.stoppageSeconds || 0}|${ps}|${evLen}|${lastEvId}|${blueIds}|${redIds}|${penSig}`;
   }
 
   function buildMatchLiveObject(state, matchId, incomingLive = null) {
@@ -313,7 +369,7 @@
     if (aliasB) aliasB.textContent = profB && profB.teamName ? profB.teamName : '';
     if (jImgA) {
       if (profA && profA.jerseyImage) {
-        jImgA.src = profA.jerseyImage;
+        if (jImgA.getAttribute('src') !== profA.jerseyImage) jImgA.src = profA.jerseyImage;
         jImgA.style.display = 'block';
         jImgA.style.borderColor = profA.primaryColor || '#93C5FD';
       } else {
@@ -322,7 +378,7 @@
     }
     if (jImgB) {
       if (profB && profB.jerseyImage) {
-        jImgB.src = profB.jerseyImage;
+        if (jImgB.getAttribute('src') !== profB.jerseyImage) jImgB.src = profB.jerseyImage;
         jImgB.style.display = 'block';
         jImgB.style.borderColor = profB.primaryColor || '#FDE047';
       } else {
@@ -424,14 +480,18 @@
       }
     }
 
-    // Timers ativos de Cartão Azul (2:00) e Vermelho (3:00)
-    currentMatchLive = live;
-    renderCardTimersDom(live);
+    // Timers ativos de Cartão Azul (2:00) e Vermelho (3:00) ancorados em Date.now()
+    const anchored = anchorMatchClock(live);
+    currentMatchLive = anchored;
+    lastRenderedClockText = isLive ? formatClock(anchored.clockSeconds) : '';
+    if (isLive && clockEl) clockEl.textContent = lastRenderedClockText;
+    lastRenderedTimersSig = '';
+    renderCardTimersDom(anchored);
 
     // Parciais
-    const ps = live.periodScores || [];
+    const ps = anchored.periodScores || [];
     document.getElementById('telaoPeriodsBox').innerHTML = ps.length && !isSched
-      ? ps.map((p) => `<div style="display:flex;justify-content:space-between;padding:0.28rem 0;border-bottom:1px solid rgba(255,255,255,0.08);"><span>${p.period}º ${isVolley ? 'Set' : 'Tempo'}</span><strong class="text-mono">${p.scoreA} × ${p.scoreB}</strong></div>`).join('')
+      ? ps.map((p) => `<div style="display:flex;justify-content:space-between;padding:0.28rem 0;border-bottom:1px solid rgba(255,255,255,0.08);"><span>${p.period}º ${isSetBased ? 'Set' : 'Tempo'}</span><strong class="text-mono">${p.scoreA} × ${p.scoreB}</strong></div>`).join('')
       : `<span style="color:#94A3B8;">${isSched ? 'Partida ainda não iniciada' : 'Aguardando parciais...'}</span>`;
 
     // Últimos lances
@@ -598,51 +658,84 @@
     updateSlideHud();
   }
 
-  // Tick de 1 segundo: atualiza cronômetros de Cartão Azul (2:00), Recomposição Vermelho (3:00),
-  // cronômetro ativo da partida e contagem regressiva de 30s do Modo Slides
+  // Tick preciso de 250ms ancorado em Date.now(): elimina jitter/travamento de setInterval(1000)
+  // e atualiza o DOM somente quando os dígitos realmente mudam.
   setInterval(() => {
+    const now = Date.now();
     if (currentMatchLive && currentMatchLive.status === 'ao_vivo') {
-      let timersDirty = false;
-      if (currentMatchLive.clockRunning && currentMatchLive.clockSeconds > 0) {
-        currentMatchLive.clockSeconds--;
-        const clkEl = document.getElementById('telaoClock');
-        if (clkEl) clkEl.textContent = formatClock(currentMatchLive.clockSeconds);
-      }
-      if (currentMatchLive.blueCardTimers && currentMatchLive.blueCardTimers.length) {
-        currentMatchLive.blueCardTimers.forEach((bt) => {
-          if (bt.remaining > 0) {
-            bt.remaining--;
-            timersDirty = true;
-            if (bt.remaining === 0 && soundEnabled && window.JIPAudio) window.JIPAudio.whistle();
+      const elapsedSec = Math.max(0, Math.floor((now - (currentMatchLive.anchorTs || now)) / 1000));
+
+      // Cronômetro principal da partida
+      if (currentMatchLive.clockRunning) {
+        const nextSec = Math.max(0, Number(currentMatchLive.baseClockSeconds || 0) - elapsedSec);
+        if (nextSec !== currentMatchLive.clockSeconds) {
+          currentMatchLive.clockSeconds = nextSec;
+          const clkTxt = formatClock(nextSec);
+          if (clkTxt !== lastRenderedClockText) {
+            lastRenderedClockText = clkTxt;
+            const clkEl = document.getElementById('telaoClock');
+            if (clkEl) clkEl.textContent = clkTxt;
           }
-        });
-        currentMatchLive.blueCardTimers = currentMatchLive.blueCardTimers.filter((bt) => bt.remaining > 0);
-      }
-      if (currentMatchLive.redCardTimers && currentMatchLive.redCardTimers.length) {
-        currentMatchLive.redCardTimers.forEach((rt) => {
-          if (rt.remaining > 0) {
-            rt.remaining--;
-            timersDirty = true;
-            if (rt.remaining === 0 && soundEnabled && window.JIPAudio) window.JIPAudio.whistle();
+          const stClk = window.JIPDB.getState();
+          const mClkRef = stClk && (stClk.matches || []).find((x) => x.id === currentMatchLive.matchId);
+          if (mClkRef) mClkRef.clockSeconds = nextSec;
+          if (stClk && stClk.liveState && stClk.liveState.matchId === currentMatchLive.matchId) {
+            stClk.liveState.clockSeconds = nextSec;
+            stClk.liveState.clockSyncedAt = now;
           }
-        });
-        currentMatchLive.redCardTimers = currentMatchLive.redCardTimers.filter((rt) => rt.remaining > 0);
+          if (nextSec === 0) {
+            currentMatchLive.clockRunning = false;
+            currentMatchLive.baseClockSeconds = 0;
+            currentMatchLive.anchorTs = now;
+          }
+        }
       }
-      if (timersDirty) {
+
+      // Contagem regressiva de Cartão Azul (2:00) e Recomposição Vermelho (3:00)
+      let expiredWhistle = false;
+      const nextBlues = [];
+      (currentMatchLive.blueCardTimers || []).forEach((bt) => {
+        const baseR = bt.baseRemaining !== undefined ? bt.baseRemaining : bt.remaining;
+        const nextR = Math.max(0, baseR - elapsedSec);
+        if (bt.remaining > 0 && nextR === 0) expiredWhistle = true;
+        bt.remaining = nextR;
+        if (nextR > 0) nextBlues.push(bt);
+      });
+      const nextReds = [];
+      (currentMatchLive.redCardTimers || []).forEach((rt) => {
+        const baseR = rt.baseRemaining !== undefined ? rt.baseRemaining : rt.remaining;
+        const nextR = Math.max(0, baseR - elapsedSec);
+        if (rt.remaining > 0 && nextR === 0) expiredWhistle = true;
+        rt.remaining = nextR;
+        if (nextR > 0) nextReds.push(rt);
+      });
+
+      const timersSig =
+        nextBlues.map((t) => `${t.id || t.athleteName}:${t.remaining}`).join('|') + '#' +
+        nextReds.map((t) => `${t.id || t.athleteName}:${t.remaining}`).join('|');
+
+      if (timersSig !== lastRenderedTimersSig) {
+        lastRenderedTimersSig = timersSig;
+        currentMatchLive.blueCardTimers = nextBlues;
+        currentMatchLive.redCardTimers = nextReds;
+        renderCardTimersDom(currentMatchLive);
+
         // Mantém estado local da partida sincronizado para que ao voltar ao slide o tempo continue coerente
         const st = window.JIPDB.getState();
         const mRef = st && (st.matches || []).find((x) => x.id === currentMatchLive.matchId);
         if (mRef) {
-          mRef.blueCardTimers = currentMatchLive.blueCardTimers.map((t) => ({ ...t }));
-          mRef.redCardTimers = currentMatchLive.redCardTimers.map((t) => ({ ...t }));
+          mRef.blueCardTimers = nextBlues.map((t) => ({ ...t }));
+          mRef.redCardTimers = nextReds.map((t) => ({ ...t }));
         }
-        renderCardTimersDom(currentMatchLive);
+      }
+      if (expiredWhistle && soundEnabled && window.JIPAudio) {
+        window.JIPAudio.whistle();
       }
     }
 
     if (!manualMatchId) {
-      slideRemainingSec--;
-      if (slideRemainingSec <= 0) {
+      if (now >= slideEndTs) {
+        slideEndTs = now + SLIDE_DURATION_SEC * 1000;
         slideRemainingSec = SLIDE_DURATION_SEC;
         slideIndex = slideDeck.length ? (slideIndex + 1) % slideDeck.length : 0;
         renderCurrentSlide(null, true);
@@ -650,7 +743,7 @@
         updateSlideHud();
       }
     }
-  }, 1000);
+  }, 250);
 
   const modePickEl = document.getElementById('telaoMatchPick');
   if (modePickEl) {
@@ -659,6 +752,7 @@
       manualMatchId = val === 'slides' ? null : val;
       slideIndex = 0;
       slideRemainingSec = SLIDE_DURATION_SEC;
+      slideEndTs = Date.now() + SLIDE_DURATION_SEC * 1000;
       renderCurrentSlide(null, true);
     });
   }
@@ -680,16 +774,40 @@
     }
   });
 
-  // Escuta tempo real (WebSocket + BroadcastChannel)
+  // Escuta tempo real (WebSocket + BroadcastChannel) com atualização cirúrgica para evitar engasgos no relógio
   window.JIPDB.subscribe((evType, payload) => {
     if (evType === 'LIVE_EVENT' && payload) {
       const current = slideDeck[slideIndex];
-      const showingSameMatch = current && current.type === 'match' && payload.liveState && payload.liveState.matchId === current.matchId;
-      if (showingSameMatch || (manualMatchId && payload.liveState && payload.liveState.matchId === manualMatchId)) {
-        renderCurrentSlide(payload.liveState, false);
+      const incoming = payload.liveState;
+      const showingSameMatch = current && current.type === 'match' && incoming && incoming.matchId === current.matchId;
+      if (showingSameMatch || (manualMatchId && incoming && incoming.matchId === manualMatchId)) {
+        const state = window.JIPDB.getState();
+        const nextLive = state ? buildMatchLiveObject(state, incoming.matchId, incoming) : null;
+        if (nextLive && currentMatchLive && currentMatchLive.matchId === nextLive.matchId && getVisualSignature(currentMatchLive) === getVisualSignature(nextLive)) {
+          // Mesmo estado visual (apenas heartbeat do cronômetro): evita reconstruir DOM / recalcular ranking
+          const runningChanged = Boolean(currentMatchLive.clockRunning) !== Boolean(nextLive.clockRunning);
+          const anchoredNext = anchorMatchClock(nextLive);
+          const drift = Math.abs(Number(currentMatchLive.clockSeconds || 0) - Number(anchoredNext.clockSeconds || 0));
+          if (runningChanged || drift >= 2) {
+            currentMatchLive.clockRunning = anchoredNext.clockRunning;
+            currentMatchLive.baseClockSeconds = anchoredNext.baseClockSeconds;
+            currentMatchLive.clockSeconds = anchoredNext.clockSeconds;
+            currentMatchLive.anchorTs = anchoredNext.anchorTs;
+            currentMatchLive.blueCardTimers = anchoredNext.blueCardTimers;
+            currentMatchLive.redCardTimers = anchoredNext.redCardTimers;
+            const clkTxt = formatClock(currentMatchLive.clockSeconds);
+            if (clkTxt !== lastRenderedClockText) {
+              lastRenderedClockText = clkTxt;
+              const clkEl = document.getElementById('telaoClock');
+              if (clkEl) clkEl.textContent = clkTxt;
+            }
+          }
+        } else {
+          renderCurrentSlide(incoming, false);
+        }
       }
       if (payload.payload) {
-        if (!manualMatchId || (payload.liveState && payload.liveState.matchId === manualMatchId)) {
+        if (!manualMatchId || (incoming && incoming.matchId === manualMatchId)) {
           triggerPopup({ ...payload.payload, ts: payload.timestamp });
         }
       }

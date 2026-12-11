@@ -568,42 +568,55 @@
       period: m.currentPeriod,
       clockSeconds: m.clockSeconds,
       clockRunning: m.clockRunning,
+      clockSyncedAt: Date.now(),
       stoppageSeconds: curStopSec,
       stoppageByPeriod: stopMap,
       penalties: m.penalties || null,
       periodScores: m.periodScores || [],
-      blueCardTimers: (m.blueCardTimers || []).filter((t) => t.remaining > 0),
-      redCardTimers: (m.redCardTimers || []).filter((t) => t.remaining > 0),
+      blueCardTimers: (m.blueCardTimers || []).filter((t) => t.remaining > 0).map((t) => ({ ...t })),
+      redCardTimers: (m.redCardTimers || []).filter((t) => t.remaining > 0).map((t) => ({ ...t })),
       events: (m.events || []).slice(-6)
     };
   }
 
-  async function syncToTelao(m, popupEvent = null) {
-    await window.JIPDB.publishLiveState(buildLivePayload(m), popupEvent);
+  async function syncToTelao(m, popupEvent = null, opts = {}) {
+    await window.JIPDB.publishLiveState(buildLivePayload(m), popupEvent, opts);
   }
+
+  let lastTickEpochMs = Date.now();
+  let lastHeartbeatSyncMs = 0;
 
   function ensureTicker() {
     if (tickTimer) return;
+    lastTickEpochMs = Date.now();
     tickTimer = setInterval(async () => {
+      const now = Date.now();
+      const elapsedSec = Math.floor((now - lastTickEpochMs) / 1000);
+      if (elapsedSec < 1) return;
+      lastTickEpochMs += elapsedSec * 1000;
+
       const m = getMatch();
       if (!m) return;
       let changed = false;
+      let criticalSync = false;
 
       if (m.clockRunning && m.clockSeconds > 0) {
-        m.clockSeconds--;
+        const prevSec = m.clockSeconds;
+        m.clockSeconds = Math.max(0, m.clockSeconds - elapsedSec);
         changed = true;
         const cfg = getModalityConfig(m.modality);
         const periodDur = (m.modality === 'Voleibol' && m.currentPeriod === 3)
           ? (cfg.tieBreakSeconds || 300)
           : cfg.periodSeconds;
         const half = Math.floor(periodDur / 2);
-        if (cfg.type === 'Coletiva' && m.currentPeriod <= cfg.periods && m.clockSeconds === half && !halfAlertFired) {
+        if (cfg.type === 'Coletiva' && m.currentPeriod <= cfg.periods && prevSec > half && m.clockSeconds <= half && !halfAlertFired) {
           halfAlertFired = true;
           window.JIPAudio.whistle();
           toast('🔔 METADE DO TEMPO (Art. 11º): Realizar troca obrigatória dos reservas!', 'warn');
         }
         if (m.clockSeconds === 0) {
           m.clockRunning = false;
+          criticalSync = true;
           window.JIPAudio.buzzer();
           toast(`⏱️ Fim do ${m.currentPeriod}º Tempo/Set!`, 'warn');
         }
@@ -613,9 +626,10 @@
       if (m.blueCardTimers && m.blueCardTimers.length) {
         m.blueCardTimers.forEach((bt) => {
           if (bt.remaining > 0) {
-            bt.remaining--;
+            bt.remaining = Math.max(0, bt.remaining - elapsedSec);
             changed = true;
             if (bt.remaining === 0) {
+              criticalSync = true;
               window.JIPAudio.whistle();
               toast(`🟦 Exclusão de 2 min encerrada: ${bt.athleteName} pode retornar à quadra!`, 'success');
             }
@@ -628,9 +642,10 @@
       if (m.redCardTimers && m.redCardTimers.length) {
         m.redCardTimers.forEach((rt) => {
           if (rt.remaining > 0) {
-            rt.remaining--;
+            rt.remaining = Math.max(0, rt.remaining - elapsedSec);
             changed = true;
             if (rt.remaining === 0) {
+              criticalSync = true;
               window.JIPAudio.whistle();
               toast(`🟥 Tempo de recomposição (3 min) encerrado: equipe ${rt.team} pode recompor em quadra!`, 'success');
             }
@@ -643,9 +658,17 @@
         const clkEl = document.getElementById('refClockDigits');
         if (clkEl) clkEl.textContent = formatClock(m.clockSeconds);
         renderBlueTimersDom(m);
-        syncToTelao(m, null);
+        if (criticalSync) {
+          lastHeartbeatSyncMs = now;
+          await window.JIPDB.saveState('CLOCK_MILESTONE');
+          syncToTelao(m, null);
+        } else if (now - lastHeartbeatSyncMs >= 5000) {
+          // Heartbeat leve a cada 5s: evita saturar IndexedDB/DOM do Telão todo segundo (o Telão conta via Date.now())
+          lastHeartbeatSyncMs = now;
+          syncToTelao(m, null, { lightTick: true });
+        }
       }
-    }, 1000);
+    }, 250);
   }
 
   function renderBlueTimersDom(m) {

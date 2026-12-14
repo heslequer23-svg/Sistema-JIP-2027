@@ -713,9 +713,47 @@ const server = http.createServer(async (req, res) => {
           }
         }
       }
-      cloudState.version = (cloudState.version || 0) + 1;
+      const prevVer = cloudState.version || 0;
+      const syncType = String(body.type || '').toUpperCase();
+      const fullReplaceTypes = ['FACTORY_RESET_ALL', 'RESTORE_BACKUP', 'RESET_RESULTS', 'RELOAD_SIMULATION', 'INIT', 'INIT_SNAPSHOT'];
+      const baseVer = body.baseVersion !== undefined && body.baseVersion !== null ? Number(body.baseVersion) : prevVer;
+      const isStaleMerge = Boolean(cloudState.snapshot) && !fullReplaceTypes.includes(syncType) && baseVer > 0 && baseVer < prevVer;
+
+      cloudState.version = prevVer + 1;
       cloudState.updatedAt = new Date().toISOString();
-      if (body.snapshot) {
+      if (isStaleMerge) {
+        const nextSnap = cloudState.snapshot;
+        if (Array.isArray(body.changedMatches) && body.changedMatches.length > 0) {
+          const matchMap = new Map();
+          (nextSnap.matches || []).forEach((em) => { if (em && em.id) matchMap.set(em.id, em); });
+          body.changedMatches.forEach((cm) => { if (cm && cm.id) matchMap.set(cm.id, cm); });
+          if (Array.isArray(body.removedMatchIds)) {
+            body.removedMatchIds.forEach((rid) => matchMap.delete(rid));
+          }
+          nextSnap.matches = Array.from(matchMap.values());
+        } else if (Array.isArray(body.removedMatchIds) && body.removedMatchIds.length > 0) {
+          const remSet = new Set(body.removedMatchIds);
+          nextSnap.matches = (nextSnap.matches || []).filter((em) => em && !remSet.has(em.id));
+        }
+        if (Array.isArray(body.changedSections) && body.snapshot) {
+          const allowedSecs = ['athletes', 'catalog', 'teamProfiles', 'gincana', 'podiums', 'awards', 'suspensions', 'servedSuspensions'];
+          body.changedSections.forEach((sec) => {
+            if (allowedSecs.includes(sec) && body.snapshot[sec] !== undefined) {
+              nextSnap[sec] = body.snapshot[sec];
+            }
+          });
+        }
+        if (body.snapshot && Array.isArray(body.snapshot.auditLogs)) {
+          const logMap = new Map();
+          (nextSnap.auditLogs || []).forEach((lg) => { if (lg && lg.id) logMap.set(lg.id, lg); });
+          body.snapshot.auditLogs.forEach((lg) => { if (lg && lg.id && !logMap.has(lg.id)) logMap.set(lg.id, lg); });
+          nextSnap.auditLogs = Array.from(logMap.values())
+            .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')))
+            .slice(0, 500);
+        }
+        nextSnap.users = loadAuthUsers().map(toSafeUser);
+        cloudState.snapshot = nextSnap;
+      } else if (body.snapshot) {
         const nextSnap = body.snapshot;
         nextSnap.users = loadAuthUsers().map(toSafeUser);
         if (!isMaster(auth.user) && cloudState.snapshot && Array.isArray(cloudState.snapshot.auditLogs)) {
@@ -736,7 +774,9 @@ const server = http.createServer(async (req, res) => {
         timestamp: Date.now()
       });
 
-      return sendJson(req, res, 200, { ok: true, version: cloudState.version, updatedAt: cloudState.updatedAt });
+      return sendJson(req, res, 200, isStaleMerge
+        ? { ok: true, version: cloudState.version, updatedAt: cloudState.updatedAt, merged: true, snapshot: cloudState.snapshot }
+        : { ok: true, version: cloudState.version, updatedAt: cloudState.updatedAt });
     } catch (err) {
       return sendJson(req, res, 400, { ok: false, error: err.message });
     }

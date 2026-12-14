@@ -852,7 +852,58 @@ try {
         $authUsers = Load-AuthUsers
         $ver = [int]($current.version) + 1
 
-        $nextSnapshot = if ($null -ne $incoming.snapshot) { $incoming.snapshot } else { $current.snapshot }
+        $syncType = ([string]$incoming.type).ToUpper()
+        $fullReplaceTypes = @("FACTORY_RESET_ALL", "RESTORE_BACKUP", "RESET_RESULTS", "RELOAD_SIMULATION", "INIT", "INIT_SNAPSHOT")
+        $baseVer = if ($null -ne $incoming.baseVersion) { [int]$incoming.baseVersion } else { [int]($current.version) }
+        $isStaleMerge = ($null -ne $current.snapshot) -and ($syncType -notin $fullReplaceTypes) -and ($baseVer -gt 0) -and ($baseVer -lt [int]($current.version))
+
+        if ($isStaleMerge) {
+          # Mesclagem por partida e seções alteradas: preserva alterações feitas por outros tablets enquanto este estava offline
+          $nextSnapshot = $current.snapshot
+          if ($null -ne $incoming.changedMatches -and @($incoming.changedMatches).Count -gt 0) {
+            $matchMap = [ordered]@{}
+            foreach ($em in @($nextSnapshot.matches)) {
+              if ($null -ne $em -and $em.id) { $matchMap[[string]$em.id] = $em }
+            }
+            foreach ($cm in @($incoming.changedMatches)) {
+              if ($null -ne $cm -and $cm.id) { $matchMap[[string]$cm.id] = $cm }
+            }
+            if ($null -ne $incoming.removedMatchIds) {
+              foreach ($rid in @($incoming.removedMatchIds)) {
+                if ($rid -and $matchMap.Contains([string]$rid)) { $matchMap.Remove([string]$rid) }
+              }
+            }
+            $nextSnapshot | Add-Member -NotePropertyName "matches" -NotePropertyValue @($matchMap.Values) -Force
+          } elseif ($null -ne $incoming.removedMatchIds -and @($incoming.removedMatchIds).Count -gt 0) {
+            $remSet = @($incoming.removedMatchIds | ForEach-Object { [string]$_ })
+            $kept = @($nextSnapshot.matches | Where-Object { $_ -and ([string]$_.id -notin $remSet) })
+            $nextSnapshot | Add-Member -NotePropertyName "matches" -NotePropertyValue $kept -Force
+          }
+
+          if ($null -ne $incoming.changedSections -and $null -ne $incoming.snapshot) {
+            $allowedSecs = @("athletes", "catalog", "teamProfiles", "gincana", "podiums", "awards", "suspensions", "servedSuspensions")
+            foreach ($sec in @($incoming.changedSections)) {
+              $sName = [string]$sec
+              if (($sName -in $allowedSecs) -and ($null -ne $incoming.snapshot.$sName)) {
+                $nextSnapshot | Add-Member -NotePropertyName $sName -NotePropertyValue $incoming.snapshot.$sName -Force
+              }
+            }
+          }
+
+          if ($null -ne $incoming.snapshot -and $null -ne $incoming.snapshot.auditLogs) {
+            $logMap = [ordered]@{}
+            foreach ($lg in @($nextSnapshot.auditLogs)) {
+              if ($null -ne $lg -and $lg.id) { $logMap[[string]$lg.id] = $lg }
+            }
+            foreach ($lg in @($incoming.snapshot.auditLogs)) {
+              if ($null -ne $lg -and $lg.id -and -not $logMap.Contains([string]$lg.id)) { $logMap[[string]$lg.id] = $lg }
+            }
+            $mergedLogs = @($logMap.Values | Sort-Object { [string]$_.timestamp } -Descending | Select-Object -First 500)
+            $nextSnapshot | Add-Member -NotePropertyName "auditLogs" -NotePropertyValue $mergedLogs -Force
+          }
+        } else {
+          $nextSnapshot = if ($null -ne $incoming.snapshot) { $incoming.snapshot } else { $current.snapshot }
+        }
 
         # Proteção RBAC no servidor: não-Master não pode executar reset/restore destrutivo nem zerar base via /api/sync
         if (-not (Test-IsMaster $auth.user)) {
@@ -897,7 +948,7 @@ try {
           lastEvent = if ($null -ne $incoming.payload) { $incoming.payload } else { $current.lastEvent }
         }
         Save-CloudState $newState
-        Send-JsonResponse $res 200 @{ ok=$true; version=$ver }
+        Send-JsonResponse $res 200 $(if ($isStaleMerge) { @{ ok=$true; version=$ver; merged=$true; snapshot=$nextSnapshot } } else { @{ ok=$true; version=$ver } })
       } catch {
         Send-JsonResponse $res 400 @{ ok=$false; error="Payload inválido ou acima do limite." }
       }

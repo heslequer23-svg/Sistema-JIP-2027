@@ -185,7 +185,7 @@
     <div id="panelInscricoes" class="no-print" role="tabpanel" aria-labelledby="tabBtnInscricoes" data-times-panel="inscricoes" hidden>
       <div class="flex-between mb-2" style="flex-wrap:wrap;gap:0.65rem;">
         <div class="text-muted" style="font-size:0.84rem;">Cadastro manual de alunos (6º A a 9º E) e importação/exportação em lote via Excel ou Google Planilhas</div>
-        <button type="button" class="btn btn-sm btn-outline" id="btnExportCsv">⬇️ Exportar Planilha (.CSV)</button>
+        <button type="button" class="btn btn-sm btn-outline" id="btnExportCsv">⬇️ Exportar Planilha (.XLS)</button>
       </div>
 
       <section class="kpi-grid mb-2" id="inscKpis"></section>
@@ -233,31 +233,31 @@
           </form>
         </section>
 
-        <!-- Importação em Lote por Planilha (Excel / CSV / Ctrl+V) -->
+        <!-- Importação em Lote por Planilha (Excel em Blocos / CSV / Ctrl+V) -->
         <section class="card">
           <div class="card-header">
             <div>
               <h2 class="card-title">📊 Importação em Lote (Planilha)</h2>
-              <div class="text-muted" style="font-size:0.78rem;">Envie um arquivo <code>.csv</code> do Excel ou copie e cole linhas direto da planilha</div>
+              <div class="text-muted" style="font-size:0.78rem;">Baixe o modelo organizado em blocos (.XLS), preencha no Excel ou Google Planilhas e envie aqui</div>
             </div>
             <div class="flex-row" style="gap:0.4rem;">
-              <button type="button" class="btn btn-sm btn-primary" id="btnDownloadTemplate">📄 Baixar Modelo (.CSV)</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btnDownloadTemplate">📄 Baixar Modelo (.XLS)</button>
               <button type="button" class="btn btn-sm btn-outline" id="btnLoadSampleSheet">📋 Exemplo</button>
             </div>
           </div>
 
           <div class="alert alert-info" style="font-size:0.78rem;padding:0.6rem 0.85rem;margin-bottom:0.85rem;">
-            <strong>Colunas esperadas:</strong> <code>Nome Completo</code> • <code>Nome nas Costas</code> • <code>Numero</code> • <code>Turma</code> (ex.: 8º A) • <code>Genero</code> (M/F) • <code>Modalidades</code> <em>(opcional — pode deixar em branco e marcar depois em Convocação)</em>.
+            <strong>Modelo em 2 blocos (com filtros no cabeçalho):</strong> <strong>Bloco 1 — Obrigatório *</strong> (<code>Nome Completo *</code>, <code>Nome nas Costas *</code>, <code>Nº Camisa *</code>, <code>Turma *</code>, <code>Gênero *</code>) • <strong>Bloco 2 — Modalidades</strong> marque <code>X</code> nas colunas dos esportes desejados <em>(também aceita CSV legado ou Ctrl+V direto do Excel)</em>.
           </div>
 
           <div class="field mb-2">
-            <label for="sheetFileInput">1. Enviar arquivo de planilha (.CSV ou .TSV)</label>
-            <input id="sheetFileInput" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" class="input" style="padding-top:0.55rem;">
+            <label for="sheetFileInput">1. Enviar planilha preenchida (.XLS, .XML, .CSV ou .TSV)</label>
+            <input id="sheetFileInput" type="file" accept=".xls,.xml,.csv,.tsv,.txt,application/vnd.ms-excel,text/csv,text/plain" class="input" style="padding-top:0.55rem;">
           </div>
 
           <div class="field mb-2">
             <label for="sheetTextarea">2. Ou copie as células no Excel / Google Planilhas e cole aqui (Ctrl+V)</label>
-            <textarea id="sheetTextarea" class="textarea text-mono" style="min-height:145px;font-size:0.78rem;" placeholder="Nome Completo;Nome nas Costas;Numero;Turma;Genero;Modalidades&#10;Lucas Andrade;LUCAS;15;8º A;Masculino;Basquetebol, Handebol, Xadrez&#10;Marina Silveira;MARINA;14;7º B;Feminino;Voleibol, Queimada, Dança"></textarea>
+            <textarea id="sheetTextarea" class="textarea text-mono" style="min-height:145px;font-size:0.78rem;" placeholder="Nome Completo&#9;Nome nas Costas&#9;Nº Camisa&#9;Turma&#9;Gênero&#9;Basquetebol&#9;Futebol Society&#9;Handebol&#10;Lucas Andrade&#9;LUCAS&#9;15&#9;8º A&#9;Masculino&#9;X&#9;&#9;X&#10;Marina Silveira&#9;MARINA&#9;14&#9;7º B&#9;Feminino&#9;&#9;&#9;"></textarea>
           </div>
 
           <div id="sheetPreviewWrap" class="mb-2" style="display:none;">

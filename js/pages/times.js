@@ -21,8 +21,15 @@
   const btnQuickInsc = document.getElementById('btnQuickGoInscricoes');
   if (tabBtnInsc) tabBtnInsc.style.display = canInscricoes ? '' : 'none';
   if (btnQuickInsc) {
-    btnQuickInsc.style.display = canInscricoes ? '' : 'none';
-    btnQuickInsc.addEventListener('click', () => setActiveTab('inscricoes'));
+    btnQuickInsc.style.display = 'none';
+    btnQuickInsc.addEventListener('click', () => {
+      setActiveTab('inscricoes');
+      const nameInput = document.getElementById('mFullName');
+      if (nameInput) {
+        nameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        nameInput.focus();
+      }
+    });
   }
   if (canInscricoes && typeof window.JIPInitInscricoes === 'function') {
     window.JIPInitInscricoes();
@@ -49,6 +56,9 @@
     document.querySelectorAll('[data-times-panel]').forEach((panel) => {
       panel.hidden = panel.getAttribute('data-times-panel') !== target;
     });
+    if (btnQuickInsc) {
+      btnQuickInsc.style.display = (canInscricoes && target === 'inscricoes') ? '' : 'none';
+    }
     if (updateHash && window.history && window.history.replaceState) {
       const newHash = target === 'elencos' ? '' : `#${target}`;
       window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${newHash}`);

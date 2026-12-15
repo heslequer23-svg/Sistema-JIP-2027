@@ -390,8 +390,6 @@
         </td>
       </tr>
     `).join('') + (items.length > 50 ? `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);">... e mais ${items.length - 50} aluno(s).</td></tr>` : '');
-
-    importBtn.disabled = false;
   }
 
   function escapeCsvCell(val) {

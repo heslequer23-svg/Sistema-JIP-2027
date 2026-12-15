@@ -15,10 +15,6 @@
     formatTeamLabel, renderTeamInlineHtml
   } = window.JIPRules;
 
-  const canSalaVidro = can('view_sala_vidro');
-  const btnGoSv = document.getElementById('btnGoSalaVidro');
-  if (btnGoSv) btnGoSv.style.display = canSalaVidro ? 'inline-flex' : 'none';
-
   function refreshCatalogSelects() {
     const calVenue = document.getElementById('calVenue');
     const calSport = document.getElementById('calSport');
@@ -135,14 +131,10 @@
         <div><strong>Árbitro:</strong><br>${escapeHtml(m.referee || 'A definir')}</div>
         <div><strong>Categoria:</strong><br>${escapeHtml(m.category || m.grade || '—')}</div>
       </div>
-      <div class="alert alert-info mt-2" style="margin-bottom:0;font-size:0.78rem;">
-        🔒 Calendário em modo consulta. Alterações de horário ou local são realizadas exclusivamente na <strong>Sala de Vidro</strong>.
-      </div>
     `;
 
     const panelLink = document.getElementById('mOpenPanelLink');
     const sumulaLink = document.getElementById('mOpenSumulaLink');
-    const svLink = document.getElementById('mGoSalaVidroLink');
 
     if (panelLink) {
       panelLink.href = `painel.html?match=${encodeURIComponent(m.id)}`;
@@ -151,10 +143,6 @@
     if (sumulaLink) {
       sumulaLink.href = `sumulas.html?match=${encodeURIComponent(m.id)}`;
       sumulaLink.style.display = (m.status === 'finalizada' && can('view_sumulas')) ? 'inline-flex' : 'none';
-    }
-    if (svLink) {
-      svLink.href = `sala-de-vidro.html?match=${encodeURIComponent(m.id)}#grade`;
-      svLink.style.display = canSalaVidro ? 'inline-flex' : 'none';
     }
 
     document.getElementById('matchModal').classList.add('open');

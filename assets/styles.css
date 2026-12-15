@@ -1147,6 +1147,14 @@ mark.reg-hl {
 }
 .modal-sm { max-width: 520px; }
 
+.modal > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .modal-header {
   background: var(--navy-900);
   color: #fff;
@@ -1155,6 +1163,7 @@ mark.reg-hl {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  flex-shrink: 0;
 }
 
 .modal-header h3 { margin: 0; font-size: 1.08rem; }
@@ -1163,6 +1172,7 @@ mark.reg-hl {
   padding: 1.25rem;
   overflow-y: auto;
   flex: 1;
+  min-height: 0;
 }
 
 .modal-footer {
@@ -1173,6 +1183,7 @@ mark.reg-hl {
   gap: 0.65rem;
   background: var(--surface-alt);
   flex-wrap: wrap;
+  flex-shrink: 0;
 }
 
 .tabs {

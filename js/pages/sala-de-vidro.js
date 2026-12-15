@@ -18,6 +18,7 @@
   const VALID_TABS = ['remanejar', 'grade', 'wo', 'arbitragem', 'locais', 'esportes', 'modalidades'];
   let svDraggedMatchId = null;
   let lastQuickGridMove = null;
+  const relExcludedMatchIds = new Set();
 
   const SCORE_PRESETS = {
     gol: [{ label: '+1 GOL', pts: 1, eventType: 'gol' }],
@@ -300,7 +301,8 @@
       return m.venue === fromVenue;
     }).sort((a, b) => `${a.day}${a.time}${a.id}`.localeCompare(`${b.day}${b.time}${b.id}`));
 
-    const movingIds = new Set(targetMatches.map((m) => m.id));
+    const selectedMatches = targetMatches.filter((m) => !relExcludedMatchIds.has(m.id));
+    const movingIds = new Set(selectedMatches.map((m) => m.id));
     const occupied = new Set();
     allMatches.forEach((m) => {
       if (!movingIds.has(m.id) && m.status !== 'finalizada') {
@@ -309,10 +311,26 @@
     });
 
     const items = [];
+    const movingItems = [];
     let conflicts = 0;
     let shifted = 0;
 
     targetMatches.forEach((m) => {
+      if (relExcludedMatchIds.has(m.id)) {
+        items.push({
+          match: m,
+          excluded: true,
+          prevVenue: m.venue,
+          prevDay: m.day,
+          prevTime: m.time,
+          newVenue: m.venue,
+          newDay: m.day,
+          newTime: m.time,
+          statusTag: 'excecao'
+        });
+        return;
+      }
+
       const destVenue = mode === 'swap'
         ? (m.venue === fromVenue ? toVenue : fromVenue)
         : toVenue;
@@ -342,8 +360,9 @@
       }
 
       occupied.add(`${destVenue}|${newDay}|${newTime}`);
-      items.push({
+      const itemObj = {
         match: m,
+        excluded: false,
         prevVenue: m.venue,
         prevDay: m.day,
         prevTime: m.time,
@@ -351,10 +370,24 @@
         newDay,
         newTime,
         statusTag
-      });
+      };
+      items.push(itemObj);
+      movingItems.push(itemObj);
     });
 
-    return { valid: true, mode, fromVenue, toVenue, policy, items, conflicts, shifted };
+    return {
+      valid: true,
+      mode,
+      fromVenue,
+      toVenue,
+      policy,
+      items,
+      movingItems,
+      selectedCount: movingItems.length,
+      excludedCount: items.length - movingItems.length,
+      conflicts,
+      shifted
+    };
   }
 
   function renderRelocationPreview(state) {
@@ -382,12 +415,15 @@
     const summaryEl = document.getElementById('relPreviewSummary');
     const tbody = document.getElementById('relPreviewBody');
     const execBtn = document.getElementById('btnExecuteRelocation');
+    const selectAllChk = document.getElementById('relSelectAllChk');
 
     if (!plan.valid) {
       summaryEl.className = 'alert alert-warn';
       summaryEl.innerHTML = `⚠️ ${escapeHtml(plan.reason)}`;
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:0.9rem;">Selecione origem e destino distintos para visualizar a prévia.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:0.9rem;">Selecione origem e destino distintos para visualizar a prévia.</td></tr>`;
+      if (selectAllChk) { selectAllChk.checked = false; selectAllChk.indeterminate = false; selectAllChk.disabled = true; }
       execBtn.disabled = true;
+      execBtn.textContent = '🔄 Confirmar Remanejamento';
       return;
     }
 
@@ -441,48 +477,85 @@
         summaryEl.className = 'alert alert-info';
         summaryEl.innerHTML = `Nenhum jogo ativo encontrado em <strong>${escapeHtml(plan.fromVenue)}</strong>.`;
       }
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:0.9rem;">Nenhuma partida afetada com os filtros atuais.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:0.9rem;">Nenhuma partida afetada com os filtros atuais.</td></tr>`;
+      if (selectAllChk) { selectAllChk.checked = false; selectAllChk.indeterminate = false; selectAllChk.disabled = true; }
       execBtn.disabled = true;
+      execBtn.textContent = '🔄 Confirmar Remanejamento';
       return;
     }
 
-    execBtn.disabled = false;
-    if (plan.conflicts > 0) {
+    if (selectAllChk) {
+      selectAllChk.disabled = false;
+      selectAllChk.checked = plan.selectedCount === plan.items.length;
+      selectAllChk.indeterminate = plan.selectedCount > 0 && plan.selectedCount < plan.items.length;
+    }
+
+    const excNote = plan.excludedCount > 0
+      ? ` <span style="opacity:0.9;">(${plan.excludedCount} exceção(ões) mantida(s) no local atual)</span>`
+      : '';
+
+    if (plan.selectedCount === 0) {
+      execBtn.disabled = true;
+      execBtn.textContent = '🔄 Confirmar Remanejamento (0 jogos)';
       summaryEl.className = 'alert alert-warn';
-      summaryEl.innerHTML = `⚠️ <strong>${plan.items.length} jogo(s)</strong> serão remanejados — <strong>${plan.conflicts} conflito(s) de horário</strong> no destino${plan.shifted > 0 ? ` e ${plan.shifted} realocado(s) para horário livre` : ''}.`;
-    } else if (plan.shifted > 0) {
-      summaryEl.className = 'alert alert-info';
-      summaryEl.innerHTML = `↪️ <strong>${plan.items.length} jogo(s)</strong> serão remanejados sem sobreposição (<strong>${plan.shifted}</strong> ajustado(s) automaticamente para o próximo horário livre no destino).`;
+      summaryEl.innerHTML = `⏸️ Todos os <strong>${plan.items.length} jogo(s)</strong> estão desmarcados como exceção. Marque pelo menos 1 jogo na lista abaixo para transferir.`;
     } else {
-      summaryEl.className = 'alert alert-success';
-      summaryEl.innerHTML = `✅ <strong>${plan.items.length} jogo(s)</strong> prontos para remanejamento sem conflitos de horário no destino!`;
+      execBtn.disabled = false;
+      execBtn.textContent = `🔄 Confirmar Remanejamento (${plan.selectedCount} ${plan.selectedCount === 1 ? 'jogo' : 'jogos'})`;
+      if (plan.conflicts > 0) {
+        summaryEl.className = 'alert alert-warn';
+        summaryEl.innerHTML = `⚠️ <strong>${plan.selectedCount} jogo(s)</strong> serão remanejados — <strong>${plan.conflicts} conflito(s) de horário</strong> no destino${plan.shifted > 0 ? ` e ${plan.shifted} realocado(s) para horário livre` : ''}.${excNote}`;
+      } else if (plan.shifted > 0) {
+        summaryEl.className = 'alert alert-info';
+        summaryEl.innerHTML = `↪️ <strong>${plan.selectedCount} jogo(s)</strong> serão remanejados sem sobreposição (<strong>${plan.shifted}</strong> ajustado(s) automaticamente para o próximo horário livre no destino).${excNote}`;
+      } else {
+        summaryEl.className = 'alert alert-success';
+        summaryEl.innerHTML = `✅ <strong>${plan.selectedCount} jogo(s)</strong> prontos para remanejamento sem conflitos de horário no destino!${excNote}`;
+      }
     }
 
     tbody.innerHTML = plan.items.map((item) => {
       const m = item.match;
-      const badge = item.statusTag === 'conflito'
-        ? '<span class="chip chip-susp">⚠️ Conflito</span>'
-        : item.statusTag === 'realocado'
-          ? '<span class="chip chip-sched">↪️ Próximo livre</span>'
-          : '<span class="chip chip-done">✓ Livre</span>';
+      const badge = item.excluded
+        ? '<span class="chip" style="background:#E2E8F0;color:#475569;">⏸️ Exceção</span>'
+        : item.statusTag === 'conflito'
+          ? '<span class="chip chip-susp">⚠️ Conflito</span>'
+          : item.statusTag === 'realocado'
+            ? '<span class="chip chip-sched">↪️ Próximo livre</span>'
+            : '<span class="chip chip-done">✓ Livre</span>';
 
-      const timeChanged = item.prevDay !== item.newDay || item.prevTime !== item.newTime;
+      const timeChanged = !item.excluded && (item.prevDay !== item.newDay || item.prevTime !== item.newTime);
       return `
-        <tr>
+        <tr style="${item.excluded ? 'opacity:0.62;background:#F8FAFC;' : ''}">
+          <td style="text-align:center;">
+            <input type="checkbox" data-rel-toggle-match="${escapeHtml(m.id)}" ${item.excluded ? '' : 'checked'} aria-label="Incluir ${escapeHtml(m.id)} no remanejamento" style="width:16px;height:16px;cursor:pointer;">
+          </td>
           <td class="text-mono"><strong>${escapeHtml(m.id)}</strong></td>
           <td><strong>${escapeHtml(m.modality)}</strong><div class="text-muted" style="font-size:0.7rem;">${escapeHtml(m.phase)}</div></td>
           <td>${escapeHtml(m.teamA)} × ${escapeHtml(m.teamB)}</td>
           <td>${escapeHtml(item.prevVenue)}<div class="text-muted" style="font-size:0.7rem;">${escapeHtml(getDayLabel(item.prevDay))} • ${escapeHtml(item.prevTime)}</div></td>
           <td>
-            <strong style="color:var(--navy-900);">${escapeHtml(item.newVenue)}</strong>
-            <div style="font-size:0.7rem;color:${timeChanged ? '#B45309' : 'var(--text-muted)'};font-weight:${timeChanged ? '800' : '500'};">
-              ${escapeHtml(getDayLabel(item.newDay))} • ${escapeHtml(item.newTime)}
-            </div>
+            ${item.excluded
+              ? `<span style="color:var(--text-muted);font-size:0.76rem;font-weight:700;">Mantido em ${escapeHtml(item.prevVenue)}</span>`
+              : `<strong style="color:var(--navy-900);">${escapeHtml(item.newVenue)}</strong>
+                 <div style="font-size:0.7rem;color:${timeChanged ? '#B45309' : 'var(--text-muted)'};font-weight:${timeChanged ? '800' : '500'};">
+                   ${escapeHtml(getDayLabel(item.newDay))} • ${escapeHtml(item.newTime)}
+                 </div>`}
           </td>
           <td>${badge}</td>
         </tr>
       `;
     }).join('');
+
+    tbody.querySelectorAll('[data-rel-toggle-match]').forEach((chk) => {
+      chk.addEventListener('change', () => {
+        const mid = chk.getAttribute('data-rel-toggle-match');
+        if (!mid) return;
+        if (chk.checked) relExcludedMatchIds.delete(mid);
+        else relExcludedMatchIds.add(mid);
+        renderRelocationPreview(window.JIPDB.getState());
+      });
+    });
   }
 
   // ---- Renderização Principal ----
@@ -1037,19 +1110,21 @@
     const state = window.JIPDB.getState();
     const cat = getCatalog(state);
     const plan = computeRelocationPlan(state);
-    if (!plan.valid || !plan.items.length) return;
+    const toMove = (plan && plan.movingItems) ? plan.movingItems : [];
+    if (!plan.valid || !toMove.length) return;
 
     const reason = document.getElementById('relReason').value.trim() || 'Ajuste operacional / imprevisto';
+    const excTxt = plan.excludedCount > 0 ? ` (${plan.excludedCount} exceção(ões) mantida(s) no local atual)` : '';
     const actionLabel = plan.mode === 'swap'
-      ? `Inverter jogos entre "${plan.fromVenue}" e "${plan.toVenue}"`
-      : `Mover ${plan.items.length} jogo(s) de "${plan.fromVenue}" para "${plan.toVenue}"`;
+      ? `Inverter ${toMove.length} jogo(s) entre "${plan.fromVenue}" e "${plan.toVenue}"${excTxt}`
+      : `Mover ${toMove.length} jogo(s) de "${plan.fromVenue}" para "${plan.toVenue}"${excTxt}`;
 
     if (!confirm(`${actionLabel}?\n\nMotivo: ${reason}${plan.shifted ? `\n• ${plan.shifted} jogo(s) serão ajustados para o próximo horário livre.` : ''}${plan.conflicts ? `\n• Atenção: ${plan.conflicts} conflito(s) de horário mantido(s).` : ''}`)) {
       return;
     }
 
     const historyItems = [];
-    plan.items.forEach((item) => {
+    toMove.forEach((item) => {
       const m = item.match;
       historyItems.push({
         matchId: m.id,
@@ -1067,6 +1142,7 @@
         state.liveState.venue = item.newVenue;
       }
     });
+    relExcludedMatchIds.clear();
 
     if (plan.mode === 'move' && document.getElementById('relMarkOriginWarn').checked) {
       const originVenueObj = cat.venues.find((v) => v.name === plan.fromVenue);
@@ -2196,8 +2272,25 @@
     });
   });
   ['relMode', 'relFromVenue', 'relToVenue', 'relDay', 'relTime', 'relStatusScope'].forEach((id) => {
-    document.getElementById(id).addEventListener('change', () => renderRelocationPreview(window.JIPDB.getState()));
+    document.getElementById(id).addEventListener('change', () => {
+      if (id === 'relMode' || id === 'relFromVenue' || id === 'relToVenue') {
+        relExcludedMatchIds.clear();
+      }
+      renderRelocationPreview(window.JIPDB.getState());
+    });
   });
+  const relSelectAllEl = document.getElementById('relSelectAllChk');
+  if (relSelectAllEl) {
+    relSelectAllEl.addEventListener('change', () => {
+      const plan = computeRelocationPlan(window.JIPDB.getState());
+      if (relSelectAllEl.checked) {
+        (plan.items || []).forEach((it) => relExcludedMatchIds.delete(it.match.id));
+      } else {
+        (plan.items || []).forEach((it) => relExcludedMatchIds.add(it.match.id));
+      }
+      renderRelocationPreview(window.JIPDB.getState());
+    });
+  }
   document.querySelectorAll('input[name="relConflictPolicy"]').forEach((r) => {
     r.addEventListener('change', () => renderRelocationPreview(window.JIPDB.getState()));
   });

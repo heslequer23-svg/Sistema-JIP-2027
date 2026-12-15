@@ -304,6 +304,60 @@
 
   let isPushing = false;
   let queuedPush = null;
+  const SYNC_SECTIONS = ['athletes', 'catalog', 'teamProfiles', 'gincana', 'podiums', 'awards', 'suspensions', 'servedSuspensions'];
+  let lastSyncedMatchJsonMap = new Map();
+  let lastSyncedSectionJsonMap = new Map();
+
+  function captureSyncedBaseline(snap) {
+    if (!snap || typeof snap !== 'object') return;
+    const nextMatches = new Map();
+    if (Array.isArray(snap.matches)) {
+      snap.matches.forEach((m) => {
+        if (m && m.id) nextMatches.set(m.id, JSON.stringify(m));
+      });
+    }
+    lastSyncedMatchJsonMap = nextMatches;
+
+    const nextSections = new Map();
+    SYNC_SECTIONS.forEach((sec) => {
+      if (snap[sec] !== undefined) nextSections.set(sec, JSON.stringify(snap[sec]));
+    });
+    lastSyncedSectionJsonMap = nextSections;
+  }
+
+  function computeSyncDelta(snap) {
+    const changedMatches = [];
+    const removedMatchIds = [];
+    const changedSections = [];
+    if (!snap || typeof snap !== 'object' || lastServerVersion <= 0) {
+      return { changedMatches, removedMatchIds, changedSections };
+    }
+
+    const curIds = new Set();
+    if (Array.isArray(snap.matches)) {
+      snap.matches.forEach((m) => {
+        if (!m || !m.id) return;
+        curIds.add(m.id);
+        const raw = JSON.stringify(m);
+        if (lastSyncedMatchJsonMap.get(m.id) !== raw) {
+          changedMatches.push(m);
+        }
+      });
+    }
+    lastSyncedMatchJsonMap.forEach((_, id) => {
+      if (!curIds.has(id)) removedMatchIds.push(id);
+    });
+
+    SYNC_SECTIONS.forEach((sec) => {
+      if (snap[sec] === undefined) return;
+      const raw = JSON.stringify(snap[sec]);
+      if (lastSyncedSectionJsonMap.get(sec) !== raw) {
+        changedSections.push(sec);
+      }
+    });
+
+    return { changedMatches, removedMatchIds, changedSections };
+  }
 
   async function pushToServer(type, payload = null) {
     if (!isHttpOrigin() || !navigator.onLine) {
@@ -329,6 +383,8 @@
       let current = { type, payload };
       while (current) {
         stripSensitiveUserFields(memoryState);
+        const delta = computeSyncDelta(memoryState);
+        const sentBaseVersion = lastServerVersion;
         try {
           const res = await fetch('/api/sync', {
             method: 'POST',
@@ -336,6 +392,10 @@
             body: JSON.stringify({
               type: current.type,
               payload: current.payload,
+              baseVersion: sentBaseVersion,
+              changedMatches: delta.changedMatches,
+              removedMatchIds: delta.removedMatchIds,
+              changedSections: delta.changedSections,
               snapshot: memoryState,
               liveState: memoryState.liveState
             })
@@ -347,7 +407,18 @@
               if (respData && typeof respData.version === 'number') {
                 lastServerVersion = respData.version;
               }
-            } catch (_) {}
+              if (respData && respData.merged && respData.snapshot) {
+                memoryState = stripSensitiveUserFields(respData.snapshot);
+                syncRulesCatalog();
+                await idbSet('main', memoryState);
+                captureSyncedBaseline(memoryState);
+                notify('STATE_CHANGED', { source: 'merge' });
+              } else {
+                captureSyncedBaseline(memoryState);
+              }
+            } catch (_) {
+              captureSyncedBaseline(memoryState);
+            }
             await clearSyncQueue();
             updateSyncIndicators(true);
           } else if (res.status === 401 || res.status === 403) {
@@ -513,6 +584,7 @@
           lastLiveUpdatedAt = remoteLiveAt;
         }
         syncRulesCatalog();
+        captureSyncedBaseline(memoryState);
         await idbSet('main', memoryState);
         notify('STATE_CHANGED', { source: 'server', lastEvent: data.lastEvent });
         if (data.liveState && data.liveState.lastPopup) {
@@ -604,6 +676,7 @@
                   lastLiveUpdatedAt = Number(remote.liveState.updatedAt || 0);
                 }
                 syncRulesCatalog();
+                captureSyncedBaseline(memoryState);
                 await idbSet('main', memoryState);
               } else {
                 // Inicializa (ou atualiza) o servidor com a base local mais recente

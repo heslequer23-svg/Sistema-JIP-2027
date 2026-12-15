@@ -167,6 +167,49 @@ function Test-IsMaster($UserObj) {
   return ($cats -contains "administracao")
 }
 
+function Test-CanManageAllMatches($UserObj) {
+  if ($null -eq $UserObj) { return $false }
+  $cats = Get-UserCategories $UserObj
+  return (($cats -contains "administracao") -or ($cats -contains "sala_vidro") -or ($cats -contains "chaveamento"))
+}
+
+function Normalize-MatchText([string]$Text) {
+  if (-not $Text) { return "" }
+  $norm = $Text.Normalize([System.Text.NormalizationForm]::FormD)
+  $sb = New-Object System.Text.StringBuilder
+  foreach ($ch in $norm.ToCharArray()) {
+    $cat = [System.Globalization.CharUnicodeInfo]::GetUnicodeCategory($ch)
+    if ($cat -ne [System.Globalization.UnicodeCategory]::NonSpacingMark) {
+      [void]$sb.Append($ch)
+    }
+  }
+  return $sb.ToString().ToLower().Trim()
+}
+
+function Test-IsMatchAssignedToUser($MatchObj, $UserObj) {
+  if ($null -eq $MatchObj -or $null -eq $UserObj) { return $false }
+  if ($MatchObj.refereeId) {
+    return ([string]$MatchObj.refereeId -eq [string]$UserObj.id)
+  }
+  if ($MatchObj.refereeEmail) {
+    return (([string]$MatchObj.refereeEmail).ToLower() -eq ([string]$UserObj.email).ToLower())
+  }
+  if ($MatchObj.referee -and $UserObj.name) {
+    return ((Normalize-MatchText ([string]$MatchObj.referee)) -eq (Normalize-MatchText ([string]$UserObj.name)))
+  }
+  return $false
+}
+
+function Test-OnlyKnockoutSlotAdvanced($OldMatch, $NewMatch) {
+  if ($null -eq $OldMatch -or $null -eq $NewMatch) { return $false }
+  $sameScore = ([int]$OldMatch.scoreA -eq [int]$NewMatch.scoreA) -and ([int]$OldMatch.scoreB -eq [int]$NewMatch.scoreB)
+  $sameStatus = ([string]$OldMatch.status -eq [string]$NewMatch.status)
+  $sameWo = ([string]$OldMatch.woWinner -eq [string]$NewMatch.woWinner)
+  $oldEv = if ($null -ne $OldMatch.events) { @($OldMatch.events).Count } else { 0 }
+  $newEv = if ($null -ne $NewMatch.events) { @($NewMatch.events).Count } else { 0 }
+  return ($sameScore -and $sameStatus -and $sameWo -and ($oldEv -eq $newEv))
+}
+
 function To-SafeUser($UserObj) {
   return [PSCustomObject]@{
     id                 = [string]$UserObj.id
@@ -920,6 +963,57 @@ try {
             $wantsEmpty = ($null -ne $nextSnapshot.catalog -and [bool]$nextSnapshot.catalog.allowEmpty)
             if ($wantsEmpty -or ($oldAthCount -gt 0 -and $newAthCount -eq 0) -or ($oldMatCount -gt 0 -and $newMatCount -eq 0)) {
               Send-JsonResponse $res 403 @{ ok=$false; error="Apenas Administrador Master pode zerar atletas, partidas ou o catálogo." }
+              continue
+            }
+          }
+
+          # Proteção RBAC por partida: perfil Árbitro só pode alterar partidas designadas à sua conta
+          if (-not (Test-CanManageAllMatches $auth.user) -and $null -ne $current.snapshot) {
+            if ($null -ne $incoming.removedMatchIds -and @($incoming.removedMatchIds).Count -gt 0) {
+              Send-JsonResponse $res 403 @{ ok=$false; error="Perfil Árbitro não tem permissão para excluir partidas." }
+              continue
+            }
+            if ($null -ne $incoming.changedSections -and @($incoming.changedSections).Count -gt 0) {
+              Send-JsonResponse $res 403 @{ ok=$false; error="Perfil Árbitro não tem permissão para alterar cadastros, classificação, Gincana ou suspensões." }
+              continue
+            }
+            $curMatchMap = @{}
+            foreach ($em in @($current.snapshot.matches)) {
+              if ($null -ne $em -and $em.id) { $curMatchMap[[string]$em.id] = $em }
+            }
+            $arbBlocked = $false
+            $arbErr = ""
+            if ($null -ne $incoming.changedMatches -and @($incoming.changedMatches).Count -gt 0) {
+              foreach ($cm in @($incoming.changedMatches)) {
+                if ($null -eq $cm -or -not $cm.id) { continue }
+                $mid = [string]$cm.id
+                if (-not $curMatchMap.ContainsKey($mid)) {
+                  $arbBlocked = $true; $arbErr = "Perfil Árbitro não pode criar novas partidas ($mid)."; break
+                }
+                $ex = $curMatchMap[$mid]
+                if (-not (Test-IsMatchAssignedToUser $ex $auth.user) -and -not (Test-OnlyKnockoutSlotAdvanced $ex $cm)) {
+                  $arbBlocked = $true; $arbErr = "Acesso negado: você não está escalado para arbitrar a partida $mid."; break
+                }
+              }
+            } elseif ($syncType -eq "LIVE_EVENT" -and $null -ne $incoming.liveState -and $incoming.liveState.matchId) {
+              $lmid = [string]$incoming.liveState.matchId
+              if ($curMatchMap.ContainsKey($lmid) -and -not (Test-IsMatchAssignedToUser $curMatchMap[$lmid] $auth.user)) {
+                $arbBlocked = $true; $arbErr = "Acesso negado: você não está escalado para transmitir a partida $lmid."
+              }
+            } elseif ($syncType -ne "LIVE_EVENT" -and $null -ne $incoming.snapshot -and $null -ne $incoming.snapshot.matches) {
+              foreach ($im in @($incoming.snapshot.matches)) {
+                if ($null -eq $im -or -not $im.id) { continue }
+                $mid = [string]$im.id
+                if ($curMatchMap.ContainsKey($mid)) {
+                  $ex = $curMatchMap[$mid]
+                  if (-not (Test-IsMatchAssignedToUser $ex $auth.user) -and -not (Test-OnlyKnockoutSlotAdvanced $ex $im)) {
+                    $arbBlocked = $true; $arbErr = "Acesso negado: tentativa de alterar partida não designada ($mid)."; break
+                  }
+                }
+              }
+            }
+            if ($arbBlocked) {
+              Send-JsonResponse $res 403 @{ ok=$false; error=$arbErr }
               continue
             }
           }

@@ -70,103 +70,120 @@
     <!-- =================================================================== -->
     <div id="panelRemanejar" class="no-print" role="tabpanel" aria-labelledby="tabBtnRemanejar" data-vidro-panel="remanejar">
       <section class="card mb-2">
-        <div class="card-header" style="margin-bottom:0.85rem;">
+        <div class="card-header" style="margin-bottom:0.9rem;">
           <div>
             <h2 class="card-title">🌧️ Remanejamento em Lote (Plano de Contingência)</h2>
-            <div class="text-muted" style="font-size:0.8rem;">Mova jogos de uma arena afetada por chuva ou manutenção para outro espaço, ou inverta dois locais com verificação de conflitos</div>
+            <div class="text-muted" style="font-size:0.8rem;">Transfira rapidamente os jogos de uma quadra afetada em 3 passos simples</div>
           </div>
           <button type="button" class="btn btn-sm btn-outline" id="btnUndoRelocation" disabled title="Reverte o último remanejamento em lote">
-            ↩️ Desfazer Último Remanejamento
+            ↩️ Desfazer Último
           </button>
         </div>
 
-        <div class="grid-3 mb-2">
-          <div class="field">
-            <label for="relMode">Modo da Operação</label>
-            <select id="relMode" class="select">
-              <option value="move">Mover jogos (Origem → Destino)</option>
-              <option value="swap">Troca espelhada (Local A ⇄ Local B)</option>
-            </select>
+        <!-- PASSO 1: AÇÃO E LOCAIS -->
+        <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:0.85rem;margin-bottom:0.85rem;">
+          <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--navy-900);margin-bottom:0.55rem;">
+            1. Escolha o tipo de ação e os locais
           </div>
-          <div class="field">
-            <label for="relFromVenue" id="lblFromVenue">Local de Origem (afetado)</label>
-            <select id="relFromVenue" class="select"></select>
+          <input type="hidden" id="relMode" value="move">
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.7rem;" id="relModeBtns">
+            <button type="button" class="btn btn-sm btn-primary" data-rel-mode="move">➡️ Transferir jogos para outro local</button>
+            <button type="button" class="btn btn-sm btn-outline" data-rel-mode="swap">⇄ Trocar jogos entre 2 locais</button>
           </div>
-          <div class="field">
-            <label for="relToVenue" id="lblToVenue">Novo Local de Destino</label>
-            <select id="relToVenue" class="select"></select>
-          </div>
-        </div>
-
-        <div class="grid-3 mb-2">
-          <div class="field">
-            <label for="relDay">Dia</label>
-            <select id="relDay" class="select"></select>
-          </div>
-          <div class="field">
-            <label for="relTime">Faixa de Horário</label>
-            <select id="relTime" class="select"></select>
-          </div>
-          <div class="field">
-            <label for="relStatusScope">Jogos Incluídos</label>
-            <select id="relStatusScope" class="select">
-              <option value="agendada">Somente Agendados (Recomendado)</option>
-              <option value="active">Agendados + Ao Vivo</option>
-            </select>
+          <div class="grid-2" style="gap:0.75rem;">
+            <div class="field" style="margin:0;">
+              <label for="relFromVenue" id="lblFromVenue">De (local afetado)</label>
+              <select id="relFromVenue" class="select"></select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="relToVenue" id="lblToVenue">Para (novo local)</label>
+              <select id="relToVenue" class="select"></select>
+            </div>
           </div>
         </div>
 
-        <div class="grid-2 mb-2">
-          <div class="field">
-            <label for="relReason">Motivo do Imprevisto (registrado na auditoria)</label>
-            <input id="relReason" class="input" type="text" placeholder="Ex.: Chuva no campo society / Manutenção no piso da quadra">
+        <!-- PASSO 2: QUAIS JOGOS E HORÁRIOS -->
+        <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:0.85rem;margin-bottom:0.85rem;">
+          <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--navy-900);margin-bottom:0.55rem;">
+            2. Quais jogos mover e como tratar horários ocupados
           </div>
-          <div class="field" id="relConflictPolicyWrap">
-            <label>Se houver conflito de horário no destino</label>
+          <div class="grid-3 mb-2" style="gap:0.65rem;">
+            <div class="field" style="margin:0;">
+              <label for="relDay">Dia</label>
+              <select id="relDay" class="select"></select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="relTime">Faixa de Horário</label>
+              <select id="relTime" class="select"></select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="relStatusScope">Situação dos Jogos</label>
+              <select id="relStatusScope" class="select">
+                <option value="agendada">Somente Agendados (Recomendado)</option>
+                <option value="active">Agendados + Já Ao Vivo</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" id="relConflictPolicyWrap" style="margin:0;">
+            <label>Se já houver jogo no mesmo horário no destino:</label>
             <div class="conflict-policy-box" id="relConflictPolicyBox">
               <label class="policy-option selected" data-policy-opt="next_free">
                 <input type="radio" name="relConflictPolicy" value="next_free" checked style="margin-top:0.2rem;">
                 <div>
-                  <div style="font-weight:800;font-size:0.8rem;color:var(--navy-900);">Realocar no próximo horário livre</div>
-                  <div style="font-size:0.72rem;color:var(--text-muted);">Evita sobreposição no local de destino</div>
+                  <div style="font-weight:800;font-size:0.8rem;color:var(--navy-900);">Encaixar no próximo horário livre</div>
+                  <div style="font-size:0.72rem;color:var(--text-muted);">Evita dois jogos ao mesmo tempo na mesma quadra</div>
                 </div>
               </label>
               <label class="policy-option" data-policy-opt="keep_time">
                 <input type="radio" name="relConflictPolicy" value="keep_time" style="margin-top:0.2rem;">
                 <div>
                   <div style="font-weight:800;font-size:0.8rem;color:var(--navy-900);">Manter horário original</div>
-                  <div style="font-size:0.72rem;color:var(--text-muted);">Move mesmo havendo jogo no mesmo horário</div>
+                  <div style="font-size:0.72rem;color:var(--text-muted);">Transfere no mesmo horário (mesmo com sobreposição)</div>
                 </div>
               </label>
             </div>
           </div>
         </div>
 
-        <!-- Prévia em tempo real -->
-        <div id="relPreviewSummary" class="alert alert-info" style="font-size:0.84rem;"></div>
+        <!-- PASSO 3: MOTIVO RÁPIDO E PRÉVIA -->
+        <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:0.85rem;margin-bottom:0.85rem;">
+          <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--navy-900);margin-bottom:0.5rem;">
+            3. Motivo do imprevisto e conferência antes de aplicar
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.5rem;" id="relReasonPresets">
+            <button type="button" class="btn btn-xs btn-outline" data-rel-preset="Chuva na quadra externa" data-rel-rain="1">🌧️ Chuva</button>
+            <button type="button" class="btn btn-xs btn-outline" data-rel-preset="Manutenção preventiva na quadra">🔧 Manutenção</button>
+            <button type="button" class="btn btn-xs btn-outline" data-rel-preset="Sol forte / calor excessivo na quadra descoberta">☀️ Sol forte</button>
+            <button type="button" class="btn btn-xs btn-outline" data-rel-preset="Ajuste operacional de horário / logística">⚡ Ajuste logístico</button>
+          </div>
+          <input id="relReason" class="input" type="text" placeholder="Ou digite o motivo (registrado na auditoria)..." style="margin-bottom:0.7rem;">
 
-        <div class="table-wrap mb-2" style="max-height:290px;overflow-y:auto;">
-          <table class="table-compact">
-            <thead>
-              <tr>
-                <th style="width:70px;">ID</th>
-                <th>Esporte / Fase</th>
-                <th>Confronto</th>
-                <th>Atual (Local • Dia/Hora)</th>
-                <th>Destino Previsto</th>
-                <th style="width:145px;">Situação</th>
-              </tr>
-            </thead>
-            <tbody id="relPreviewBody"></tbody>
-          </table>
+          <!-- Prévia em tempo real -->
+          <div id="relPreviewSummary" class="alert alert-info" style="font-size:0.84rem;margin-bottom:0.65rem;"></div>
+
+          <div class="table-wrap" style="max-height:270px;overflow-y:auto;background:var(--surface);">
+            <table class="table-compact">
+              <thead>
+                <tr>
+                  <th style="width:70px;">ID</th>
+                  <th>Esporte / Fase</th>
+                  <th>Confronto</th>
+                  <th>Atual (Local • Dia/Hora)</th>
+                  <th>Destino Previsto</th>
+                  <th style="width:145px;">Situação</th>
+                </tr>
+              </thead>
+              <tbody id="relPreviewBody"></tbody>
+            </table>
+          </div>
         </div>
 
-        <div class="flex-between">
+        <div class="flex-between" style="flex-wrap:wrap;gap:0.6rem;">
           <label class="flex-row" style="font-size:0.82rem;font-weight:600;color:var(--text-muted);cursor:pointer;">
             <input type="checkbox" id="relMarkOriginWarn">
-            Marcar local de origem como <strong>Atenção / Chuva</strong> após remanejar
+            Marcar local de origem como <strong>Atenção / Chuva</strong> após transferir
           </label>
-          <button type="button" class="btn btn-primary" id="btnExecuteRelocation">🔄 Executar Remanejamento</button>
+          <button type="button" class="btn btn-primary" id="btnExecuteRelocation">🔄 Confirmar Remanejamento</button>
         </div>
       </section>
 

@@ -208,6 +208,34 @@ function isMaster(u) {
   return Boolean(u) && getUserCategories(u).includes('administracao');
 }
 
+function canManageAllMatches(u) {
+  if (!u) return false;
+  const cats = getUserCategories(u);
+  return cats.includes('administracao') || cats.includes('sala_vidro') || cats.includes('chaveamento');
+}
+
+function normalizeMatchText(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+function isMatchAssignedToUser(matchObj, userObj) {
+  if (!matchObj || !userObj) return false;
+  if (matchObj.refereeId) return String(matchObj.refereeId) === String(userObj.id);
+  if (matchObj.refereeEmail) return String(matchObj.refereeEmail).toLowerCase() === String(userObj.email || '').toLowerCase();
+  if (matchObj.referee && userObj.name) return normalizeMatchText(matchObj.referee) === normalizeMatchText(userObj.name);
+  return false;
+}
+
+function onlyKnockoutSlotAdvanced(oldM, newM) {
+  if (!oldM || !newM) return false;
+  const sameScore = Number(oldM.scoreA || 0) === Number(newM.scoreA || 0) && Number(oldM.scoreB || 0) === Number(newM.scoreB || 0);
+  const sameStatus = String(oldM.status || '') === String(newM.status || '');
+  const sameWo = String(oldM.woWinner || '') === String(newM.woWinner || '');
+  const oldEv = Array.isArray(oldM.events) ? oldM.events.length : 0;
+  const newEv = Array.isArray(newM.events) ? newM.events.length : 0;
+  return sameScore && sameStatus && sameWo && oldEv === newEv;
+}
+
 function toSafeUser(u) {
   return {
     id: String(u.id),
@@ -710,6 +738,38 @@ const server = http.createServer(async (req, res) => {
           const wantsEmpty = Boolean(body.snapshot.catalog && body.snapshot.catalog.allowEmpty);
           if (wantsEmpty || (oldAth > 0 && newAth === 0) || (oldMat > 0 && newMat === 0)) {
             return sendJson(req, res, 403, { ok: false, error: 'Apenas Administrador Master pode zerar atletas, partidas ou catálogo.' });
+          }
+        }
+        if (!canManageAllMatches(auth.user) && cloudState.snapshot) {
+          if (Array.isArray(body.removedMatchIds) && body.removedMatchIds.length > 0) {
+            return sendJson(req, res, 403, { ok: false, error: 'Perfil Árbitro não tem permissão para excluir partidas.' });
+          }
+          if (Array.isArray(body.changedSections) && body.changedSections.length > 0) {
+            return sendJson(req, res, 403, { ok: false, error: 'Perfil Árbitro não tem permissão para alterar cadastros, classificação, Gincana ou suspensões.' });
+          }
+          const curMatchMap = new Map((cloudState.snapshot.matches || []).filter((em) => em && em.id).map((em) => [em.id, em]));
+          if (Array.isArray(body.changedMatches) && body.changedMatches.length > 0) {
+            for (const cm of body.changedMatches) {
+              if (!cm || !cm.id) continue;
+              const ex = curMatchMap.get(cm.id);
+              if (!ex) return sendJson(req, res, 403, { ok: false, error: `Perfil Árbitro não pode criar novas partidas (${cm.id}).` });
+              if (!isMatchAssignedToUser(ex, auth.user) && !onlyKnockoutSlotAdvanced(ex, cm)) {
+                return sendJson(req, res, 403, { ok: false, error: `Acesso negado: você não está escalado para arbitrar a partida ${cm.id}.` });
+              }
+            }
+          } else if (syncType === 'LIVE_EVENT' && body.liveState && body.liveState.matchId) {
+            const ex = curMatchMap.get(body.liveState.matchId);
+            if (ex && !isMatchAssignedToUser(ex, auth.user)) {
+              return sendJson(req, res, 403, { ok: false, error: `Acesso negado: você não está escalado para transmitir a partida ${body.liveState.matchId}.` });
+            }
+          } else if (syncType !== 'LIVE_EVENT' && body.snapshot && Array.isArray(body.snapshot.matches)) {
+            for (const im of body.snapshot.matches) {
+              if (!im || !im.id) continue;
+              const ex = curMatchMap.get(im.id);
+              if (ex && !isMatchAssignedToUser(ex, auth.user) && !onlyKnockoutSlotAdvanced(ex, im)) {
+                return sendJson(req, res, 403, { ok: false, error: `Acesso negado: tentativa de alterar partida não designada (${im.id}).` });
+              }
+            }
           }
         }
       }

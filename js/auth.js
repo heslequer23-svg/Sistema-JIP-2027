@@ -217,14 +217,14 @@
 
   const NAV_ITEMS = [
     { href: 'index.html', label: 'Início', perm: 'view_hub' },
-    { href: 'times.html', label: 'Times', perm: 'view_times' },
-    { href: 'calendario.html', label: 'Calendário', perm: 'view_calendario' },
-    { href: 'chaveamento.html', label: 'Chaveamento', perm: 'view_chaveamento' },
-    { href: 'classificacao.html', label: 'Classificação', perm: 'view_classificacao' },
     { href: 'score.html', label: 'Score', perm: 'view_hub' },
     { href: 'sumulas.html', label: 'Súmulas', perm: 'view_sumulas' },
-    { href: 'painel.html', label: 'Painel Árbitro', perm: 'view_painel' },
     { href: 'regulamento.html', label: 'Regulamento', perm: 'view_hub' },
+    { href: 'painel.html', label: 'Painel Árbitro', perm: 'view_painel' },
+    { href: 'calendario.html', label: 'Calendário', perm: 'view_calendario' },
+    { href: 'times.html', label: 'Times', perm: 'view_times' },
+    { href: 'chaveamento.html', label: 'Chaveamento', perm: 'view_chaveamento' },
+    { href: 'classificacao.html', label: 'Classificação', perm: 'view_classificacao' },
     { href: 'sala-de-vidro.html', label: 'Sala de Vidro', perm: 'view_sala_vidro' },
     { href: 'admin.html', label: 'Admin', perm: 'view_admin' },
     { href: 'telao.html', label: 'Telão', perm: 'view_telao', target: '_blank' }

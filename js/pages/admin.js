@@ -170,7 +170,7 @@
       highlightRolePresetButtons();
       renderCategoryCheckboxes(cats, isSoleMaster);
     } else {
-      document.getElementById('rbacModalTitle').textContent = 'Novo Operador RBAC';
+      document.getElementById('rbacModalTitle').textContent = 'Novo Usuário & Permissões';
       document.getElementById('uId').value = '';
       document.getElementById('uName').value = '';
       document.getElementById('uEmail').value = '';
@@ -835,7 +835,7 @@
       cardBox(
         pendingPwdUsers.length === 0,
         '🔐',
-        'Contas & Senhas RBAC',
+        'Usuários & Senhas',
         pendingPwdUsers.length === 0 ? `${users.length} contas ativas` : `${pendingPwdUsers.length} senha(s) provisória(s)`,
         pendingPwdUsers.length === 0
           ? 'Lembre-se de trocar senhas de teste antes do evento oficial.'

@@ -346,8 +346,12 @@
 
   function renderRelocationPreview(state) {
     const mode = document.getElementById('relMode').value;
-    document.getElementById('lblFromVenue').textContent = mode === 'swap' ? 'Local A' : 'Local de Origem (afetado)';
-    document.getElementById('lblToVenue').textContent = mode === 'swap' ? 'Local B' : 'Novo Local de Destino';
+    document.querySelectorAll('#relModeBtns [data-rel-mode]').forEach((b) => {
+      const active = b.getAttribute('data-rel-mode') === mode;
+      b.className = active ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline';
+    });
+    document.getElementById('lblFromVenue').textContent = mode === 'swap' ? 'Local A (1ª quadra)' : 'De (local afetado)';
+    document.getElementById('lblToVenue').textContent = mode === 'swap' ? 'Local B (2ª quadra)' : 'Para (novo local)';
     document.getElementById('relConflictPolicyWrap').style.opacity = mode === 'swap' ? '0.5' : '1';
     const markWarnChk = document.getElementById('relMarkOriginWarn');
     if (markWarnChk) {
@@ -2112,6 +2116,25 @@
   });
 
   // ---- Listeners de Filtros e Prévia ----
+  document.querySelectorAll('#relModeBtns [data-rel-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mVal = btn.getAttribute('data-rel-mode') || 'move';
+      const modeEl = document.getElementById('relMode');
+      if (modeEl) modeEl.value = mVal;
+      renderRelocationPreview(window.JIPDB.getState());
+    });
+  });
+  document.querySelectorAll('#relReasonPresets [data-rel-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const reasonEl = document.getElementById('relReason');
+      if (reasonEl) reasonEl.value = btn.getAttribute('data-rel-preset') || '';
+      const isRain = btn.getAttribute('data-rel-rain') === '1';
+      const warnChk = document.getElementById('relMarkOriginWarn');
+      if (isRain && warnChk && !warnChk.disabled) {
+        warnChk.checked = true;
+      }
+    });
+  });
   ['relMode', 'relFromVenue', 'relToVenue', 'relDay', 'relTime', 'relStatusScope'].forEach((id) => {
     document.getElementById(id).addEventListener('change', () => renderRelocationPreview(window.JIPDB.getState()));
   });

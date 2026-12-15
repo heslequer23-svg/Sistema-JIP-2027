@@ -129,8 +129,14 @@
     const allVenueNames = cat.venues.map((v) => v.name);
     const matches = state.matches || [];
 
-    const countPendingByVenue = (vName) =>
-      matches.filter((m) => m.venue === vName && m.status !== 'finalizada').length;
+    const countByVenueStatus = (vName) => {
+      const list = matches.filter((m) => m.venue === vName && m.status !== 'finalizada');
+      return {
+        total: list.length,
+        sched: list.filter((m) => m.status === 'agendada').length,
+        live: list.filter((m) => m.status === 'ao_vivo').length
+      };
+    };
 
     // Select Origem e Destino no Remanejamento
     const selFrom = document.getElementById('relFromVenue');
@@ -140,8 +146,15 @@
 
     selFrom.innerHTML = cat.venues.map((v) => {
       const st = VENUE_STATUS_META[v.status] || VENUE_STATUS_META.disponivel;
-      const cnt = countPendingByVenue(v.name);
-      return `<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)} (${cnt} ativo${cnt === 1 ? '' : 's'} • ${st.icon} ${st.label})</option>`;
+      const c = countByVenueStatus(v.name);
+      const countLbl = c.total === 0
+        ? '0 ativos'
+        : c.sched > 0 && c.live > 0
+          ? `${c.sched} agend. + ${c.live} ao vivo`
+          : c.live > 0
+            ? `${c.live} ao vivo`
+            : `${c.sched} agend.`;
+      return `<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)} (${countLbl} • ${st.icon} ${st.label})</option>`;
     }).join('');
 
     selTo.innerHTML = activeVenues.map((v) => {
@@ -379,8 +392,55 @@
     }
 
     if (plan.items.length === 0) {
-      summaryEl.className = 'alert alert-info';
-      summaryEl.innerHTML = `Nenhum jogo encontrado para os filtros selecionados (<strong>${escapeHtml(plan.fromVenue)}</strong>).`;
+      const dayVal = document.getElementById('relDay').value;
+      const timeVal = document.getElementById('relTime').value;
+      const scopeVal = document.getElementById('relStatusScope').value;
+      const allMatches = state.matches || [];
+      const sameVenueActive = allMatches.filter((m) =>
+        (plan.mode === 'swap' ? (m.venue === plan.fromVenue || m.venue === plan.toVenue) : m.venue === plan.fromVenue) &&
+        m.status !== 'finalizada'
+      );
+      const liveMatchesHere = sameVenueActive.filter((m) =>
+        m.status === 'ao_vivo' &&
+        (dayVal === 'all' || m.day === dayVal) &&
+        (timeVal === 'all' || m.time === timeVal)
+      );
+
+      if (scopeVal === 'agendada' && liveMatchesHere.length > 0) {
+        summaryEl.className = 'alert alert-warn';
+        summaryEl.innerHTML = `
+          <div class="flex-between" style="flex-wrap:wrap;gap:0.5rem;">
+            <span>⚠️ Nenhum jogo <strong>agendado</strong> encontrado em <strong>${escapeHtml(plan.fromVenue)}</strong>, mas há <strong>${liveMatchesHere.length} jogo(s) Ao Vivo</strong> ativo(s) aqui.</span>
+            <button type="button" class="btn btn-xs btn-warning" id="btnRelIncludeLive">🔴 Incluir Jogos Ao Vivo</button>
+          </div>
+        `;
+        const incBtn = document.getElementById('btnRelIncludeLive');
+        if (incBtn) {
+          incBtn.addEventListener('click', () => {
+            document.getElementById('relStatusScope').value = 'active';
+            renderRelocationPreview(window.JIPDB.getState());
+          });
+        }
+      } else if ((dayVal !== 'all' || timeVal !== 'all') && sameVenueActive.length > 0) {
+        summaryEl.className = 'alert alert-info';
+        summaryEl.innerHTML = `
+          <div class="flex-between" style="flex-wrap:wrap;gap:0.5rem;">
+            <span>Nenhum jogo neste dia/horário em <strong>${escapeHtml(plan.fromVenue)}</strong> (há <strong>${sameVenueActive.length} jogo(s) ativo(s)</strong> em outros horários).</span>
+            <button type="button" class="btn btn-xs btn-outline" id="btnRelClearDayTime">✖️ Mostrar todos os dias/horários</button>
+          </div>
+        `;
+        const clrBtn = document.getElementById('btnRelClearDayTime');
+        if (clrBtn) {
+          clrBtn.addEventListener('click', () => {
+            document.getElementById('relDay').value = 'all';
+            document.getElementById('relTime').value = 'all';
+            renderRelocationPreview(window.JIPDB.getState());
+          });
+        }
+      } else {
+        summaryEl.className = 'alert alert-info';
+        summaryEl.innerHTML = `Nenhum jogo ativo encontrado em <strong>${escapeHtml(plan.fromVenue)}</strong>.`;
+      }
       tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:0.9rem;">Nenhuma partida afetada com os filtros atuais.</td></tr>`;
       execBtn.disabled = true;
       return;

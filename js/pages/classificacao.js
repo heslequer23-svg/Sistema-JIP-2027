@@ -7,16 +7,13 @@
   const boot = await window.JIPAuth.bootPage({ pageFile: 'classificacao.html', requiredPerm: 'view_classificacao' });
   if (!boot.allowed) return;
 
-  const { escapeHtml, can, toast, downloadFile } = window.JIPAuth;
+  const { escapeHtml, can, toast } = window.JIPAuth;
   const { TURMAS, COMPETICOES_16, getModalityConfig, computeGeneralStandings, computeGincanaRanking, formatTeamLabel, renderTeamInlineHtml } = window.JIPRules;
 
   const canEditGincana = can('edit_gincana');
   if (!canEditGincana) {
     document.getElementById('btnSaveGincana').style.display = 'none';
     document.getElementById('btnRegisterPodium').style.display = 'none';
-  }
-  if (!can('export_boletim')) {
-    document.getElementById('btnExportBoletim').style.display = 'none';
   }
 
   // Popula selects do modal de pódio dinamicamente (exclui modalidades coletivas via catálogo)
@@ -163,30 +160,6 @@
     podModal.classList.remove('open');
     toast(`Pódio de ${comp} computado na Classificação Geral!`, 'success');
     render();
-  });
-
-  // Exportar Boletim P+ / Mural
-  document.getElementById('btnExportBoletim').addEventListener('click', () => {
-    const state = window.JIPDB.getState();
-    const rank = computeGeneralStandings(state);
-    const gincana = computeGincanaRanking(state.gincana || {});
-    const totalKg = gincana.reduce((acc, r) => acc + r.totalKg, 0);
-
-    let txt = `================================================================\n`;
-    txt += `BOLETIM OFICIAL JIP 2027 — COLÉGIO POLIEDRO (PARA MURAL E P+)\n`;
-    txt += `Gerado em: ${new Date().toLocaleString('pt-BR')}\n`;
-    txt += `================================================================\n\n`;
-    txt += `CLASSIFICAÇÃO GERAL DAS TURMAS:\n`;
-    rank.forEach((r, i) => {
-      txt += `${String(i + 1).padStart(2, '0')}º | ${r.className} (${r.category}) | ${r.totalPts} pts | O:${r.ouros} P:${r.pratas} B:${r.bronzes} 4º:${r.quartos} | Gincana: +${r.ptsGincana} (${r.kgGincana}kg)\n`;
-    });
-    txt += `\nGINCANA SOLIDÁRIA — TOTAL ARRECADADO: ${totalKg.toFixed(1)} kg\n`;
-    gincana.slice(0, 6).forEach((g) => {
-      txt += `  ${g.rank}º ${g.className}: ${g.totalKg.toFixed(1)} kg (Arroz ${g.arroz} | Feijão ${g.feijao} | Macarrão ${g.macarrao}) -> +${g.points} pts\n`;
-    });
-
-    downloadFile(`boletim-jip2027-pmais-${new Date().toISOString().slice(0, 10)}.txt`, txt, 'text/plain;charset=utf-8');
-    toast('Boletim oficial para Murais e P+ exportado!', 'success');
   });
 
   document.getElementById('rankCategory').addEventListener('change', render);

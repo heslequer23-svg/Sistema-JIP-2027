@@ -782,7 +782,7 @@
             <img src="./assets/icon.svg" alt="Logo JIP 2027">
             <div>
               <div class="brand-title">SISTEMA JIP 2027</div>
-              <div class="brand-sub">Colégio Poliedro • 6º ao 9º Ano</div>
+              <div class="brand-sub">Colégio Poliedro • Jogos Internos</div>
             </div>
           </a>
 

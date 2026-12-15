@@ -170,27 +170,86 @@
     return rows;
   }
 
+  function escapeXml(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  }
+
+  function isMarkedCell(val) {
+    const norm = normalizeText(val);
+    if (!norm) return false;
+    return ['x', 'sim', 's', '1', 'ok', 'marcado', 'true', '✓', '✔'].includes(norm) || /^x\b/.test(norm);
+  }
+
+  function parseSpreadsheetXmlRows(xmlText) {
+    const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+    if (!doc || doc.getElementsByTagName('parsererror').length) return [];
+    const table = doc.getElementsByTagName('Table')[0] || doc.getElementsByTagNameNS('*', 'Table')[0];
+    const rowNodes = table
+      ? Array.from(table.children).filter((n) => n.localName === 'Row')
+      : Array.from(doc.getElementsByTagNameNS('*', 'Row'));
+
+    const rows = [];
+    rowNodes.forEach((rowNode) => {
+      const row = [];
+      let col = 0;
+      const cells = Array.from(rowNode.children).filter((n) => n.localName === 'Cell');
+      cells.forEach((cell) => {
+        const idxAttr = cell.getAttribute('ss:Index') || cell.getAttributeNS('urn:schemas-microsoft-com:office:spreadsheet', 'Index');
+        if (idxAttr) {
+          const parsedIdx = parseInt(idxAttr, 10);
+          if (!Number.isNaN(parsedIdx) && parsedIdx >= 1) col = parsedIdx - 1;
+        }
+        const dataNode = Array.from(cell.children).find((n) => n.localName === 'Data');
+        const text = (dataNode ? dataNode.textContent : cell.textContent || '').trim();
+        row[col] = text;
+        col++;
+      });
+      if (row.some((c) => c && c.trim() !== '')) {
+        rows.push(row.map((c) => (c == null ? '' : c)));
+      }
+    });
+    return rows;
+  }
+
+  function findColumnHeaderRow(rows) {
+    const limit = Math.min(rows.length, 12);
+    for (let r = 0; r < limit; r++) {
+      const norm = rows[r].map(normalizeText);
+      const first = norm[0] || '';
+      if (first.startsWith('bloco 1') || first.startsWith('jip 2027') || first.startsWith('instruc')) continue;
+      const hasName = norm.some((h) => h.includes('nome completo') || h === 'nome' || h === 'aluno' || h === 'estudante');
+      const hasMeta = norm.some((h) => h.includes('turma') || h.includes('genero') || h.includes('sexo') || h.includes('camisa') || h.includes('numero'));
+      if (hasName && hasMeta) return r;
+    }
+    return -1;
+  }
+
   function parseSpreadsheetText(rawText) {
     const cleanText = String(rawText || '').replace(/^\uFEFF/, '').trim();
     if (!cleanText) return { items: [], delimiter: ';' };
 
-    const delimiter = detectDelimiter(cleanText);
-    const rows = parseDelimitedRows(cleanText, delimiter);
+    const isXml = cleanText.startsWith('<?xml') || cleanText.startsWith('<Workbook');
+    const delimiter = isXml ? '\t' : detectDelimiter(cleanText);
+    const rows = isXml ? parseSpreadsheetXmlRows(cleanText) : parseDelimitedRows(cleanText, delimiter);
     if (!rows.length) return { items: [], delimiter };
 
-    // Detecta cabeçalho e mapeia colunas flexivelmente
+    // Detecta cabeçalho (ignorando faixas de título/instrução/bloco) e mapeia colunas
     let colIdx = { fullName: 0, backName: 1, number: 2, className: 3, gender: 4, modalities: 5 };
     let startRow = 0;
+    let modalityCols = [];
 
-    const firstRowNorm = rows[0].map(normalizeText);
-    const looksLikeHeader = firstRowNorm.some((h) =>
-      h.includes('nome') || h.includes('turma') || h.includes('modalidade') || h.includes('genero')
-    );
-
-    if (looksLikeHeader) {
-      startRow = 1;
+    const headerRowIdx = findColumnHeaderRow(rows);
+    if (headerRowIdx >= 0) {
+      startRow = headerRowIdx + 1;
+      const headerRow = rows[headerRowIdx];
+      const headerNorm = headerRow.map(normalizeText);
       const findCol = (preds, fallback) => {
-        const idx = firstRowNorm.findIndex((h) => preds.some((p) => h.includes(p)));
+        const idx = headerNorm.findIndex((h) => preds.some((p) => h.includes(p)));
         return idx >= 0 ? idx : fallback;
       };
       colIdx = {
@@ -199,42 +258,70 @@
         number: findCol(['numero', 'num', 'camisa', 'nº'], 2),
         className: findCol(['turma', 'sala', 'serie'], 3),
         gender: findCol(['genero', 'sexo'], 4),
-        modalities: findCol(['modalidade', 'esporte', 'prova'], 5)
+        modalities: findCol(['modalidades', 'modalidade', 'esporte', 'prova'], -1)
       };
+
+      const reserved = new Set(Object.values(colIdx).filter((v) => v >= 0));
+      headerRow.forEach((rawHeader, c) => {
+        if (reserved.has(c)) return;
+        const modId = resolveModalityName(rawHeader);
+        if (modId) modalityCols.push({ col: c, modId });
+      });
     }
 
     const items = [];
     for (let r = startRow; r < rows.length; r++) {
       const cols = rows[r];
+      const hasAnyContent = cols.some((c) => String(c || '').trim() !== '');
+      if (!hasAnyContent) continue;
+
       const fullName = String(cols[colIdx.fullName] || '').trim();
-      if (!fullName) continue;
+      const normName = normalizeText(fullName);
+      if (normName.startsWith('bloco 1') || normName.startsWith('instruc') || normName.startsWith('jip 2027')) continue;
 
       const rawBack = String(cols[colIdx.backName] || '').trim();
-      const backName = (rawBack || fullName.split(/\s+/)[0]).toUpperCase();
+      const backName = rawBack ? rawBack.toUpperCase() : '—';
       const rawNum = String(cols[colIdx.number] || '').replace(/[^\d]/g, '');
-      const number = rawNum || String(items.length + 1);
+      const number = rawNum || '—';
 
       const clsRes = normalizeClassName(cols[colIdx.className]);
       const genRes = normalizeGender(cols[colIdx.gender]);
-      const rawModCell = String(cols[colIdx.modalities] || '').trim();
-      const modRes = parseModalitiesCell(rawModCell, delimiter);
 
-      const warnings = [];
-      if (!clsRes.valid) warnings.push(`Turma "${cols[colIdx.className] || ''}" não reconhecida`);
-      if (!genRes.valid) warnings.push('Gênero padrão aplicado');
-      if (modRes.unknown.length) warnings.push(`Modalidade(s) ignorada(s): ${modRes.unknown.join(', ')}`);
+      const resolvedSet = new Set();
+      modalityCols.forEach(({ col, modId }) => {
+        if (isMarkedCell(cols[col])) resolvedSet.add(modId);
+      });
+
+      let unknownMods = [];
+      if (colIdx.modalities >= 0) {
+        const rawModCell = String(cols[colIdx.modalities] || '').trim();
+        const modRes = parseModalitiesCell(rawModCell, delimiter);
+        modRes.resolved.forEach((m) => resolvedSet.add(m));
+        unknownMods = modRes.unknown;
+      }
+
+      const block1Errors = [];
+      if (!fullName) block1Errors.push('Nome Completo obrigatório');
+      if (!rawBack) block1Errors.push('Nome nas Costas obrigatório');
+      if (!rawNum) block1Errors.push('Nº Camisa obrigatório');
+      if (!clsRes.valid) block1Errors.push(`Turma "${cols[colIdx.className] || ''}" obrigatória/inválida`);
+      if (!genRes.valid) block1Errors.push('Gênero obrigatório (M/F)');
+
+      const warnings = [...block1Errors];
+      if (unknownMods.length) warnings.push(`Modalidade(s) ignorada(s): ${unknownMods.join(', ')}`);
 
       const info = getTurmaInfo(clsRes.value);
       items.push({
-        fullName,
+        fullName: fullName || '(Sem Nome)',
         backName,
         number,
-        className: clsRes.value,
+        className: clsRes.valid ? clsRes.value : (String(cols[colIdx.className] || '').trim() || '—'),
         grade: info.grade,
         category: info.category,
-        gender: genRes.value,
-        modalities: modRes.resolved,
-        valid: clsRes.valid && modRes.unknown.length === 0,
+        gender: genRes.valid ? genRes.value : '—',
+        modalities: Array.from(resolvedSet),
+        block1Missing: block1Errors.length > 0,
+        valid: block1Errors.length === 0 && unknownMods.length === 0,
         warnings
       });
     }
@@ -268,13 +355,23 @@
       return;
     }
 
+    const blockedCount = items.filter((it) => it.block1Missing).length;
     const warnCount = items.filter((it) => it.warnings.length > 0).length;
     const delimLabel = delimiter === '\t' ? 'Excel / Ctrl+V (TAB)' : delimiter === ';' ? 'CSV Excel (;)' : 'CSV (,)';
 
-    summaryEl.className = warnCount > 0 ? 'alert alert-warn' : 'alert alert-success';
-    summaryEl.innerHTML = warnCount > 0
-      ? `⚠️ <strong>${items.length} aluno(s)</strong> lido(s) (${delimLabel}) — <strong>${warnCount}</strong> com alerta(s) para revisar antes de importar.`
-      : `✅ <strong>${items.length} aluno(s)</strong> validados e prontos para importar (${delimLabel}).`;
+    if (blockedCount > 0) {
+      summaryEl.className = 'alert alert-danger';
+      summaryEl.innerHTML = `⛔ <strong>${blockedCount} de ${items.length} aluno(s)</strong> estão com campos obrigatórios do <strong>Bloco 1</strong> faltando ou inválidos (${delimLabel}). Corrija antes de importar.`;
+      importBtn.disabled = true;
+    } else if (warnCount > 0) {
+      summaryEl.className = 'alert alert-warn';
+      summaryEl.innerHTML = `⚠️ <strong>${items.length} aluno(s)</strong> lido(s) (${delimLabel}) — <strong>${warnCount}</strong> com alerta(s) para revisar antes de importar.`;
+      importBtn.disabled = false;
+    } else {
+      summaryEl.className = 'alert alert-success';
+      summaryEl.innerHTML = `✅ <strong>${items.length} aluno(s)</strong> com Bloco 1 completo e prontos para importar (${delimLabel}).`;
+      importBtn.disabled = false;
+    }
 
     tbody.innerHTML = items.slice(0, 50).map((it) => `
       <tr>
@@ -371,36 +468,166 @@
     renderMetrics();
   });
 
-  // ---- Planilha Modelo & Exemplo ----
-  const SAMPLE_CSV_LINES = [
-    'Nome Completo;Nome nas Costas;Numero;Turma;Genero;Modalidades',
-    'Lucas Andrade;LUCAS;15;8º A;Masculino;Basquetebol, Handebol, Xadrez',
-    'Marina Silveira;MARINA;14;7º B;Feminino;Voleibol, Queimada, Dança',
-    'Pedro Henrique Alves;PEDRO H.;9;6º A;Masculino;Futebol Society, Cubo Mágico'
+  // ---- Planilha Modelo em Blocos (.XLS) & Exemplo ----
+  const SAMPLE_ATHLETES = [
+    { fullName: 'Lucas Andrade', backName: 'LUCAS', number: '15', className: '8º A', gender: 'Masculino', modalities: ['Basquetebol', 'Handebol', 'Xadrez'] },
+    { fullName: 'Marina Silveira', backName: 'MARINA', number: '14', className: '7º B', gender: 'Feminino', modalities: ['Voleibol', 'Queimada', 'Dança'] },
+    { fullName: 'Pedro Henrique Alves', backName: 'PEDRO H.', number: '9', className: '6º A', gender: 'Masculino', modalities: ['Futebol Society', 'Cubo Mágico'] }
   ];
 
+  function buildExcelWorkbookXml({ rows, includeBlankRows = 0 }) {
+    const modCols = MODALIDADES.map((m) => m.name || m.id);
+    const totalCols = 5 + modCols.length;
+    const modSpan = Math.max(1, modCols.length);
+
+    const colDefs = [
+      '<Column ss:Width="195"/>',
+      '<Column ss:Width="112"/>',
+      '<Column ss:Width="72"/>',
+      '<Column ss:Width="74"/>',
+      '<Column ss:Width="86"/>',
+      ...modCols.map(() => '<Column ss:Width="90"/>')
+    ].join('');
+
+    const renderDataRow = (ath) => {
+      const athMods = new Set((ath.modalities || []).map((m) => normalizeText(m)));
+      const cells = [
+        `<Cell ss:StyleID="sCellText"><Data ss:Type="String">${escapeXml(ath.fullName || '')}</Data></Cell>`,
+        `<Cell ss:StyleID="sCellCenter"><Data ss:Type="String">${escapeXml(ath.backName || '')}</Data></Cell>`,
+        `<Cell ss:StyleID="sCellCenter"><Data ss:Type="String">${escapeXml(ath.number || '')}</Data></Cell>`,
+        `<Cell ss:StyleID="sCellCenter"><Data ss:Type="String">${escapeXml(ath.className || '')}</Data></Cell>`,
+        `<Cell ss:StyleID="sCellCenter"><Data ss:Type="String">${escapeXml(ath.gender || '')}</Data></Cell>`,
+        ...MODALIDADES.map((m) => {
+          const marked = athMods.has(normalizeText(m.id)) || athMods.has(normalizeText(m.name));
+          return `<Cell ss:StyleID="sCellMark"><Data ss:Type="String">${marked ? 'X' : ''}</Data></Cell>`;
+        })
+      ];
+      return `<Row ss:Height="20">${cells.join('')}</Row>`;
+    };
+
+    const emptyRowCells = Array.from({ length: totalCols }, (_, i) => {
+      const style = i === 0 ? 'sCellText' : (i >= 5 ? 'sCellMark' : 'sCellCenter');
+      return `<Cell ss:StyleID="${style}"><Data ss:Type="String"></Data></Cell>`;
+    }).join('');
+    const blankRowsXml = Array.from({ length: includeBlankRows }, () => `<Row ss:Height="20">${emptyRowCells}</Row>`).join('');
+
+    const turmasStr = TURMAS.map((t) => t.name).join(',');
+    const turmaValidation = turmasStr && turmasStr.length <= 250
+      ? `<DataValidation xmlns="urn:schemas-microsoft-com:office:excel"><Range>R5C4:R250C4</Range><Type>List</Type><CellRangeList/><Value>&quot;${escapeXml(turmasStr)}&quot;</Value></DataValidation>`
+      : '';
+    const genderValidation = `<DataValidation xmlns="urn:schemas-microsoft-com:office:excel"><Range>R5C5:R250C5</Range><Type>List</Type><CellRangeList/><Value>&quot;Masculino,Feminino&quot;</Value></DataValidation>`;
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:html="http://www.w3.org/TR/REC-html40">
+ <Styles>
+  <Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="10" ss:Color="#0F172A"/></Style>
+  <Style ss:ID="sTitle"><Alignment ss:Horizontal="Left" ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="12" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#0F172A" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="sInstr"><Alignment ss:Horizontal="Left" ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Calibri" ss:Size="9.5" ss:Color="#334155"/><Interior ss:Color="#F1F5F9" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="sBlock1"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#FFFFFF"/></Borders><Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1D4ED8" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="sBlock2"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#15803D" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="sHead1"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1D4ED8"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#BFDBFE"/></Borders><Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#1E3A8A"/><Interior ss:Color="#DBEAFE" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="sHead2"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#15803D"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#BBF7D0"/></Borders><Font ss:FontName="Calibri" ss:Size="9.5" ss:Bold="1" ss:Color="#14532D"/><Interior ss:Color="#DCFCE7" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="sCellText"><Alignment ss:Horizontal="Left" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>
+  <Style ss:ID="sCellCenter"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>
+  <Style ss:ID="sCellMark"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#15803D"/></Style>
+ </Styles>
+ <Worksheet ss:Name="Inscricoes JIP 2027">
+  <Table ss:ExpandedColumnCount="${totalCols}" ss:ExpandedRowCount="${4 + rows.length + includeBlankRows}">
+   ${colDefs}
+   <Row ss:Height="26">
+    <Cell ss:MergeAcross="${totalCols - 1}" ss:StyleID="sTitle"><Data ss:Type="String">JIP 2027 — PLANILHA DE INSCRIÇÕES EM LOTE (COLÉGIO POLIEDRO)</Data></Cell>
+   </Row>
+   <Row ss:Height="28">
+    <Cell ss:MergeAcross="${totalCols - 1}" ss:StyleID="sInstr"><Data ss:Type="String">INSTRUÇÕES: Todos os campos do Bloco 1 (*) são obrigatórios. No Bloco 2 (verde), marque &quot;X&quot; nas modalidades desejadas (opcional). Use os filtros na linha 4 para conferir por turma, gênero ou modalidade.</Data></Cell>
+   </Row>
+   <Row ss:Height="22">
+    <Cell ss:MergeAcross="4" ss:StyleID="sBlock1"><Data ss:Type="String">BLOCO 1 — DADOS DO ALUNO (OBRIGATÓRIO *)</Data></Cell>
+    <Cell ss:MergeAcross="${modSpan - 1}" ss:StyleID="sBlock2"><Data ss:Type="String">BLOCO 2 — MODALIDADES (MARQUE &quot;X&quot; NAS DESEJADAS)</Data></Cell>
+   </Row>
+   <Row ss:Height="30">
+    <Cell ss:StyleID="sHead1"><Data ss:Type="String">Nome Completo *</Data></Cell>
+    <Cell ss:StyleID="sHead1"><Data ss:Type="String">Nome nas Costas *</Data></Cell>
+    <Cell ss:StyleID="sHead1"><Data ss:Type="String">Nº Camisa *</Data></Cell>
+    <Cell ss:StyleID="sHead1"><Data ss:Type="String">Turma *</Data></Cell>
+    <Cell ss:StyleID="sHead1"><Data ss:Type="String">Gênero *</Data></Cell>
+    ${modCols.map((name) => `<Cell ss:StyleID="sHead2"><Data ss:Type="String">${escapeXml(name)}</Data></Cell>`).join('')}
+   </Row>
+   ${rows.map(renderDataRow).join('')}
+   ${blankRowsXml}
+  </Table>
+  <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">
+   <FreezePanes/>
+   <FrozenNoSplit/>
+   <SplitHorizontal>4</SplitHorizontal>
+   <TopRowBottomPane>4</TopRowBottomPane>
+   <ActivePane>2</ActivePane>
+  </WorksheetOptions>
+  <AutoFilter x:Range="R4C1:R${4 + rows.length + includeBlankRows}C${totalCols}" xmlns="urn:schemas-microsoft-com:office:excel"></AutoFilter>
+  ${turmaValidation}
+  ${genderValidation}
+ </Worksheet>
+</Workbook>`;
+  }
+
+  function buildSampleTsvText() {
+    const modCols = MODALIDADES.map((m) => m.name || m.id);
+    const header = ['Nome Completo', 'Nome nas Costas', 'Nº Camisa', 'Turma', 'Gênero', ...modCols].join('\t');
+    const lines = SAMPLE_ATHLETES.map((ath) => {
+      const athMods = new Set(ath.modalities.map((m) => normalizeText(m)));
+      const marks = MODALIDADES.map((m) => (athMods.has(normalizeText(m.id)) || athMods.has(normalizeText(m.name)) ? 'X' : ''));
+      return [ath.fullName, ath.backName, ath.number, ath.className, ath.gender, ...marks].join('\t');
+    });
+    return [header, ...lines].join('\n');
+  }
+
   document.getElementById('btnDownloadTemplate').addEventListener('click', () => {
-    const csvContent = '\uFEFF' + SAMPLE_CSV_LINES.join('\r\n') + '\r\n';
-    downloadFile('modelo-inscricoes-jip2027.csv', csvContent, 'text/csv;charset=utf-8');
-    toast('Planilha modelo baixada! Abra no Excel, preencha e importe aqui.', 'success');
+    const xmlContent = buildExcelWorkbookXml({ rows: SAMPLE_ATHLETES, includeBlankRows: 100 });
+    downloadFile('modelo-inscricoes-jip2027.xls', xmlContent, 'application/vnd.ms-excel;charset=utf-8');
+    toast('Planilha modelo em blocos (.XLS) baixada! Abra no Excel, preencha com "X" e envie aqui.', 'success');
   });
 
   document.getElementById('btnLoadSampleSheet').addEventListener('click', () => {
-    document.getElementById('sheetTextarea').value = SAMPLE_CSV_LINES.join('\n');
+    document.getElementById('sheetTextarea').value = buildSampleTsvText();
     renderSpreadsheetPreview();
-    toast('Exemplo de planilha carregado na prévia!', 'info');
+    toast('Exemplo em blocos carregado na prévia!', 'info');
   });
 
   document.getElementById('sheetFileInput').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      document.getElementById('sheetTextarea').value = String(reader.result || '').replace(/^\uFEFF/, '');
-      renderSpreadsheetPreview();
-      toast(`Planilha "${file.name}" carregada! Confira a prévia antes de importar.`, 'info');
+
+    const headReader = new FileReader();
+    headReader.onload = () => {
+      const bytes = new Uint8Array(headReader.result || new ArrayBuffer(0));
+      const isZipXlsx = bytes.length >= 2 && bytes[0] === 0x50 && bytes[1] === 0x4B;
+      const isOleXls = bytes.length >= 4 && bytes[0] === 0xD0 && bytes[1] === 0xCF && bytes[2] === 0x11 && bytes[3] === 0xE0;
+      if (isZipXlsx || isOleXls) {
+        e.target.value = '';
+        toast('Arquivo binário (.xlsx/.xls antigo) detectado. No Excel, salve como "Planilha XML 2003 (.xml)" ou "CSV", ou selecione as linhas e cole (Ctrl+V) abaixo!', 'warn');
+        return;
+      }
+
+      const textReader = new FileReader();
+      textReader.onload = () => {
+        const raw = String(textReader.result || '').replace(/^\uFEFF/, '');
+        const trimmed = raw.trim();
+        if (trimmed.startsWith('<?xml') || trimmed.startsWith('<Workbook')) {
+          const xmlRows = parseSpreadsheetXmlRows(trimmed);
+          document.getElementById('sheetTextarea').value = xmlRows.map((r) => r.join('\t')).join('\n');
+        } else {
+          document.getElementById('sheetTextarea').value = raw;
+        }
+        renderSpreadsheetPreview();
+        toast(`Planilha "${file.name}" carregada! Confira a prévia antes de importar.`, 'info');
+      };
+      textReader.readAsText(file, 'UTF-8');
     };
-    reader.readAsText(file, 'UTF-8');
+    headReader.readAsArrayBuffer(file.slice(0, 8));
   });
 
   document.getElementById('sheetTextarea').addEventListener('input', renderSpreadsheetPreview);
@@ -408,11 +635,16 @@
   // ---- Executar Importação da Planilha ----
   document.getElementById('btnRunSheetImport').addEventListener('click', async () => {
     if (!parsedPreview.length) {
-      return toast('Envie um arquivo .CSV ou cole os dados da planilha primeiro.', 'warn');
+      return toast('Envie a planilha (.XLS/.CSV) ou cole os dados da planilha primeiro.', 'warn');
+    }
+
+    const blockedRows = parsedPreview.filter((it) => it.block1Missing);
+    if (blockedRows.length) {
+      return toast(`Corrija os campos obrigatórios do Bloco 1 em ${blockedRows.length} linha(s) antes de importar.`, 'error');
     }
 
     const invalidRows = parsedPreview.filter((it) => !it.valid);
-    if (invalidRows.length && !confirm(`${invalidRows.length} linha(s) possuem alertas de turma ou modalidade e serão ajustadas automaticamente. Deseja continuar a importação?`)) {
+    if (invalidRows.length && !confirm(`${invalidRows.length} linha(s) possuem alertas de modalidade ignorada. Deseja continuar a importação?`)) {
       return;
     }
 
@@ -479,8 +711,8 @@
 
     const sess = window.JIPAuth.getSession();
     const summaryMsg = mode === 'replace'
-      ? `Substituiu base por ${added} aluno(s) via planilha CSV.`
-      : `Importou planilha CSV: ${added} novo(s), ${updated} atualizado(s).`;
+      ? `Substituiu base por ${added} aluno(s) via planilha.`
+      : `Importou planilha: ${added} novo(s), ${updated} atualizado(s).`;
 
     await window.JIPDB.addAuditLog(sess.name, sess.role, 'IMPORT_SPREADSHEET', summaryMsg);
     toast(summaryMsg, 'success');
@@ -490,26 +722,16 @@
     renderMetrics();
   });
 
-  // ---- Exportar Planilha (.CSV compatível com Excel PT-BR) ----
+  // ---- Exportar Planilha (.XLS em Blocos compatível com Excel & Google Planilhas) ----
   document.getElementById('btnExportCsv').addEventListener('click', () => {
     const state = window.JIPDB.getState();
     const athletes = [...(state.athletes || [])].sort((a, b) =>
       a.className.localeCompare(b.className, 'pt-BR', { numeric: true }) ||
       Number(a.number) - Number(b.number)
     );
-    const header = 'Nome Completo;Nome nas Costas;Numero;Turma;Genero;Modalidades';
-    const lines = athletes.map((a) => [
-      escapeCsvCell(a.fullName),
-      escapeCsvCell(a.backName),
-      escapeCsvCell(a.number),
-      escapeCsvCell(a.className),
-      escapeCsvCell(a.gender),
-      escapeCsvCell((a.modalities || []).join(', '))
-    ].join(';'));
-
-    const csvContent = '\uFEFF' + [header, ...lines].join('\r\n') + '\r\n';
-    downloadFile(`jip2027-atletas-${new Date().toISOString().slice(0, 10)}.csv`, csvContent, 'text/csv;charset=utf-8');
-    toast(`Planilha com ${athletes.length} aluno(s) exportada para Excel (.CSV)!`, 'success');
+    const xmlContent = buildExcelWorkbookXml({ rows: athletes, includeBlankRows: 10 });
+    downloadFile(`jip2027-atletas-${new Date().toISOString().slice(0, 10)}.xls`, xmlContent, 'application/vnd.ms-excel;charset=utf-8');
+    toast(`Planilha em blocos com ${athletes.length} aluno(s) exportada para Excel (.XLS)!`, 'success');
   });
 
   window.JIPDB.subscribe(() => {

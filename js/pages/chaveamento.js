@@ -12,9 +12,9 @@
   const { TURMAS, COMPETICOES_16, computeGradeQualifiers, syncBracketKnockout, generateNextMatchId, getModalityConfig, renderTeamInlineHtml, matchBelongsToCompetition } = window.JIPRules;
 
   const canEdit = can('edit_brackets');
-  if (!canEdit) {
-    document.getElementById('btnGenerateGroup').style.display = 'none';
-    document.getElementById('btnSyncKnockout').style.display = 'none';
+  const btnGenerateGroup = document.getElementById('btnGenerateGroup');
+  if (btnGenerateGroup) {
+    btnGenerateGroup.style.display = canEdit ? 'inline-flex' : 'none';
   }
 
   const compSelect = document.getElementById('brCompetition');
@@ -204,7 +204,9 @@
 
     const gmContainer = document.getElementById('groupMatchesList');
     if (!groupMatches.length) {
-      gmContainer.innerHTML = `<div class="alert alert-warn" style="grid-column:1/-1;">Ainda não há jogos de grupo gerados para <strong>${escapeHtml(comp.label)} (${selectedGrade})</strong>. Clique em <strong>"⚙️ Gerar Jogos da Série"</strong> para criar automaticamente a tabela de turno único.</div>`;
+      gmContainer.innerHTML = canEdit
+        ? `<div class="alert alert-warn" style="grid-column:1/-1;">Ainda não há jogos de grupo gerados para <strong>${escapeHtml(comp.label)} (${selectedGrade})</strong>. Clique em <strong>"⚙️ Gerar Jogos da Série"</strong> para criar automaticamente a tabela de turno único.</div>`
+        : `<div class="alert alert-info" style="grid-column:1/-1;">Ainda não há jogos de grupo gerados para <strong>${escapeHtml(comp.label)} (${selectedGrade})</strong>. Aguarde a Coordenação liberar a tabela de confrontos.</div>`;
     } else {
       gmContainer.innerHTML = groupMatches.map((m) => renderMatchCard(m)).join('');
     }
@@ -459,16 +461,6 @@
       toast(`${created} confronto(s) de fase de grupos gerados!`, 'success');
       render();
     }
-  });
-
-  document.getElementById('btnSyncKnockout').addEventListener('click', async () => {
-    const state = window.JIPDB.getState();
-    const comp = getSelectedComp();
-    const pair = getCategoryPair(selectedGrade);
-    ensureKnockoutMatches(state, comp, pair.category);
-    await window.JIPDB.saveState('SYNC_KNOCKOUT');
-    toast('Cruzamento Olímpico sincronizado com a classificação dos grupos!', 'success');
-    render();
   });
 
   compSelect.addEventListener('change', render);

@@ -212,6 +212,10 @@
     arbitro: {
       label: 'Árbitro / Anotador',
       categories: ['hub_consulta', 'arbitragem']
+    },
+    orientador: {
+      label: 'Orientador (Somente Leitura)',
+      categories: ['hub_consulta', 'times', 'calendario', 'chaveamento', 'classificacao', 'inscricoes', 'sala_vidro']
     }
   };
 
@@ -245,9 +249,16 @@
   function resolveUserPermissions(user) {
     const cats = getUserCategories(user);
     const permSet = new Set();
+    const readOnlyRole = Boolean(user && user.role === 'orientador');
     ACCESS_CATEGORIES.forEach((cat) => {
       if (cats.includes(cat.id)) {
-        cat.perms.forEach((p) => permSet.add(p));
+        cat.perms.forEach((p) => {
+          if (readOnlyRole) {
+            if (p.startsWith('view_') && p !== 'view_admin') permSet.add(p);
+          } else {
+            permSet.add(p);
+          }
+        });
       }
     });
     return Array.from(permSet);
@@ -579,9 +590,14 @@
     return list.includes(permission);
   }
 
+  function isReadOnly(user) {
+    const u = user || getSession();
+    return Boolean(u && u.role === 'orientador');
+  }
+
   function canManageAllMatches(user) {
     const u = user || getSession();
-    if (!u) return false;
+    if (!u || u.role === 'orientador') return false;
     const perms = resolveUserPermissions(u);
     return perms.includes('view_admin') || perms.includes('view_sala_vidro') || perms.includes('edit_brackets');
   }
@@ -877,7 +893,68 @@
       return { state: window.JIPDB.getState(), user: sess, allowed: false };
     }
 
+    if (isReadOnly(sess)) {
+      mountConsultiveReadOnlyMode();
+    }
+
     return { state: window.JIPDB.getState(), user: sess, allowed: true };
+  }
+
+  function mountConsultiveReadOnlyMode() {
+    const main = document.querySelector('main.container');
+    if (!main) return;
+    if (!document.getElementById('orientadorReadOnlyBanner')) {
+      const banner = document.createElement('div');
+      banner.id = 'orientadorReadOnlyBanner';
+      banner.className = 'alert alert-info no-print';
+      banner.style.cssText = 'margin-bottom:1rem;font-size:0.82rem;padding:0.55rem 0.9rem;display:flex;align-items:center;justify-content:space-between;gap:0.5rem;';
+      banner.innerHTML = '<span>👁️ <strong>Modo Consultivo (Somente Leitura — Orientador):</strong> você pode navegar e consultar os dados desta área, mas alterações, cadastros e exclusões estão desabilitados.</span>';
+      main.insertBefore(banner, main.firstChild);
+    }
+
+    const MUTATION_WORDS = /\b(salvar|adicionar|cadastrar|importar|excluir|remover|editar|retificar|gerar|remanejar|decretar|finalizar|encerrar|validar chamada|designar|suspender|restaurar|resetar|limpar base|aplicar|mover|transferir|novo |nova |iniciar partida|pr[oó]ximo per[ií]odo|pr[oó]ximo set|fechar .*set)\b/i;
+    const SAFE_WORDS = /\b(fechar|voltar|imprimir|baixar|exportar|exemplo|filtrar|buscar|detalhes|ver |consultar|cancelar)\b/i;
+
+    const applyLock = () => {
+      main.querySelectorAll('form button[type="submit"]').forEach((btn) => {
+        btn.disabled = true;
+        btn.style.display = 'none';
+      });
+      main.querySelectorAll('button').forEach((btn) => {
+        if (btn.closest('#orientadorReadOnlyBanner')) return;
+        if (btn.getAttribute('role') === 'tab' || btn.classList.contains('tab-btn')) return;
+        if (btn.hasAttribute('data-times-tab') || btn.hasAttribute('data-sv-tab') || btn.hasAttribute('data-grade') || btn.hasAttribute('data-sumula-tab')) return;
+        const txt = (btn.textContent || '').trim();
+        if (SAFE_WORDS.test(txt) && !MUTATION_WORDS.test(txt)) return;
+        const isMutation = MUTATION_WORDS.test(txt) ||
+          /^[+\-]\s*\d/.test(txt) ||
+          btn.hasAttribute('data-quick-score') ||
+          btn.hasAttribute('data-del-athlete') ||
+          btn.hasAttribute('data-edit-team') ||
+          btn.hasAttribute('data-assign-ref') ||
+          btn.hasAttribute('data-wo-match') ||
+          btn.hasAttribute('data-del-sport') ||
+          btn.hasAttribute('data-del-venue') ||
+          btn.classList.contains('ref-qcard-btn');
+        if (isMutation) {
+          btn.disabled = true;
+          btn.title = 'Modo Consultivo (Orientador): somente leitura';
+          btn.style.opacity = '0.45';
+          btn.style.pointerEvents = 'none';
+        }
+      });
+      main.querySelectorAll('form input:not([type="search"]), form select, form textarea').forEach((el) => {
+        if (el.closest('.filter-bar')) return;
+        el.disabled = true;
+      });
+      main.querySelectorAll('[draggable="true"]').forEach((el) => {
+        el.setAttribute('draggable', 'false');
+      });
+    };
+
+    applyLock();
+    const obs = new MutationObserver(() => applyLock());
+    obs.observe(main, { childList: true, subtree: true });
   }
 
   function downloadFile(filename, content, mime = 'application/json;charset=utf-8') {
@@ -908,6 +985,7 @@
     changeMyPassword,
     logout,
     can,
+    isReadOnly,
     canManageAllMatches,
     isMatchAssignedToUser,
     escapeHtml,

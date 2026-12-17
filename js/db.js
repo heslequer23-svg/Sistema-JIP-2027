@@ -701,6 +701,9 @@
 
     async saveState(reason = 'UPDATE', payload = null) {
       if (!memoryState) return;
+      if (window.JIPAuth && typeof window.JIPAuth.isReadOnly === 'function' && window.JIPAuth.isReadOnly()) {
+        return;
+      }
       syncRulesCatalog();
       await idbSet('main', memoryState);
       if (bc) {

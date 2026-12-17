@@ -869,6 +869,7 @@
       if (!res.ok || !res.data || !res.data.ok) {
         return toast((res.data && res.data.error) || 'Erro ao gerar nova senha provisória.', 'error');
       }
+      const state = window.JIPDB.getState();
       state.users = res.data.users || state.users;
       await window.JIPDB.pullFromServer();
       render();

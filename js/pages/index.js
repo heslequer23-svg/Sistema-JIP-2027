@@ -66,19 +66,23 @@
       </div>
     `;
 
-    document.getElementById('hubQuickGrid').innerHTML = buildTiles(compsCount).map((t) => {
-      const allowed = can(t.perm);
-      return `
-        <a class="hub-tile ${t.featured ? 'featured' : ''}" href="${allowed ? t.href : '#'}" ${t.target && allowed ? `target="${t.target}"` : ''} style="${allowed ? '' : 'opacity:0.48;pointer-events:none;'}">
-          <div class="flex-between">
-            <div class="hub-icon">${t.icon}</div>
-            <span class="hub-tag" style="${t.featured ? 'background:rgba(255,255,255,0.18);color:#fff;' : ''}">${allowed ? t.tag : '🔒 Restrito'}</span>
-          </div>
-          <div class="hub-name">${escapeHtml(t.name)}</div>
-          <div class="hub-desc">${escapeHtml(t.desc)}</div>
-        </a>
-      `;
-    }).join('');
+    document.getElementById('hubQuickGrid').innerHTML = buildTiles(compsCount)
+      .filter((t) => can(t.perm) || (t.href === 'admin.html' && can('view_analytics')))
+      .map((t) => {
+        const isAnalyticsOnly = t.href === 'admin.html' && !can('view_admin') && can('view_analytics');
+        const href = isAnalyticsOnly ? 'admin.html#analytics' : t.href;
+        const name = isAnalyticsOnly ? 'Analytics' : t.name;
+        return `
+          <a class="hub-tile ${t.featured ? 'featured' : ''}" href="${href}" ${t.target ? `target="${t.target}"` : ''}>
+            <div class="flex-between">
+              <div class="hub-icon">${t.icon}</div>
+              <span class="hub-tag" style="${t.featured ? 'background:rgba(255,255,255,0.18);color:#fff;' : ''}">${t.tag}</span>
+            </div>
+            <div class="hub-name">${escapeHtml(name)}</div>
+            <div class="hub-desc">${escapeHtml(t.desc)}</div>
+          </a>
+        `;
+      }).join('');
 
     renderFeed();
   }

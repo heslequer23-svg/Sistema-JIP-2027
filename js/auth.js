@@ -766,13 +766,12 @@
     const linksHtml = NAV_ITEMS.map((item) => {
       const isAnalyticsOnly = item.href === 'admin.html' && sess && !can('view_admin') && can('view_analytics');
       const allowed = !sess || can(item.perm) || isAnalyticsOnly;
+      if (!allowed) return '';
       const active = activePage === item.href ? 'active' : '';
-      const locked = !allowed ? 'locked' : '';
       const target = item.target ? `target="${item.target}"` : '';
-      const href = allowed ? (isAnalyticsOnly ? 'admin.html#analytics' : item.href) : '#';
+      const href = isAnalyticsOnly ? 'admin.html#analytics' : item.href;
       const label = isAnalyticsOnly ? 'Analytics' : item.label;
-      const title = allowed ? label : 'Acesso restrito para o seu perfil RBAC';
-      return `<a class="nav-link ${active} ${locked}" href="${href}" ${target} title="${title}" ${!allowed ? 'data-locked="1"' : ''}>${label}</a>`;
+      return `<a class="nav-link ${active}" href="${href}" ${target} title="${label}">${label}</a>`;
     }).join('');
 
     headerHost.innerHTML = `

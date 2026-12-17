@@ -229,6 +229,7 @@
     { href: 'times.html', label: 'Times', perm: 'view_times' },
     { href: 'chaveamento.html', label: 'Chaveamento', perm: 'view_chaveamento' },
     { href: 'classificacao.html', label: 'Classificação', perm: 'view_classificacao' },
+    { href: 'gincana.html', label: 'Gincana', perm: 'view_classificacao' },
     { href: 'sala-de-vidro.html', label: 'Sala de Vidro', perm: 'view_sala_vidro' },
     { href: 'admin.html', label: 'Admin', perm: 'view_admin' },
     { href: 'telao.html', label: 'Telão', perm: 'view_telao', target: '_blank' }

@@ -912,22 +912,25 @@
       main.insertBefore(banner, main.firstChild);
     }
 
-    const MUTATION_WORDS = /\b(salvar|adicionar|cadastrar|importar|excluir|remover|editar|retificar|gerar|remanejar|decretar|finalizar|encerrar|validar chamada|designar|suspender|restaurar|resetar|limpar base|aplicar|mover|transferir|novo |nova |iniciar partida|pr[oó]ximo per[ií]odo|pr[oó]ximo set|fechar .*set)\b/i;
+    const MUTATION_WORDS = /\b(salvar|adicionar|cadastrar|importar|excluir|remover|editar|retificar|gerar|remanejar|decretar|finalizar|encerrar|validar chamada|designar|suspender|restaurar|resetar|limpar base|aplicar|mover|transferir|novo |nova |agendar|confirmar|trocar|escalar|desativar|ativar|w\.o\.|iniciar partida|pr[oó]ximo per[ií]odo|pr[oó]ximo set|fechar .*set)\b/i;
     const SAFE_WORDS = /\b(fechar|voltar|imprimir|baixar|exportar|exemplo|filtrar|buscar|detalhes|ver |consultar|cancelar)\b/i;
 
     const applyLock = () => {
-      main.querySelectorAll('form button[type="submit"]').forEach((btn) => {
+      document.querySelectorAll('form button[type="submit"]').forEach((btn) => {
+        if (btn.closest('#jip-account-backdrop') || btn.closest('#jip-assistant-root')) return;
         btn.disabled = true;
         btn.style.display = 'none';
       });
-      main.querySelectorAll('button').forEach((btn) => {
-        if (btn.closest('#orientadorReadOnlyBanner')) return;
+      document.querySelectorAll('button').forEach((btn) => {
+        if (btn.closest('#jip-topbar') || btn.closest('#jip-account-backdrop') || btn.closest('#jip-assistant-root') || btn.closest('#orientadorReadOnlyBanner')) return;
         if (btn.getAttribute('role') === 'tab' || btn.classList.contains('tab-btn')) return;
-        if (btn.hasAttribute('data-times-tab') || btn.hasAttribute('data-sv-tab') || btn.hasAttribute('data-grade') || btn.hasAttribute('data-sumula-tab')) return;
+        if (btn.hasAttribute('data-times-tab') || btn.hasAttribute('data-sv-tab') || btn.hasAttribute('data-grade') || btn.hasAttribute('data-sumula-tab') || btn.hasAttribute('data-admin-tab')) return;
+        if (btn.closest('.filter-bar')) return;
         const txt = (btn.textContent || '').trim();
         if (SAFE_WORDS.test(txt) && !MUTATION_WORDS.test(txt)) return;
         const isMutation = MUTATION_WORDS.test(txt) ||
           /^[+\-]\s*\d/.test(txt) ||
+          txt === '🗑️' || txt === '✏️' || txt.includes('🗑️') || txt.includes('W.O.') ||
           btn.hasAttribute('data-quick-score') ||
           btn.hasAttribute('data-del-athlete') ||
           btn.hasAttribute('data-edit-team') ||
@@ -943,18 +946,18 @@
           btn.style.pointerEvents = 'none';
         }
       });
-      main.querySelectorAll('form input:not([type="search"]), form select, form textarea').forEach((el) => {
-        if (el.closest('.filter-bar')) return;
+      document.querySelectorAll('form input:not([type="search"]), form select, form textarea').forEach((el) => {
+        if (el.closest('#jip-account-backdrop') || el.closest('#jip-assistant-root') || el.closest('.filter-bar')) return;
         el.disabled = true;
       });
-      main.querySelectorAll('[draggable="true"]').forEach((el) => {
+      document.querySelectorAll('[draggable="true"]').forEach((el) => {
         el.setAttribute('draggable', 'false');
       });
     };
 
     applyLock();
     const obs = new MutationObserver(() => applyLock());
-    obs.observe(main, { childList: true, subtree: true });
+    obs.observe(document.body, { childList: true, subtree: true });
   }
 
   function downloadFile(filename, content, mime = 'application/json;charset=utf-8') {

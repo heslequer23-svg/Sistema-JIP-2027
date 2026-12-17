@@ -735,14 +735,150 @@
     render();
 
     if (provPass) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(`Acesso JIP 2027\nE-mail: ${email}\nSenha provisória (troca obrigatória no 1º login): ${provPass}`).catch(() => {});
-      }
-      toast(`Operador ${name} salvo! Senha provisória (${provPass}) copiada — troca obrigatória no 1º acesso.`, 'success');
+      const savedId = (res.data.user && res.data.user.id) || uid || '';
+      openUserInviteModal({ id: savedId, name, email, roleLabel, provisionalPassword: provPass, isReset: Boolean(uid) });
+      toast(`Operador ${name} salvo! Mensagem de acesso pronta para WhatsApp, Teams ou cópia.`, 'success');
     } else {
       toast(`Acessos de ${name} atualizados com sucesso!`, 'success');
     }
   });
+
+  // ---- Modal de Comunicação / Convite (WhatsApp, Teams e Cópia Manual) ----
+  let currentInviteCtx = null;
+
+  function buildLoginUrl() {
+    return `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}login.html`;
+  }
+
+  function buildInviteMessage({ name, email, roleLabel, provisionalPassword, isReset }, format = 'whatsapp') {
+    const loginUrl = buildLoginUrl();
+    const b = (txt) => (format === 'teams' ? `**${txt}**` : `*${txt}*`);
+    const passLine = provisionalPassword
+      ? `🔑 ${b('Senha provisória:')} ${provisionalPassword}`
+      : `🔑 ${b('Senha:')} utilize sua senha provisória atual (ou solicite uma nova ao Admin Master)`;
+
+    const intro = isReset
+      ? `Sua senha provisória no ${b('Sistema JIP 2027 (Colégio Poliedro)')} foi redefinida.`
+      : `Seu acesso ao ${b('Sistema JIP 2027 (Colégio Poliedro)')} foi liberado.`;
+
+    return [
+      `Olá, ${name}! 👋`,
+      '',
+      intro,
+      '',
+      `🔗 ${b('Link de acesso:')} ${loginUrl}`,
+      `👤 ${b('Perfil:')} ${roleLabel || 'Operador'}`,
+      `📧 ${b('E-mail:')} ${email}`,
+      passLine,
+      '',
+      `📌 ${b('Como fazer seu acesso com segurança:')}`,
+      '1. Abra o link acima e entre com seu e-mail e a senha provisória.',
+      `2. No 1º acesso, o sistema vai pedir para você criar uma ${b('nova senha pessoal')} (ela é criptografada e ninguém mais consegue visualizá-la).`,
+      `3. ${b('Dica de senha segura:')} use de 6 a 8+ caracteres combinando letras, números e símbolos, sem repetir a senha provisória.`
+    ].join('\n');
+  }
+
+  function openUserInviteModal(ctx) {
+    currentInviteCtx = ctx;
+    const modal = document.getElementById('userInviteModal');
+    const sub = document.getElementById('inviteModalSub');
+    const txt = document.getElementById('inviteMessageText');
+    const genBtn = document.getElementById('btnInviteGenPass');
+    if (!modal || !txt) return;
+    if (sub) sub.textContent = `${ctx.name} (${ctx.email}) • WhatsApp, Microsoft Teams ou cópia manual`;
+    if (genBtn) genBtn.style.display = (!ctx.provisionalPassword && ctx.id) ? 'inline-flex' : 'none';
+    txt.value = buildInviteMessage(ctx, 'whatsapp');
+    modal.classList.add('open');
+    setTimeout(() => txt.focus(), 60);
+  }
+
+  function convertInviteBold(text, format) {
+    const raw = String(text || '');
+    if (format === 'teams') {
+      return raw.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1**$2**');
+    }
+    return raw.replace(/\*\*([^*\n]+)\*\*/g, '*$1*');
+  }
+
+  function closeUserInviteModal() {
+    const modal = document.getElementById('userInviteModal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  const btnCloseInvite = document.getElementById('closeInviteModal');
+  const btnCloseInviteFooter = document.getElementById('btnCloseInviteFooter');
+  if (btnCloseInvite) btnCloseInvite.addEventListener('click', closeUserInviteModal);
+  if (btnCloseInviteFooter) btnCloseInviteFooter.addEventListener('click', closeUserInviteModal);
+
+  const btnInviteCopy = document.getElementById('btnInviteCopy');
+  if (btnInviteCopy) {
+    btnInviteCopy.addEventListener('click', () => {
+      const txt = document.getElementById('inviteMessageText');
+      if (!txt) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt.value).then(
+          () => toast('Mensagem copiada! Cole no canal que desejar.', 'success'),
+          () => { txt.select(); toast('Selecione o texto e pressione Ctrl+C.', 'info'); }
+        );
+      } else {
+        txt.select();
+        toast('Selecione o texto e pressione Ctrl+C.', 'info');
+      }
+    });
+  }
+
+  const btnInviteWhatsapp = document.getElementById('btnInviteWhatsapp');
+  if (btnInviteWhatsapp) {
+    btnInviteWhatsapp.addEventListener('click', () => {
+      const txt = document.getElementById('inviteMessageText');
+      const msg = convertInviteBold(txt ? txt.value : '', 'whatsapp');
+      if (txt) txt.value = msg;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg).catch(() => {});
+      }
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      toast('Mensagem copiada e WhatsApp aberto!', 'success');
+    });
+  }
+
+  const btnInviteTeams = document.getElementById('btnInviteTeams');
+  if (btnInviteTeams) {
+    btnInviteTeams.addEventListener('click', () => {
+      const txt = document.getElementById('inviteMessageText');
+      const msg = convertInviteBold(txt ? txt.value : '', 'teams');
+      if (txt) txt.value = msg;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg).catch(() => {});
+      }
+      const targetEmail = currentInviteCtx && currentInviteCtx.email ? currentInviteCtx.email : '';
+      const teamsUrl = `https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(targetEmail)}&message=${encodeURIComponent(msg)}`;
+      window.open(teamsUrl, '_blank', 'noopener');
+      toast('Mensagem formatada copiada e Microsoft Teams aberto!', 'success');
+    });
+  }
+
+  const btnInviteGenPass = document.getElementById('btnInviteGenPass');
+  if (btnInviteGenPass) {
+    btnInviteGenPass.addEventListener('click', async () => {
+      if (!currentInviteCtx || !currentInviteCtx.id) return;
+      const newProv = generateProvisionalPassword();
+      const res = await apiFetch('/api/users/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ id: currentInviteCtx.id, provisionalPassword: newProv })
+      });
+      if (!res.ok || !res.data || !res.data.ok) {
+        return toast((res.data && res.data.error) || 'Erro ao gerar nova senha provisória.', 'error');
+      }
+      state.users = res.data.users || state.users;
+      await window.JIPDB.pullFromServer();
+      render();
+      currentInviteCtx = { ...currentInviteCtx, provisionalPassword: newProv, isReset: true };
+      const txt = document.getElementById('inviteMessageText');
+      if (txt) txt.value = buildInviteMessage(currentInviteCtx, 'whatsapp');
+      btnInviteGenPass.style.display = 'none';
+      toast(`Nova senha provisória (${newProv}) gerada e incluída na mensagem!`, 'success');
+    });
+  }
 
   function renderPreEventReadiness(state) {
     const grid = document.getElementById('readinessCardsGrid');
@@ -964,6 +1100,7 @@
             </div>
           </td>
           <td style="text-align:right;white-space:nowrap;">
+            <button type="button" class="btn btn-xs btn-outline" data-invite-user="${escapeHtml(u.id)}" title="Enviar orientações de acesso (WhatsApp / Teams / Cópia)">📨</button>
             <button type="button" class="btn btn-xs btn-outline" data-edit-user="${escapeHtml(u.id)}" title="Editar acessos">✏️ Acessos</button>
             <button type="button" class="btn btn-xs btn-warning" data-reset-pass="${escapeHtml(u.id)}" title="Gerar nova senha provisória (troca obrigatória no 1º login)">🔑 Senha</button>
             ${!isSoleMaster && u.id !== 'usr_master'
@@ -973,6 +1110,22 @@
         </tr>
       `;
     }).join('');
+
+    document.querySelectorAll('[data-invite-user]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const uid = btn.getAttribute('data-invite-user');
+        const target = (state.users || []).find((x) => x.id === uid);
+        if (!target) return;
+        openUserInviteModal({
+          id: target.id,
+          name: target.name,
+          email: target.email,
+          roleLabel: target.roleLabel,
+          provisionalPassword: '',
+          isReset: false
+        });
+      });
+    });
 
     document.querySelectorAll('[data-edit-user]').forEach((btn) => {
       btn.addEventListener('click', () => openUserModal(btn.getAttribute('data-edit-user')));
@@ -999,12 +1152,16 @@
           return toast((res.data && res.data.error) || 'Erro ao redefinir senha provisória.', 'error');
         }
         state.users = res.data.users || state.users;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(`Nova senha provisória JIP 2027 (${target.email}): ${chosen.trim()} — troca obrigatória no 1º acesso.`).catch(() => {});
-        }
         await window.JIPDB.pullFromServer();
-        toast(`Senha provisória (${chosen.trim()}) gerada e copiada para ${target.name}!`, 'success');
         render();
+        openUserInviteModal({
+          name: target.name,
+          email: target.email,
+          roleLabel: target.roleLabel,
+          provisionalPassword: chosen.trim(),
+          isReset: true
+        });
+        toast(`Senha provisória (${chosen.trim()}) gerada para ${target.name}!`, 'success');
       });
     });
 

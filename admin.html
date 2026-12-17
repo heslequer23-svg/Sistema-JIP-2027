@@ -498,6 +498,36 @@
     </div>
   </div>
 
+  <!-- Modal Orientações de Acesso & Convite (WhatsApp / Teams / Cópia Manual) -->
+  <div class="modal-backdrop" id="userInviteModal">
+    <div class="modal" style="max-width:620px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="inviteModalTitle">📨 Orientações de Acesso (1º Login)</h3>
+          <div id="inviteModalSub" style="font-size:0.78rem;color:#93C5FD;">Envie por WhatsApp, Microsoft Teams ou copie manualmente</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" id="closeInviteModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info mb-2" style="font-size:0.8rem;padding:0.65rem 0.85rem;">
+          🔒 A mensagem abaixo orienta o usuário a acessar com a senha provisória e cadastrar sua <strong>senha pessoal criptografada</strong> no 1º acesso. Você pode editar o texto antes de enviar ou copiar.
+        </div>
+        <div class="flex-row mb-2" style="gap:0.45rem;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm btn-success" id="btnInviteWhatsapp">💬 Enviar / Copiar WhatsApp</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnInviteTeams">🟦 Abrir / Copiar Teams</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btnInviteCopy">📋 Copiar Mensagem</button>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="inviteMessageText">Mensagem pronta (editável para cópia manual)</label>
+          <textarea id="inviteMessageText" class="textarea" rows="11" style="font-size:0.82rem;line-height:1.45;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btnCloseInviteFooter">Fechar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Seleção Inteligente de Árbitro (Evita Erros de Digitação) -->
   <div class="modal-backdrop" id="assignRefereeModal">
     <div class="modal" style="max-width:600px;">

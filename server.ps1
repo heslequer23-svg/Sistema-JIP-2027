@@ -948,7 +948,11 @@ try {
           $nextSnapshot = if ($null -ne $incoming.snapshot) { $incoming.snapshot } else { $current.snapshot }
         }
 
-        # Proteção RBAC no servidor: não-Master não pode executar reset/restore destrutivo nem zerar base via /api/sync
+        # Proteção RBAC no servidor: Orientador (somente leitura) e não-Master não podem executar alterações destrutivas
+        if ([string]$auth.user.role -eq "orientador") {
+          Send-JsonResponse $res 403 @{ ok=$false; error="Perfil Orientador está em modo consultivo (somente leitura)." }
+          continue
+        }
         if (-not (Test-IsMaster $auth.user)) {
           $syncType = ([string]$incoming.type).ToUpper()
           if ($syncType -in @("FACTORY_RESET_ALL", "RESTORE_BACKUP", "RESET_RESULTS")) {

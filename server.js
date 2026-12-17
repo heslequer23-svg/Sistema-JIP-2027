@@ -196,7 +196,8 @@ const MIME_TYPES = {
 const DEFAULT_CATEGORIES = {
   master: ['hub_consulta', 'times', 'calendario', 'chaveamento', 'classificacao', 'arbitragem', 'inscricoes', 'sala_vidro', 'administracao'],
   coord: ['hub_consulta', 'times', 'calendario', 'chaveamento', 'classificacao', 'arbitragem', 'inscricoes', 'sala_vidro'],
-  arbitro: ['hub_consulta', 'arbitragem']
+  arbitro: ['hub_consulta', 'arbitragem'],
+  orientador: ['hub_consulta', 'times', 'calendario', 'chaveamento', 'classificacao', 'inscricoes', 'sala_vidro']
 };
 
 function getUserCategories(u) {
@@ -723,6 +724,7 @@ const server = http.createServer(async (req, res) => {
     const auth = getAuthSession(req);
     if (!auth) return sendJson(req, res, 401, { ok: false, error: 'Autenticação obrigatória.' });
     if (auth.user.mustChangePassword) return sendJson(req, res, 403, { ok: false, error: 'Troque sua senha provisória antes de operar.' });
+    if (auth.user.role === 'orientador') return sendJson(req, res, 403, { ok: false, error: 'Perfil Orientador está em modo consultivo (somente leitura).' });
     try {
       const body = await readJsonBody(req);
       if (!isMaster(auth.user)) {

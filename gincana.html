@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B2545">
+  <title>Gincana Solidária — Sistema JIP 2027</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div id="jip-topbar"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">🤝 Gincana Solidária — Controle de Entradas (Art. 157º)</h1>
+        <p class="page-subtitle">Registro incremental de pesagens (Arroz, Feijão, Macarrão), histórico auditável de entregas e pontuação por categoria</p>
+      </div>
+      <div class="flex-row">
+        <button type="button" class="btn btn-sm btn-outline" id="btnExportGincanaCsv">⬇️ Exportar Histórico (.CSV)</button>
+        <a href="classificacao.html" class="btn btn-sm btn-outline">🥇 Ver Classificação Geral</a>
+      </div>
+    </div>
+
+    <section class="kpi-grid mb-2" id="gincanaKpis"></section>
+
+    <div class="grid-2 mb-2" style="align-items:start;">
+      <!-- Lançamento de Nova Entrega -->
+      <section class="card" id="gincanaEntryCard">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">➕ Registrar Nova Entrada</h2>
+            <div class="text-muted" style="font-size:0.78rem;">Cada lançamento soma automaticamente ao saldo da turma</div>
+          </div>
+          <span class="chip chip-done" id="gincanaPermBadge">Soma Automática</span>
+        </div>
+
+        <form id="gincanaEntryForm" autocomplete="off">
+          <div class="grid-2 mb-2">
+            <div class="field">
+              <label for="gClass">Turma *</label>
+              <select id="gClass" class="select" required></select>
+            </div>
+            <div class="field">
+              <label for="gItem">Alimento *</label>
+              <select id="gItem" class="select" required>
+                <option value="arroz">🍚 Arroz (kg)</option>
+                <option value="feijao">🫘 Feijão (kg)</option>
+                <option value="macarrao">🍝 Macarrão (kg)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2 mb-2">
+            <div class="field">
+              <label for="gKg">Peso Entregue (kg) *</label>
+              <input id="gKg" class="input text-mono" type="number" step="0.1" min="0.1" max="5000" required placeholder="Ex: 5.0">
+            </div>
+            <div class="field">
+              <label for="gDeliverer">Aluno / Responsável (opcional)</label>
+              <input id="gDeliverer" class="input" type="text" placeholder="Ex: Lucas Andrade / Prof. Ana">
+            </div>
+          </div>
+
+          <div class="field mb-2">
+            <label for="gNote">Observação (opcional)</label>
+            <input id="gNote" class="input" type="text" placeholder="Ex: Entrega manhã • 1º dia de arrecadação">
+          </div>
+
+          <button type="submit" class="btn btn-success btn-lg" id="btnSubmitGincanaEntry" style="width:100%;">➕ Registrar Entrada &amp; Atualizar Ranking</button>
+        </form>
+      </section>
+
+      <!-- Totais & Pontuação por Turma -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🏆 Totais &amp; Pontuação por Turma</h2>
+            <div class="text-muted" style="font-size:0.78rem;">Saldo calculado automaticamente pelo histórico de lançamentos</div>
+          </div>
+          <select id="gRankCatFilter" class="select" style="width:auto;min-width:170px;">
+            <option value="all">Todas (6º/7º e 8º/9º)</option>
+            <option value="6º/7º">Categoria 6º / 7º Ano</option>
+            <option value="8º/9º">Categoria 8º / 9º Ano</option>
+          </select>
+        </div>
+
+        <div class="table-wrap" style="max-height:390px;overflow-y:auto;">
+          <table class="table-compact">
+            <thead>
+              <tr>
+                <th style="width:44px;">Pos</th>
+                <th>Turma</th>
+                <th style="text-align:right;">Arroz</th>
+                <th style="text-align:right;">Feijão</th>
+                <th style="text-align:right;">Macarrão</th>
+                <th style="text-align:right;">Total (kg)</th>
+                <th style="text-align:right;">Pts</th>
+              </tr>
+            </thead>
+            <tbody id="gincanaTotalsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Histórico Completo de Lançamentos -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">📜 Histórico de Lançamentos</h2>
+          <div class="text-muted" style="font-size:0.78rem;">Registro cronológico de todas as entregas e estornos</div>
+        </div>
+        <span class="chip chip-sport" id="gHistoryCountBadge">0 lançamentos</span>
+      </div>
+
+      <section class="filter-bar mb-2">
+        <div class="field" style="flex:1.3;">
+          <label for="gHistSearch">Buscar (Entregador, Operador ou Observação)</label>
+          <input id="gHistSearch" class="input" type="search" placeholder="Ex: Lucas, Manhã, Coord...">
+        </div>
+        <div class="field">
+          <label for="gHistClass">Turma</label>
+          <select id="gHistClass" class="select"></select>
+        </div>
+        <div class="field">
+          <label for="gHistItem">Alimento</label>
+          <select id="gHistItem" class="select">
+            <option value="all">Todos os Itens</option>
+            <option value="arroz">🍚 Arroz</option>
+            <option value="feijao">🫘 Feijão</option>
+            <option value="macarrao">🍝 Macarrão</option>
+          </select>
+        </div>
+      </section>
+
+      <div class="table-wrap">
+        <table class="table-compact">
+          <thead>
+            <tr>
+              <th>Data / Hora</th>
+              <th>Turma</th>
+              <th>Alimento</th>
+              <th style="text-align:right;">Peso (kg)</th>
+              <th>Entregador / Observação</th>
+              <th>Registrado por</th>
+              <th style="text-align:right;">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="gincanaHistoryBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="./js/rules.js"></script>
+  <script src="./js/seed.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/pages/gincana.js"></script>
+</body>
+</html>

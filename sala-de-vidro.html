@@ -75,6 +75,9 @@
       <button type="button" class="tab-btn" role="tab" id="tabBtnModalidades" aria-selected="false" aria-controls="panelModalidades" data-vidro-tab="modalidades">
         <span class="jip-ico-slot" data-jip-icon="trophy"></span> Modalidades / Competições <span class="tab-badge" id="badgeModalidades">0</span>
       </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnSolicitacoes" aria-selected="false" aria-controls="panelSolicitacoes" data-vidro-tab="solicitacoes">
+        <span class="jip-ico-slot" data-jip-icon="alert"></span> Solicitações <span class="tab-badge" id="badgeSolicitacoes">0</span>
+      </button>
     </div>
 
     <!-- =================================================================== -->
@@ -538,6 +541,28 @@
             <tbody id="competitionsTableBody"></tbody>
           </table>
         </div>
+      </section>
+    </div>
+    <!-- =================================================================== -->
+    <!-- ABA 5: SOLICITAÇÕES DE ORIENTADORES (FILA DE APROVAÇÃO)             -->
+    <!-- =================================================================== -->
+    <div id="panelSolicitacoes" class="no-print" role="tabpanel" aria-labelledby="tabBtnSolicitacoes" data-vidro-panel="solicitacoes" hidden>
+      <section class="card card-compact">
+        <div class="card-header" style="margin-bottom:0.85rem;flex-wrap:wrap;gap:0.6rem;">
+          <div>
+            <h2 class="card-title"><span class="jip-ico-slot" data-jip-icon="alert"></span> Solicitações de Alteração (Orientadores)</h2>
+            <div class="text-muted" style="font-size:0.8rem;">Pedidos enviados pelo perfil Orientador em Times &amp; Convocações; aplicação oficial depende de aprovação de Coordenador ou Master.</div>
+          </div>
+          <div class="flex-row" style="gap:0.45rem;">
+            <select id="svReqStatusFilter" class="select" style="width:auto;min-height:36px;">
+              <option value="pendente">Pendentes</option>
+              <option value="aprovada">Aprovadas</option>
+              <option value="recusada">Recusadas</option>
+              <option value="all">Todas</option>
+            </select>
+          </div>
+        </div>
+        <div id="svRequestsList"></div>
       </section>
     </div>
   </main>

@@ -1004,7 +1004,7 @@ try {
           }
 
           if ($null -ne $incoming.changedSections -and $null -ne $incoming.snapshot) {
-            $allowedSecs = @("athletes", "catalog", "teamProfiles", "gincana", "podiums", "awards", "suspensions", "servedSuspensions")
+            $allowedSecs = @("athletes", "catalog", "teamProfiles", "gincana", "gincanaEntries", "podiums", "awards", "suspensions", "servedSuspensions", "changeRequests")
             foreach ($sec in @($incoming.changedSections)) {
               $sName = [string]$sec
               if (($sName -in $allowedSecs) -and ($null -ne $incoming.snapshot.$sName)) {
@@ -1028,10 +1028,39 @@ try {
           $nextSnapshot = if ($null -ne $incoming.snapshot) { $incoming.snapshot } else { $current.snapshot }
         }
 
-        # Proteção RBAC no servidor: Orientador (somente leitura) e não-Master não podem executar alterações destrutivas
-        if ([string]$auth.user.role -eq "orientador") {
-          Send-JsonResponse $res 403 @{ ok=$false; error="Perfil Orientador está em modo consultivo (somente leitura)." }
-          continue
+        # Proteção RBAC no servidor: Orientador só pode enviar REQUEST_CHANGE para changeRequests
+        $isOrientador = ([string]$auth.user.role -eq "orientador")
+        if ($isOrientador) {
+          $oriType = ([string]$incoming.type).ToUpper()
+          $oriSecs = if ($null -ne $incoming.changedSections) { @($incoming.changedSections | ForEach-Object { [string]$_ }) } else { @() }
+          $oriMatches = ($null -ne $incoming.changedMatches -and @($incoming.changedMatches).Count -gt 0) -or ($null -ne $incoming.removedMatchIds -and @($incoming.removedMatchIds).Count -gt 0)
+          if ($oriType -ne "REQUEST_CHANGE" -or $oriSecs.Count -ne 1 -or $oriSecs[0] -ne "changeRequests" -or $oriMatches) {
+            Send-JsonResponse $res 403 @{ ok=$false; error="Perfil Orientador só pode enviar solicitações de alteração para aprovação." }
+            continue
+          }
+          $safeSnap = if ($null -ne $current.snapshot) { $current.snapshot } else { $nextSnapshot }
+          $reqMap = [ordered]@{}
+          if ($null -ne $safeSnap.changeRequests) {
+            foreach ($rq in @($safeSnap.changeRequests)) {
+              if ($null -ne $rq -and $rq.id) { $reqMap[[string]$rq.id] = $rq }
+            }
+          }
+          if ($null -ne $incoming.snapshot -and $null -ne $incoming.snapshot.changeRequests) {
+            foreach ($rq in @($incoming.snapshot.changeRequests)) {
+              if ($null -ne $rq -and $rq.id -and -not $reqMap.Contains([string]$rq.id)) {
+                $rq | Add-Member -NotePropertyName "status" -NotePropertyValue "pendente" -Force
+                $rq | Add-Member -NotePropertyName "requestedBy" -NotePropertyValue ([string]$auth.user.name) -Force
+                $rq | Add-Member -NotePropertyName "requestedById" -NotePropertyValue ([string]$auth.user.id) -Force
+                $rq | Add-Member -NotePropertyName "requestedByRole" -NotePropertyValue ([string]$auth.user.role) -Force
+                $rq | Add-Member -NotePropertyName "reviewedBy" -NotePropertyValue "" -Force
+                $rq | Add-Member -NotePropertyName "reviewedAt" -NotePropertyValue "" -Force
+                $reqMap[[string]$rq.id] = $rq
+              }
+            }
+          }
+          $mergedReqs = @($reqMap.Values | Sort-Object { [string]$_.requestedAt } -Descending | Select-Object -First 200)
+          $safeSnap | Add-Member -NotePropertyName "changeRequests" -NotePropertyValue $mergedReqs -Force
+          $nextSnapshot = $safeSnap
         }
         if (-not (Test-IsMaster $auth.user)) {
           $syncType = ([string]$incoming.type).ToUpper()

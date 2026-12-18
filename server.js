@@ -825,9 +825,18 @@ const server = http.createServer(async (req, res) => {
     const auth = getAuthSession(req);
     if (!auth) return sendJson(req, res, 401, { ok: false, error: 'Autenticação obrigatória.' });
     if (auth.user.mustChangePassword) return sendJson(req, res, 403, { ok: false, error: 'Troque sua senha provisória antes de operar.' });
-    if (auth.user.role === 'orientador') return sendJson(req, res, 403, { ok: false, error: 'Perfil Orientador está em modo consultivo (somente leitura).' });
     try {
       const body = await readJsonBody(req);
+      const isOrientador = auth.user.role === 'orientador';
+      if (isOrientador) {
+        const syncTypeOri = String(body.type || '').toUpperCase();
+        const secsOri = Array.isArray(body.changedSections) ? body.changedSections : [];
+        const hasMatchesOri = (Array.isArray(body.changedMatches) && body.changedMatches.length > 0) ||
+          (Array.isArray(body.removedMatchIds) && body.removedMatchIds.length > 0);
+        if (syncTypeOri !== 'REQUEST_CHANGE' || secsOri.length !== 1 || secsOri[0] !== 'changeRequests' || hasMatchesOri) {
+          return sendJson(req, res, 403, { ok: false, error: 'Perfil Orientador só pode enviar solicitações de alteração para aprovação.' });
+        }
+      }
       if (!isMaster(auth.user)) {
         const syncType = String(body.type || '').toUpperCase();
         if (['FACTORY_RESET_ALL', 'RESTORE_BACKUP', 'RESET_RESULTS'].includes(syncType)) {
@@ -902,7 +911,30 @@ const server = http.createServer(async (req, res) => {
 
       cloudState.version = prevVer + 1;
       cloudState.updatedAt = new Date().toISOString();
-      if (isStaleMerge) {
+      if (isOrientador) {
+        const nextSnap = cloudState.snapshot || body.snapshot || {};
+        const reqMap = new Map();
+        (nextSnap.changeRequests || []).forEach((rq) => { if (rq && rq.id) reqMap.set(rq.id, rq); });
+        const incomingReqs = body.snapshot && Array.isArray(body.snapshot.changeRequests) ? body.snapshot.changeRequests : [];
+        incomingReqs.forEach((rq) => {
+          if (rq && rq.id && !reqMap.has(rq.id)) {
+            reqMap.set(rq.id, {
+              ...rq,
+              status: 'pendente',
+              requestedBy: auth.user.name,
+              requestedById: auth.user.id,
+              requestedByRole: auth.user.role,
+              reviewedBy: '',
+              reviewedAt: ''
+            });
+          }
+        });
+        nextSnap.changeRequests = Array.from(reqMap.values())
+          .sort((a, b) => String(b.requestedAt || '').localeCompare(String(a.requestedAt || '')))
+          .slice(0, 200);
+        nextSnap.users = loadAuthUsers().map(toSafeUser);
+        cloudState.snapshot = nextSnap;
+      } else if (isStaleMerge) {
         const nextSnap = cloudState.snapshot;
         if (Array.isArray(body.changedMatches) && body.changedMatches.length > 0) {
           const matchMap = new Map();
@@ -917,7 +949,7 @@ const server = http.createServer(async (req, res) => {
           nextSnap.matches = (nextSnap.matches || []).filter((em) => em && !remSet.has(em.id));
         }
         if (Array.isArray(body.changedSections) && body.snapshot) {
-          const allowedSecs = ['athletes', 'catalog', 'teamProfiles', 'gincana', 'gincanaEntries', 'podiums', 'awards', 'suspensions', 'servedSuspensions'];
+          const allowedSecs = ['athletes', 'catalog', 'teamProfiles', 'gincana', 'gincanaEntries', 'podiums', 'awards', 'suspensions', 'servedSuspensions', 'changeRequests'];
           body.changedSections.forEach((sec) => {
             if (allowedSecs.includes(sec) && body.snapshot[sec] !== undefined) {
               nextSnap[sec] = body.snapshot[sec];

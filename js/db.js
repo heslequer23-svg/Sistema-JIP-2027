@@ -304,7 +304,7 @@
 
   let isPushing = false;
   let queuedPush = null;
-  const SYNC_SECTIONS = ['athletes', 'catalog', 'teamProfiles', 'gincana', 'gincanaEntries', 'podiums', 'awards', 'suspensions', 'servedSuspensions'];
+  const SYNC_SECTIONS = ['athletes', 'catalog', 'teamProfiles', 'gincana', 'gincanaEntries', 'podiums', 'awards', 'suspensions', 'servedSuspensions', 'changeRequests'];
   let lastSyncedMatchJsonMap = new Map();
   let lastSyncedSectionJsonMap = new Map();
 
@@ -1053,6 +1053,111 @@
       }
       memoryState.liveState = fresh.liveState ? { ...fresh.liveState, scoreA: 0, scoreB: 0, clockRunning: false } : null;
       await this.saveState('RESET_RESULTS');
+    },
+
+    async submitChangeRequest({ kind, summary, reason, payload }) {
+      if (!memoryState) throw new Error('Base de dados não inicializada.');
+      const sess = window.JIPAuth && window.JIPAuth.getSession ? window.JIPAuth.getSession() : null;
+      if (!sess) throw new Error('Sessão inválida.');
+      memoryState.changeRequests = Array.isArray(memoryState.changeRequests) ? memoryState.changeRequests : [];
+      const req = {
+        id: 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        kind: String(kind || 'CONVOCATION_UPDATE'),
+        status: 'pendente',
+        summary: String(summary || '').trim(),
+        reason: String(reason || '').trim(),
+        payload: payload && typeof payload === 'object' ? JSON.parse(JSON.stringify(payload)) : {},
+        requestedBy: sess.name || 'Orientador',
+        requestedById: sess.id || '',
+        requestedByRole: sess.role || 'orientador',
+        requestedAt: new Date().toISOString(),
+        reviewedBy: '',
+        reviewedAt: '',
+        reviewNote: ''
+      };
+      memoryState.changeRequests.unshift(req);
+      if (memoryState.changeRequests.length > 200) {
+        memoryState.changeRequests = memoryState.changeRequests.slice(0, 200);
+      }
+      await this.saveState('REQUEST_CHANGE', { requestId: req.id });
+      return req;
+    },
+
+    async reviewChangeRequest(requestId, decision, reviewNote = '') {
+      if (!memoryState) throw new Error('Base de dados não inicializada.');
+      const sess = window.JIPAuth && window.JIPAuth.getSession ? window.JIPAuth.getSession() : null;
+      if (!sess || (window.JIPAuth.isReadOnly && window.JIPAuth.isReadOnly())) {
+        throw new Error('Apenas Master ou Coordenador pode aprovar ou recusar solicitações.');
+      }
+      memoryState.changeRequests = Array.isArray(memoryState.changeRequests) ? memoryState.changeRequests : [];
+      const req = memoryState.changeRequests.find((r) => r && r.id === requestId);
+      if (!req) throw new Error('Solicitação não encontrada.');
+      if (req.status !== 'pendente') throw new Error('Esta solicitação já foi analisada.');
+
+      if (decision === 'aprovada') {
+        const p = req.payload || {};
+        if (req.kind === 'CONVOCATION_UPDATE' && p.className && p.modality && Array.isArray(p.selectedIds)) {
+          const selSet = new Set(p.selectedIds);
+          (memoryState.athletes || []).forEach((a) => {
+            if (a.className !== p.className) return;
+            const mods = Array.isArray(a.modalities) ? [...a.modalities] : [];
+            const has = mods.includes(p.modality);
+            if (selSet.has(a.id) && !has) {
+              mods.push(p.modality);
+              a.modalities = mods;
+            } else if (!selSet.has(a.id) && has) {
+              a.modalities = mods.filter((m) => m !== p.modality);
+            }
+          });
+        } else if (req.kind === 'TEAM_PROFILE_UPDATE' && p.className) {
+          memoryState.teamProfiles = memoryState.teamProfiles || {};
+          const cur = memoryState.teamProfiles[p.className] || {
+            className: p.className,
+            teamName: '',
+            code: '',
+            primaryColor: '#1D4ED8',
+            accentColor: '#FFFFFF',
+            pattern: 'chest_band',
+            jerseyImage: '',
+            isCustomPhoto: false
+          };
+          memoryState.teamProfiles[p.className] = {
+            ...cur,
+            teamName: p.teamName !== undefined ? String(p.teamName).trim() : cur.teamName,
+            code: p.code !== undefined ? String(p.code).trim().toUpperCase() : cur.code,
+            captainMaleId: p.captainMaleId !== undefined ? p.captainMaleId : (cur.captainMaleId || ''),
+            captainMaleName: p.captainMaleName !== undefined ? p.captainMaleName : (cur.captainMaleName || ''),
+            captainFemaleId: p.captainFemaleId !== undefined ? p.captainFemaleId : (cur.captainFemaleId || ''),
+            captainFemaleName: p.captainFemaleName !== undefined ? p.captainFemaleName : (cur.captainFemaleName || '')
+          };
+        } else if (req.kind === 'ATHLETE_UPDATE' && p.athleteId) {
+          const ath = (memoryState.athletes || []).find((a) => a.id === p.athleteId);
+          if (ath) {
+            if (p.fullName) ath.fullName = String(p.fullName).trim();
+            if (p.backName) ath.backName = String(p.backName).trim();
+            if (p.number !== undefined) ath.number = String(p.number).trim();
+            if (p.gender) ath.gender = p.gender;
+            if (Array.isArray(p.modalities)) ath.modalities = p.modalities;
+          }
+        }
+      }
+
+      req.status = decision === 'aprovada' ? 'aprovada' : 'recusada';
+      req.reviewedBy = sess.name || 'Coordenação';
+      req.reviewedAt = new Date().toISOString();
+      req.reviewNote = String(reviewNote || '').trim();
+
+      memoryState.auditLogs = memoryState.auditLogs || [];
+      memoryState.auditLogs.unshift({
+        id: 'log_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+        timestamp: new Date().toISOString(),
+        actor: sess.name || 'Coordenação',
+        role: sess.role || 'coord',
+        action: decision === 'aprovada' ? 'APPROVE_CHANGE_REQUEST' : 'REJECT_CHANGE_REQUEST',
+        details: `${decision === 'aprovada' ? 'Aprovou e aplicou' : 'Recusou'} solicitação de ${req.requestedBy}: ${req.summary}${req.reviewNote ? ` (${req.reviewNote})` : ''}`
+      });
+      await this.saveState('REVIEW_CHANGE_REQUEST', { requestId: req.id, decision: req.status });
+      return req;
     },
 
     subscribe(fn) {

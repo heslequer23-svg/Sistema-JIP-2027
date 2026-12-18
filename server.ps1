@@ -418,16 +418,21 @@ function Revoke-UserSessions([string]$UserId, [string]$KeepToken = "") {
   }
 }
 
+function Test-IsAllowedOrigin([string]$Origin) {
+  if (-not $Origin) { return $false }
+  return ($Origin -match '^https?://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$')
+}
+
 function Apply-SecurityHeaders($Req, $Res) {
   $Res.Headers.Add("X-Content-Type-Options", "nosniff")
   $Res.Headers.Add("X-Frame-Options", "SAMEORIGIN")
   $Res.Headers.Add("Referrer-Policy", "same-origin")
+  $Res.Headers.Add("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+  $Res.Headers.Add("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws: wss: https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'")
   $origin = $Req.Headers["Origin"]
-  if ($origin) {
-    if ($origin -match '^https?://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$') {
-      $Res.Headers.Add("Access-Control-Allow-Origin", $origin)
-      $Res.Headers.Add("Vary", "Origin")
-    }
+  if (Test-IsAllowedOrigin $origin) {
+    $Res.Headers.Add("Access-Control-Allow-Origin", $origin)
+    $Res.Headers.Add("Vary", "Origin")
   }
   $Res.Headers.Add("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
   $Res.Headers.Add("Access-Control-Allow-Headers", "Content-Type, Authorization")
@@ -508,6 +513,11 @@ try {
       continue
     }
 
+    if ($req.HttpMethod -eq "POST" -and $req.Headers["Origin"] -and -not (Test-IsAllowedOrigin $req.Headers["Origin"])) {
+      Send-JsonResponse $res 403 @{ ok=$false; error="Origem não autorizada para escrita." }
+      continue
+    }
+
     $path = [System.Uri]::UnescapeDataString($req.Url.AbsolutePath)
 
     # 1. Health Check
@@ -554,6 +564,10 @@ try {
         }
 
         $LoginAttempts.Remove($email)
+        if ([string]$user.passHash -like "sha256i`$$*") {
+          $user.passHash = Hash-Password $pass
+          Save-AuthUsers $authUsers
+        }
         $token = "jip_" + (New-RandomHex 32)
         $Sessions[$token] = @{
           userId       = [string]$user.id

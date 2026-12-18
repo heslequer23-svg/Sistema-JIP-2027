@@ -397,6 +397,8 @@ function securityHeaders(req) {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'SAMEORIGIN',
     'Referrer-Policy': 'same-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws: wss: https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization'
   };
@@ -416,17 +418,54 @@ function sendJson(req, res, status, data) {
   res.end(JSON.stringify(data));
 }
 
+function stripProtoKeys(val) {
+  if (Array.isArray(val)) return val.map(stripProtoKeys);
+  if (val && typeof val === 'object') {
+    const out = {};
+    for (const k of Object.keys(val)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+      out[k] = stripProtoKeys(val[k]);
+    }
+    return out;
+  }
+  return val;
+}
+
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
+    const cl = Number(req.headers['content-length'] || 0);
+    if (cl > MAX_BODY_BYTES) {
+      req.destroy();
+      reject(new Error('Payload muito grande'));
+      return;
+    }
     let raw = '';
+    let bytes = 0;
+    let settled = false;
     req.on('data', (chunk) => {
+      if (settled) return;
+      bytes += Buffer.byteLength(chunk, 'utf8');
+      if (bytes > MAX_BODY_BYTES) {
+        settled = true;
+        req.destroy();
+        reject(new Error('Payload muito grande'));
+        return;
+      }
       raw += chunk;
-      if (Buffer.byteLength(raw, 'utf8') > MAX_BODY_BYTES) reject(new Error('Payload muito grande'));
     });
     req.on('end', () => {
-      try { resolve(raw ? JSON.parse(raw) : {}); } catch (e) { reject(e); }
+      if (settled) return;
+      settled = true;
+      try {
+        const parsed = raw ? JSON.parse(raw) : {};
+        resolve(stripProtoKeys(parsed));
+      } catch (e) {
+        reject(e);
+      }
     });
-    req.on('error', reject);
+    req.on('error', (e) => {
+      if (!settled) { settled = true; reject(e); }
+    });
   });
 }
 
@@ -477,6 +516,10 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(204, securityHeaders(req));
     res.end();
     return;
+  }
+
+  if (req.method === 'POST' && req.headers.origin && !isAllowedOrigin(req.headers.origin)) {
+    return sendJson(req, res, 403, { ok: false, error: 'Origem não autorizada para escrita.' });
   }
 
   if (pathname === '/api/health' && req.method === 'GET') {
@@ -1217,6 +1260,10 @@ const server = http.createServer(async (req, res) => {
 
 // WebSocket somente-leitura para broadcast em tempo real (Telão / clientes)
 server.on('upgrade', (req, socket) => {
+  if (req.headers.origin && !isAllowedOrigin(req.headers.origin)) {
+    socket.destroy();
+    return;
+  }
   const key = req.headers['sec-websocket-key'];
   if (!key) { socket.destroy(); return; }
   const acceptKey = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');

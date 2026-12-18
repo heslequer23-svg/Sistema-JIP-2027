@@ -231,10 +231,10 @@
       keys: ['wo', 'w.o', 'w.o.', 'decretar wo', 'ausencia', 'tolerancia 5'],
       title: 'Como Decretar W.O. Oficial (Art. 17º e Art. 20º)',
       perm: 'view_sala_vidro',
-      link: { href: 'sala-de-vidro.html#wo', label: '⚖️ Sala de Vidro → W.O. Oficial' },
+      link: { href: 'sala-de-vidro.html#wo', label: ' Sala de Vidro → W.O. Oficial' },
       steps: [
         'Pelo Regulamento (Art. 20º), há tolerância máxima de <strong>5 minutos</strong> e a decretação oficial de W.O. é decisão <strong>exclusiva da Coordenação/Master na Sala de Vidro</strong> (não existe botão de W.O. no Painel do Árbitro).',
-        'Acesse <strong>Sala de Vidro → aba ⚖️ W.O. (Art. 20º)</strong>, localize a partida e clique no botão de vitória por W.O. da equipe presente.',
+        'Acesse <strong>Sala de Vidro → aba W.O. (Art. 20º)</strong>, localize a partida e clique no botão de vitória por W.O. da equipe presente.',
         'O sistema encerra a partida automaticamente (<strong>3×0</strong> geral ou <strong>2×0</strong> no Vôlei), aplica <strong>-3 pontos</strong> à equipe ausente na tabela da Fase de Grupos e registra nos Logs de Auditoria.'
       ]
     },
@@ -242,10 +242,10 @@
       keys: ['telao', 'modo slides', 'modo quadra', 'projetor', 'slide', 'slides'],
       title: 'Como Usar o Modo Telão (Slides 30s e Modo Quadra)',
       perm: 'view_hub',
-      link: { href: 'telao.html', label: '📺 Abrir Modo Telão' },
+      link: { href: 'telao.html', label: ' Abrir Modo Telão' },
       steps: [
-        'Ao abrir o <strong>Modo Telão</strong>, ele inicia automaticamente no <strong>🎞️ Modo Slides (30s)</strong>, alternando em tela cheia todos os jogos (Ao Vivo primeiro, Finalizados e Próximos) + <strong>Classificação Geral</strong> e <strong>Artilharia/MVPs/Fair Play</strong>.',
-        'Para fixar uma partida específica no projetor da quadra (<strong>🏟️ Modo Quadra</strong>), basta escolhê-la no seletor no topo do Telão — a rotação de 30s pausa e o jogo fica fixo em tempo real.',
+        'Ao abrir o <strong>Modo Telão</strong>, ele inicia automaticamente no <strong> Modo Slides (30s)</strong>, alternando em tela cheia todos os jogos (Ao Vivo primeiro, Finalizados e Próximos) + <strong>Classificação Geral</strong> e <strong>Artilharia/MVPs/Fair Play</strong>.',
+        'Para fixar uma partida específica no projetor da quadra (<strong> Modo Quadra</strong>), basta escolhê-la no seletor no topo do Telão — a rotação de 30s pausa e o jogo fica fixo em tempo real.',
         'Os cronômetros de <strong>Cartão Azul (2:00)</strong> e <strong>Recomposição Vermelho (3:00)</strong> rodam ao vivo de 1 em 1 segundo tanto no Modo Slides quanto no Modo Quadra.'
       ]
     },
@@ -253,10 +253,10 @@
       keys: ['mover jogo', 'reagendar', 'mudar horario', 'calendario travado', 'grade rapida', 'arrastar jogo'],
       title: 'Como Mover Jogos de Horário ou Dia (Grade Rápida)',
       perm: 'view_sala_vidro',
-      link: { href: 'sala-de-vidro.html', label: '🏢 Sala de Vidro → Grade Rápida' },
+      link: { href: 'sala-de-vidro.html', label: ' Sala de Vidro → Grade Rápida' },
       steps: [
         'Por segurança operacional, a aba <strong>Calendário</strong> é <strong>somente visualização (travada)</strong> para todos os perfis.',
-        'Para mover partidas de horário/dia ou arrastar e soltar, acesse <strong>Sala de Vidro → 📅 Grade Rápida</strong> (exclusivo Coordenação e Master).',
+        'Para mover partidas de horário/dia ou arrastar e soltar, acesse <strong>Sala de Vidro → Grade Rápida</strong> (exclusivo Coordenação e Master).',
         'O sistema verifica conflitos de arena e de árbitro antes de confirmar e oferece botão <strong>↩ Desfazer</strong>.'
       ]
     },
@@ -267,8 +267,8 @@
       link: { href: 'painel.html', label: '⏱️ Abrir Painel do Árbitro' },
       steps: [
         'Abra a partida no <strong>Painel do Árbitro</strong> na aba <strong>2. Placar, Tempo &amp; Cartões</strong>.',
-        'Clique no botão <strong>⚽ Modo Pênaltis</strong> (Society/FIFA), <strong>🤾 Tiros de 7m</strong> (Handebol) ou <strong>🏀 Lances Livres</strong> (Basquete).',
-        'Selecione o cobrador (o sistema destaca com ★ o gênero da vez conforme Arts. 63º/75º/88º) e toque em <strong>✅ Converteu</strong> ou <strong>❌ Perdeu</strong>.',
+        'Clique no botão <strong> Modo Pênaltis</strong> (Society/FIFA), <strong> Tiros de 7m</strong> (Handebol) ou <strong> Lances Livres</strong> (Basquete).',
+        'Selecione o cobrador (o sistema destaca com o gênero da vez conforme Arts. 63º/75º/88º) e toque em <strong> Converteu</strong> ou <strong> Perdeu</strong>.',
         'O placar com bolinhas espelha automaticamente no <strong>Modo Telão</strong> e o vencedor já avança no Chaveamento ao encerrar a súmula.'
       ]
     },
@@ -290,7 +290,7 @@
       link: { href: 'painel.html', label: '⏱️ Abrir Painel do Árbitro' },
       steps: [
         'Na aba <strong>2. Placar, Tempo &amp; Cartões</strong>, ao tocar em <strong>+1 GOL / +2 PTS / +1 PONTO / +1 QUEIMOU ADV.</strong>, abre automaticamente a grade rápida para escolher o atleta (já filtrada por Feminino no 1ºT e Masculino no 2ºT).',
-        'Os botões de cartão (<strong>🟨 Amarelo</strong>, <strong>🟦 Azul 2m</strong> no Handebol, <strong>🟥 Vermelho</strong> e progressão oficial do Vôlei) ficam direto abaixo do placar de cada equipe.',
+        'Os botões de cartão (<strong> Amarelo</strong>, <strong> Azul 2m</strong> no Handebol, <strong> Vermelho</strong> e progressão oficial do Vôlei) ficam direto abaixo do placar de cada equipe.',
         'O Cartão Azul dispara cronômetro regressivo de <strong>2:00</strong> e o Vermelho dispara recomposição de <strong>3:00</strong> (ou 1 gol no Society/Handebol), espelhados em tempo real no Telão.'
       ]
     },
@@ -298,9 +298,9 @@
       keys: ['convocar arbitro', 'escalar arbitro', 'designar arbitro', 'convocacao arbitragem', 'meu jogo nao aparece'],
       title: 'Como Convocar / Escalar Árbitros para Partidas',
       perm: 'view_sala_vidro',
-      link: { href: 'sala-de-vidro.html#arbitragem', label: '🏢 Sala de Vidro → Arbitragem' },
+      link: { href: 'sala-de-vidro.html#arbitragem', label: ' Sala de Vidro → Arbitragem' },
       steps: [
-        'Acesse <strong>Sala de Vidro → aba 📣 Convocar Arbitragem</strong>.',
+        'Acesse <strong>Sala de Vidro → aba Convocar Arbitragem</strong>.',
         'Escolha o árbitro por partida ou aplique em lote (por arena, modalidade ou dia). O sistema avisa automaticamente se houver conflito de horário.',
         'Com o árbitro designado, somente a conta dele consegue abrir aquela partida no <strong>Painel do Árbitro</strong>, evitando marcações erradas.'
       ]
@@ -309,9 +309,9 @@
       keys: ['chuva', 'remanejar', 'mudar quadra', 'trocar local', 'interditada', 'imprevisto', 'contingencia'],
       title: 'Como Remanejar Jogos em Caso de Chuva ou Imprevisto',
       perm: 'view_sala_vidro',
-      link: { href: 'sala-de-vidro.html', label: '🏢 Sala de Vidro → Remanejar' },
+      link: { href: 'sala-de-vidro.html', label: ' Sala de Vidro → Remanejar' },
       steps: [
-        'Vá em <strong>Sala de Vidro → 🔄 Remanejar Locais</strong>.',
+        'Vá em <strong>Sala de Vidro → Remanejar Locais</strong>.',
         'Selecione o local afetado (ex.: <em>Quadra Externa 1</em>) e o destino coberto (ex.: <em>Ginásio Superior</em>), ou use o modo <strong>Trocar/Inverter 2 Locais</strong>.',
         'Confira a prévia sem conflitos e clique em <strong>Aplicar Remanejamento</strong> — todas as telas atualizam na hora e há botão <strong>Desfazer</strong>.'
       ]
@@ -320,11 +320,11 @@
       keys: ['camisa', 'foto camisa', 'nome ficticio', 'selecao', 'identidade', 'apelido turma', 'escudo'],
       title: 'Como Editar o Nome do Time e Subir Foto da Camisa',
       perm: 'view_times',
-      link: { href: 'times.html#identidade', label: '👕 Times → Identidade & Camisas' },
+      link: { href: 'times.html#identidade', label: ' Times → Identidade & Camisas' },
       steps: [
-        'Acesse <strong>Times → aba 👕 Identidade &amp; Camisas</strong>.',
-        'Clique em <strong>✏️ Editar Nome &amp; Camisa</strong> na turma desejada.',
-        'Altere o nome da Seleção/Time, as cores ou clique em <strong>📷 Enviar Foto da Camisa</strong> (a imagem é otimizada automaticamente para ~20 KB).',
+        'Acesse <strong>Times → aba Identidade &amp; Camisas</strong>.',
+        'Clique em <strong> Editar Nome &amp; Camisa</strong> na turma desejada.',
+        'Altere o nome da Seleção/Time, as cores ou clique em <strong> Enviar Foto da Camisa</strong> (a imagem é otimizada automaticamente para ~20 KB).',
         'A camisa aparece imediatamente no <strong>Painel do Árbitro</strong> (clicável para ampliar), no <strong>Telão</strong>, Classificação e Súmulas.'
       ]
     },
@@ -332,20 +332,20 @@
       keys: ['convocar aluno', 'convocacao', 'selecionar esporte', 'escalar turma', 'sem modalidade'],
       title: 'Como Fazer a Convocação de Alunos por Modalidade',
       perm: 'view_times',
-      link: { href: 'times.html#convocacao', label: '📋 Times → Convocação' },
+      link: { href: 'times.html#convocacao', label: ' Times → Convocação' },
       steps: [
-        'Acesse <strong>Times → aba 📋 Convocação por Modalidade</strong>.',
+        'Acesse <strong>Times → aba Convocação por Modalidade</strong>.',
         'Selecione a <strong>Turma</strong> e o <strong>Esporte</strong>; filtre por gênero ou por alunos sem modalidade.',
-        'Marque os alunos — o painel valida em tempo real os quóruns do Regulamento (Art. 3º, 8º, 138º...) — e clique em <strong>💾 Salvar Convocação</strong> (ou imprima a lista em A4).'
+        'Marque os alunos — o painel valida em tempo real os quóruns do Regulamento (Art. 3º, 8º, 138º...) — e clique em <strong> Salvar Convocação</strong> (ou imprima a lista em A4).'
       ]
     },
     {
       keys: ['planilha', 'excel', 'csv', 'importar', 'lote', 'inscrever', 'cadastrar aluno'],
       title: 'Como Importar Alunos em Lote via Excel / Google Sheets',
       perm: 'view_inscricoes',
-      link: { href: 'times.html#inscricoes', label: '📥 Abrir Times → Inscrições & Planilha' },
+      link: { href: 'times.html#inscricoes', label: ' Abrir Times → Inscrições & Planilha' },
       steps: [
-        'Acesse <strong>Times → aba 📥 Inscrições &amp; Planilha</strong> e clique em <strong>Baixar Modelo CSV</strong> (ou copie direto as células do Excel e cole com <code>Ctrl+V</code> na área de importação).',
+        'Acesse <strong>Times → aba Inscrições &amp; Planilha</strong> e clique em <strong>Baixar Modelo CSV</strong> (ou copie direto as células do Excel e cole com <code>Ctrl+V</code> na área de importação).',
         'A coluna de <em>Modalidades</em> é opcional — você pode importar toda a turma primeiro e depois convocar por esporte em <strong>Times → Convocação</strong>.',
         'Confira a prévia validada e clique em <strong>Confirmar Importação</strong>.'
       ]
@@ -354,21 +354,21 @@
       keys: ['senha', 'primeiro acesso', 'esqueci', 'trocar senha', 'provisoria', 'novo usuario', 'criar conta', 'sair'],
       title: 'Senhas, 1º Acesso e Gestão de Contas RBAC',
       perm: 'view_hub',
-      link: { href: 'admin.html', label: '🛡️ Admin → Contas RBAC', perm: 'view_admin' },
+      link: { href: 'admin.html', label: ' Admin → Contas RBAC', perm: 'view_admin' },
       steps: [
-        '<strong>Alterar sua própria senha ou sair:</strong> clique no seu nome no canto superior direito da barra para abrir <strong>👤 Minha Conta</strong>.',
+        '<strong>Alterar sua própria senha ou sair:</strong> clique no seu nome no canto superior direito da barra para abrir <strong> Minha Conta</strong>.',
         '<strong>Novo professor/árbitro:</strong> o Master cria a conta em <strong>Admin → Contas RBAC</strong> com uma <em>senha provisória</em>; no 1º login o próprio usuário é obrigado a cadastrar sua senha pessoal.',
-        '<strong>Esqueceu a senha?</strong> Solicite ao Master clicar em <strong>🔑 Senha</strong> na sua conta para gerar uma nova senha provisória.'
+        '<strong>Esqueceu a senha?</strong> Solicite ao Master clicar em <strong> Senha</strong> na sua conta para gerar uma nova senha provisória.'
       ]
     },
     {
       keys: ['sumula', 'imprimir', 'a4', 'pdf', 'retificar', 'reabrir'],
       title: 'Como Consultar, Imprimir A4 ou Retificar Súmulas',
       perm: 'view_sumulas',
-      link: { href: 'sumulas.html', label: '📄 Abrir Súmulas Oficiais' },
+      link: { href: 'sumulas.html', label: ' Abrir Súmulas Oficiais' },
       steps: [
-        'Acesse <strong>Súmulas Oficiais</strong> e clique em <strong>📄 Abrir 7 Abas</strong> na partida desejada.',
-        'Clique em <strong>🖨️ Imprimir Súmula A4</strong> para gerar a folha oficial pronta para assinatura ou salvar em PDF.',
+        'Acesse <strong>Súmulas Oficiais</strong> e clique em <strong> Abrir 7 Abas</strong> na partida desejada.',
+        'Clique em <strong> Imprimir Súmula A4</strong> para gerar a folha oficial pronta para assinatura ou salvar em PDF.',
         'Somente o <strong>Admin Master</strong> pode retificar ou reabrir uma súmula já lacrada (com registro obrigatório nos Logs de Auditoria).'
       ]
     },
@@ -380,27 +380,27 @@
       steps: [
         'Acesse <strong>Score</strong> no menu superior para consultar <strong>Artilheiros &amp; Cestinhas</strong>, <strong>Troféu Fair Play</strong> (equipes com menos cartões), <strong>⭐ Destaques (MVP)</strong> e <strong>Defesa Menos Vazada</strong>.',
         'Os árbitros podem indicar opcionalmente o <strong>⭐ Destaque da Partida</strong> ao encerrar a súmula no <em>Painel do Árbitro</em>, somando votos automaticamente.',
-        'A Coordenação/Master pode oficializar prêmios individuais (ou importar líderes em 1 clique) e clicar em <strong>🖨️ Boletim de Premiações (A4)</strong> para o cerimonial.'
+        'A Coordenação/Master pode oficializar prêmios individuais (ou importar líderes em 1 clique) e clicar em <strong> Boletim de Premiações (A4)</strong> para o cerimonial.'
       ]
     },
     {
       keys: ['analytics', 'dashboard', 'relatorio do dia', 'monitoramento', 'acontecimentos', 'estatisticas', 'graficos'],
       title: 'Painel Analytics & Monitoramento em Tempo Real',
       perm: 'view_analytics',
-      link: { href: 'admin.html#analytics', label: '📊 Abrir Analytics' },
+      link: { href: 'admin.html#analytics', label: ' Abrir Analytics' },
       steps: [
-        'Acesse <strong>Admin → aba 📊 Analytics</strong> (Coordenadores acessam diretamente pelo item <strong>Analytics</strong> na barra superior).',
+        'Acesse <strong>Admin → aba Analytics</strong> (Coordenadores acessam diretamente pelo item <strong>Analytics</strong> na barra superior).',
         'Filtre por <strong>Dia do Evento (14–17/Set)</strong>, <strong>Arena</strong> ou <strong>Modalidade</strong> para acompanhar KPIs, gráficos e o feed unificado de todos os acontecimentos em tempo real.',
-        'Clique em <strong>🖨️ Relatório do Dia (A4)</strong>, <strong>📋 Copiar WhatsApp/Teams</strong> ou <strong>⬇️ Exportar CSV</strong> para compartilhar o balanço do dia.'
+        'Clique em <strong> Relatório do Dia (A4)</strong>, <strong> Copiar WhatsApp/Teams</strong> ou <strong>⬇️ Exportar CSV</strong> para compartilhar o balanço do dia.'
       ]
     },
     {
       keys: ['backup', 'restaurar', 'zerar', 'reset', 'simulacao', 'gemini', 'ia', 'chave api'],
       title: 'Backup JSON, Reset e Configuração da IA (Admin)',
       perm: 'view_admin',
-      link: { href: 'admin.html#manutencao', label: '💾 Admin → Backup & Manutenção' },
+      link: { href: 'admin.html#manutencao', label: ' Admin → Backup & Manutenção' },
       steps: [
-        'Acesse <strong>Admin → aba 💾 Backup &amp; Manutenção</strong>.',
+        'Acesse <strong>Admin → aba Backup &amp; Manutenção</strong>.',
         'Lá você pode baixar backup completo em JSON (sem senhas), restaurar um arquivo, zerar apenas placares mantendo alunos ou ativar a integração opcional com a <strong>Gemini API</strong>.'
       ]
     }
@@ -452,7 +452,7 @@
       return {
         source: 'local',
         html: `
-          <p>Olá, <strong>${esc(sess ? sess.name.split(' ')[0] : 'operador')}</strong>! 👋 Eu sou a <strong>Poli</strong>, assistente oficial do <strong>Sistema JIP 2027</strong>. Posso ajudar imediatamente com:</p>
+          <p>Olá, <strong>${esc(sess ? sess.name.split(' ')[0] : 'operador')}</strong>! Eu sou a <strong>Poli</strong>, assistente oficial do <strong>Sistema JIP 2027</strong>. Posso ajudar imediatamente com:</p>
           <ul>
             <li><strong>Jogos ao vivo, horários e resultados</strong> (ex.: <em>"Quando joga o Brasil?"</em> ou <em>"Jogos ao vivo"</em>)</li>
             <li><strong>Classificação, medalhas, Gincana e Score</strong> (ex.: <em>"Quem está em 1º lugar?"</em> ou <em>"Artilheiros e Fair Play"</em>)</li>
@@ -471,7 +471,7 @@
         return {
           source: 'local',
           html: `<p>No momento não há nenhuma partida marcada como <strong>AO VIVO</strong>.</p>`,
-          actions: [makeLinkBtn('painel.html', '⏱️ Painel do Árbitro', 'view_painel'), makeLinkBtn('calendario.html', '🗓️ Ver Calendário', 'view_calendario')]
+          actions: [makeLinkBtn('painel.html', '⏱️ Painel do Árbitro', 'view_painel'), makeLinkBtn('calendario.html', ' Ver Calendário', 'view_calendario')]
         };
       }
       const items = live.map((m) => {
@@ -481,8 +481,8 @@
       }).join('');
       return {
         source: 'local',
-        html: `<p>🔴 Encontrei <strong>${live.length} partida(s) AO VIVO</strong> agora:</p><ul>${items}</ul>`,
-        actions: [makeLinkBtn('painel.html', '⏱️ Abrir Painel', 'view_painel'), makeLinkBtn('telao.html', '📺 Abrir Telão', 'view_telao')]
+        html: `<p>${window.JIPIcons?JIPIcons.svg('dot_live',15):''} Encontrei <strong>${live.length} partida(s) AO VIVO</strong> agora:</p><ul>${items}</ul>`,
+        actions: [makeLinkBtn('painel.html', '⏱️ Abrir Painel', 'view_painel'), makeLinkBtn('telao.html', ' Abrir Telão', 'view_telao')]
       };
     }
 
@@ -494,15 +494,15 @@
         if (s.suspended) suspList.push({ ath: a, reason: s.reason });
       });
       if (!suspList.length) {
-        return { source: 'local', html: '<p>✅ Nenhum atleta está suspenso no momento.</p>' };
+        return { source: 'local', html: '<p> Nenhum atleta está suspenso no momento.</p>' };
       }
       const items = suspList.slice(0, 10).map((x) =>
         `<li><strong>#${esc(x.ath.number)} ${esc(x.ath.fullName)}</strong> (${esc(formatTeamLabel(state, x.ath.className, { short: true }))}) — ${esc(x.reason)}</li>`
       ).join('');
       return {
         source: 'local',
-        html: `<p>⛔ Encontrei <strong>${suspList.length} atleta(s) suspenso(s)</strong> (bloqueados automaticamente na Chamada):</p><ul>${items}</ul>`,
-        actions: [makeLinkBtn('admin.html', '🛡️ Gerenciar Suspensões', 'view_admin'), makeLinkBtn('times.html', '👥 Ver Times', 'view_times')]
+        html: `<p>${window.JIPIcons?JIPIcons.svg('ban',15):''} Encontrei <strong>${suspList.length} atleta(s) suspenso(s)</strong> (bloqueados automaticamente na Chamada):</p><ul>${items}</ul>`,
+        actions: [makeLinkBtn('admin.html', ' Gerenciar Suspensões', 'view_admin'), makeLinkBtn('times.html', ' Ver Times', 'view_times')]
       };
     }
 
@@ -510,15 +510,15 @@
     if (/sem arbitro|falta arbitro|sem juiz|escala de arbitragem/.test(qNorm)) {
       const noRef = (state.matches || []).filter((m) => (!m.referee || m.referee === 'A definir') && m.status !== 'finalizada');
       if (!noRef.length) {
-        return { source: 'local', html: '<p>✅ Todas as partidas programadas já possuem árbitro convocado!</p>' };
+        return { source: 'local', html: '<p> Todas as partidas programadas já possuem árbitro convocado!</p>' };
       }
       const items = noRef.slice(0, 8).map((m) =>
         `<li><strong>${esc(m.id)}</strong> • ${esc(m.modality)} (${esc(m.phase)}): ${esc(m.teamA)} × ${esc(m.teamB)} — ${esc(m.day.slice(5))} ${esc(m.time)} (${esc(m.venue)})</li>`
       ).join('');
       return {
         source: 'local',
-        html: `<p>📣 Há <strong>${noRef.length} partida(s) sem árbitro</strong> definido:</p><ul>${items}</ul>`,
-        actions: [makeLinkBtn('sala-de-vidro.html#arbitragem', '📣 Convocar Arbitragem', 'view_sala_vidro')]
+        html: `<p>${window.JIPIcons?JIPIcons.svg('megaphone',15):''} Há <strong>${noRef.length} partida(s) sem árbitro</strong> definido:</p><ul>${items}</ul>`,
+        actions: [makeLinkBtn('sala-de-vidro.html#arbitragem', ' Convocar Arbitragem', 'view_sala_vidro')]
       };
     }
 
@@ -532,11 +532,11 @@
       return {
         source: 'local',
         html: `
-          <p>🤝 <strong>Gincana Solidária (Art. 157º)</strong> — Total arrecadado: <strong>${totalKg.toFixed(1)} kg</strong></p>
+          <p>${window.JIPIcons?JIPIcons.svg('gincana',15):''} <strong>Gincana Solidária (Art. 157º)</strong> — Total arrecadado: <strong>${totalKg.toFixed(1)} kg</strong></p>
           <p><strong>Top 3 (6º/7º Ano):</strong><br>${fmt(top67)}</p>
           <p><strong>Top 3 (8º/9º Ano):</strong><br>${fmt(top89)}</p>
         `,
-        actions: [makeLinkBtn('classificacao.html', '🥇 Ver Gincana Completa', 'view_classificacao')]
+        actions: [makeLinkBtn('classificacao.html', ' Ver Gincana Completa', 'view_classificacao')]
       };
     }
 
@@ -548,7 +548,7 @@
         ? `<ul>${topGoals.map((r, i) => `<li><strong>${i + 1}º ${esc(r.fullName)}</strong> (${esc(r.team)} • ${esc(r.modality)}) — <strong>${r.points} ${esc(r.unitLabel)}</strong></li>`).join('')}</ul>`
         : '<p>Nenhum gol/ponto com atleta identificado ainda.</p>';
       const fpLine = fp.best67 || fp.best89
-        ? `<p>🤝 <strong>Líderes Troféu Fair Play (menos cartões):</strong> ${fp.best67 ? `6º/7º: <strong>${esc(fp.best67.className)}</strong> (${fp.best67.totalCards} cart.)` : ''} ${fp.best89 ? `• 8º/9º: <strong>${esc(fp.best89.className)}</strong> (${fp.best89.totalCards} cart.)` : ''}</p>`
+        ? `<p> <strong>Líderes Troféu Fair Play (menos cartões):</strong> ${fp.best67 ? `6º/7º: <strong>${esc(fp.best67.className)}</strong> (${fp.best67.totalCards} cart.)` : ''} ${fp.best89 ? `• 8º/9º: <strong>${esc(fp.best89.className)}</strong> (${fp.best89.totalCards} cart.)` : ''}</p>`
         : '';
       return {
         source: 'local',
@@ -562,15 +562,15 @@
       const all = computeGeneralStandings(state);
       const top67 = all.filter((r) => r.category === '6º/7º').slice(0, 3);
       const top89 = all.filter((r) => r.category === '8º/9º').slice(0, 3);
-      const fmt = (arr) => arr.map((r, i) => `${i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'} <strong>${esc(formatTeamLabel(state, r.className, { short: true }))}</strong> — ${r.totalPts} pts (${r.ouros}O / ${r.pratas}P / ${r.bronzes}B)`).join('<br>');
+      const fmt = (arr) => arr.map((r, i) => `${i === 0 ? '' : i === 1 ? '' : ''} <strong>${esc(formatTeamLabel(state, r.className, { short: true }))}</strong> — ${r.totalPts} pts (${r.ouros}O / ${r.pratas}P / ${r.bronzes}B)`).join('<br>');
       return {
         source: 'local',
         html: `
-          <p>🏆 <strong>Classificação Geral ao Vivo:</strong></p>
+          <p>${window.JIPIcons?JIPIcons.svg('trophy',15):''} <strong>Classificação Geral ao Vivo:</strong></p>
           <p><strong>Categoria 6º/7º Ano:</strong><br>${fmt(top67)}</p>
           <p><strong>Categoria 8º/9º Ano:</strong><br>${fmt(top89)}</p>
         `,
-        actions: [makeLinkBtn('classificacao.html', '🥇 Abrir Classificação', 'view_classificacao')]
+        actions: [makeLinkBtn('classificacao.html', ' Abrir Classificação', 'view_classificacao')]
       };
     }
 
@@ -595,20 +595,20 @@
       ` : '';
 
       const upHtml = upcoming.length
-        ? `<p><strong>Próximos / Ao Vivo (${upcoming.length}):</strong></p><ul>${upcoming.map((m) => `<li>${m.status === 'ao_vivo' ? '🔴 ' : '🕒 '}<strong>${esc(m.modality)}</strong>: ${esc(m.teamA)} × ${esc(m.teamB)} (${esc(m.day.slice(5))} ${esc(m.time)} • ${esc(m.venue)})</li>`).join('')}</ul>`
+        ? `<p><strong>Próximos / Ao Vivo (${upcoming.length}):</strong></p><ul>${upcoming.map((m) => `<li>${m.status === 'ao_vivo' ? ' ' : ' '}<strong>${esc(m.modality)}</strong>: ${esc(m.teamA)} × ${esc(m.teamB)} (${esc(m.day.slice(5))} ${esc(m.time)} • ${esc(m.venue)})</li>`).join('')}</ul>`
         : '';
 
       const recHtml = recent.length
         ? `<p><strong>Últimos resultados:</strong></p><ul>${recent.map((m) => {
             const pen = (m.penalties && m.penalties.active) ? evaluatePenaltyShootout(m.penalties, m.teamA, m.teamB, m.modality) : null;
-            return `<li>✓ <strong>${esc(m.modality)}</strong>: ${esc(m.teamA)} ${m.scoreA}×${m.scoreB} ${esc(m.teamB)}${pen ? ` (Pên ${pen.goalsA}×${pen.goalsB})` : ''}</li>`;
+            return `<li> <strong>${esc(m.modality)}</strong>: ${esc(m.teamA)} ${m.scoreA}×${m.scoreB} ${esc(m.teamB)}${pen ? ` (Pên ${pen.goalsA}×${pen.goalsB})` : ''}</li>`;
           }).join('')}</ul>`
         : '';
 
       return {
         source: 'local',
         html: `${jerseyCard}${upHtml}${recHtml || '<p>Nenhuma partida finalizada ainda para esta turma.</p>'}`,
-        actions: [makeLinkBtn('times.html', '👥 Ver Elenco', 'view_times'), makeLinkBtn('calendario.html', '🗓️ Ver Calendário', 'view_calendario')]
+        actions: [makeLinkBtn('times.html', ' Ver Elenco', 'view_times'), makeLinkBtn('calendario.html', ' Ver Calendário', 'view_calendario')]
       };
     }
 
@@ -618,12 +618,12 @@
         if (g.keys.some((k) => qNorm.includes(k))) {
           const regExtra = searchRegulation(qNorm, 1);
           const regBox = regExtra.length
-            ? `<div class="jip-ai-reg-quote"><strong>📖 ${esc(regExtra[0].num)} (${esc(regExtra[0].modality)}):</strong> ${esc(regExtra[0].text.slice(0, 260))}${regExtra[0].text.length > 260 ? '...' : ''}</div>`
+            ? `<div class="jip-ai-reg-quote"><strong> ${esc(regExtra[0].num)} (${esc(regExtra[0].modality)}):</strong> ${esc(regExtra[0].text.slice(0, 260))}${regExtra[0].text.length > 260 ? '...' : ''}</div>`
             : '';
           const btnPerm = (g.link && g.link.perm) || g.perm;
           return {
             source: 'local',
-            html: `<p><strong>💡 ${esc(g.title)}</strong></p><ol>${g.steps.map((s) => `<li>${s}</li>`).join('')}</ol>${regBox}`,
+            html: `<p><strong> ${esc(g.title)}</strong></p><ol>${g.steps.map((s) => `<li>${s}</li>`).join('')}</ol>${regBox}`,
             actions: g.link ? [makeLinkBtn(g.link.href, g.link.label, btnPerm)] : []
           };
         }
@@ -642,10 +642,10 @@
       return {
         source: 'local',
         html: `
-          <p>📣 <strong>Escala de ${esc(matchedRef.name)}</strong>: <strong>${refMatches.length}</strong> partidas no torneio (${refMatches.filter((m) => m.status === 'ao_vivo').length} ao vivo, ${refMatches.filter((m) => m.status === 'agendada').length} agendadas).</p>
-          ${pending.length ? `<ul>${pending.map((m) => `<li>${m.status === 'ao_vivo' ? '🔴 ' : '🕒 '}<strong>${esc(m.id)}</strong> ${esc(m.modality)}: ${esc(m.teamA)} × ${esc(m.teamB)} (${esc(m.day.slice(5))} ${esc(m.time)} • ${esc(m.venue)})</li>`).join('')}</ul>` : '<p>Todas as partidas escaladas já foram encerradas.</p>'}
+          <p> <strong>Escala de ${esc(matchedRef.name)}</strong>: <strong>${refMatches.length}</strong> partidas no torneio (${refMatches.filter((m) => m.status === 'ao_vivo').length} ao vivo, ${refMatches.filter((m) => m.status === 'agendada').length} agendadas).</p>
+          ${pending.length ? `<ul>${pending.map((m) => `<li>${m.status === 'ao_vivo' ? ' ' : ' '}<strong>${esc(m.id)}</strong> ${esc(m.modality)}: ${esc(m.teamA)} × ${esc(m.teamB)} (${esc(m.day.slice(5))} ${esc(m.time)} • ${esc(m.venue)})</li>`).join('')}</ul>` : '<p>Todas as partidas escaladas já foram encerradas.</p>'}
         `,
-        actions: [makeLinkBtn('sala-de-vidro.html#arbitragem', '📣 Escala de Arbitragem', 'view_sala_vidro')]
+        actions: [makeLinkBtn('sala-de-vidro.html#arbitragem', ' Escala de Arbitragem', 'view_sala_vidro')]
       };
     }
 
@@ -657,12 +657,12 @@
       if (found.length) {
         const items = found.map((a) => {
           const s = getAthleteSuspensionStatus(a, state.matches, state.suspensions);
-          return `<li><strong>#${esc(a.number)} ${esc(a.fullName)}</strong> (${esc(formatTeamLabel(state, a.className, { short: true }))}) • ${esc((a.modalities || []).join(', ') || 'Sem modalidade')} ${s.suspended ? '— <strong style="color:#DC2626;">⛔ SUSPENSO</strong>' : '— ✓ Regular'}</li>`;
+          return `<li><strong>#${esc(a.number)} ${esc(a.fullName)}</strong> (${esc(formatTeamLabel(state, a.className, { short: true }))}) • ${esc((a.modalities || []).join(', ') || 'Sem modalidade')} ${s.suspended ? '— <strong style="color:#DC2626;"> SUSPENSO</strong>' : '— Regular'}</li>`;
         }).join('');
         return {
           source: 'local',
-          html: `<p>👥 Encontrei <strong>${found.length}</strong> atleta(s) para <em>"${esc(term)}"</em>:</p><ul>${items}</ul>`,
-          actions: [makeLinkBtn('times.html', '👥 Abrir Times', 'view_times')]
+          html: `<p>${window.JIPIcons?JIPIcons.svg('users',15):''} Encontrei <strong>${found.length}</strong> atleta(s) para <em>"${esc(term)}"</em>:</p><ul>${items}</ul>`,
+          actions: [makeLinkBtn('times.html', ' Abrir Times', 'view_times')]
         };
       }
     }
@@ -672,14 +672,14 @@
     if (regHits.length) {
       const boxes = regHits.map((r) => `
         <div class="jip-ai-reg-quote">
-          <strong>📖 ${esc(r.num)} • ${esc(r.modality)}</strong>
+          <strong>${window.JIPIcons?JIPIcons.svg('book',15):''} ${esc(r.num)} • ${esc(r.modality)}</strong>
           <div>${esc(r.text.slice(0, 320))}${r.text.length > 320 ? '...' : ''}</div>
         </div>
       `).join('');
       return {
         source: 'local',
         html: `<p>Encontrei no <strong>Regulamento Oficial do JIP 2027</strong>:</p>${boxes}`,
-        actions: [makeLinkBtn(`regulamento.html?q=${encodeURIComponent(question)}`, '📖 Ver no Regulamento', 'view_hub')]
+        actions: [makeLinkBtn(`regulamento.html?q=${encodeURIComponent(question)}`, ' Ver no Regulamento', 'view_hub')]
       };
     }
 
@@ -694,7 +694,7 @@
           <li><em>"Regra do cartão azul"</em>, <em>"Artigo 21"</em> ou <em>"Como usar o modo pênaltis?"</em></li>
         </ul>
       `,
-      actions: [makeLinkBtn('regulamento.html', '📖 Consultar Regulamento', 'view_hub')]
+      actions: [makeLinkBtn('regulamento.html', ' Consultar Regulamento', 'view_hub')]
     };
   }
 
@@ -909,12 +909,12 @@
     const st = isGeminiActiveNow();
     if (st.active) {
       pill.textContent = st.via === 'server'
-        ? `✨ Gemini Servidor (${st.model})`
-        : `✨ Gemini (${st.model})`;
+        ? ` Gemini Servidor (${st.model})`
+        : ` Gemini (${st.model})`;
       pill.style.background = 'rgba(16,185,129,0.22)';
       pill.style.color = '#A7F3D0';
     } else {
-      pill.textContent = '⚡ Motor Local Offline';
+      pill.textContent = ' Motor Local Offline';
       pill.style.background = 'rgba(56,189,248,0.2)';
       pill.style.color = '#BAE6FD';
     }
@@ -931,7 +931,7 @@
     fab.className = 'jip-ai-fab no-print';
     fab.setAttribute('aria-label', 'Abrir Poli — Assistente IA JIP 2027');
     fab.title = 'Poli — Assistente IA JIP 2027 (Alt + J)';
-    fab.innerHTML = '<span>✨</span><span class="jip-ai-fab-label">Poli</span>';
+    fab.innerHTML = '<span></span><span class="jip-ai-fab-label">Poli</span>';
     document.body.appendChild(fab);
 
     const drawer = document.createElement('section');
@@ -941,12 +941,12 @@
     drawer.innerHTML = `
       <header class="jip-ai-head">
         <div>
-          <div style="font-weight:900;font-size:0.98rem;">✨ Poli — Assistente JIP 2027</div>
-          <span id="jipAiModePill" class="jip-ai-mode-pill">⚡ Motor Local Offline</span>
+          <div style="font-weight:900;font-size:0.98rem;">${window.JIPIcons?JIPIcons.svg('sparkles',15):''} Poli — Assistente JIP 2027</div>
+          <span id="jipAiModePill" class="jip-ai-mode-pill">${window.JIPIcons?JIPIcons.svg('zap',15):''} Motor Local Offline</span>
         </div>
         <div class="flex-row" style="gap:0.35rem;">
-          <button type="button" class="btn btn-xs btn-outline" id="jipAiClear" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);" title="Limpar conversa">🧹</button>
-          <button type="button" class="btn btn-xs btn-outline" id="jipAiClose" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.25);">✕</button>
+          <button type="button" class="btn btn-xs btn-outline" id="jipAiClear" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);" title="Limpar conversa"></button>
+          <button type="button" class="btn btn-xs btn-outline" id="jipAiClose" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.25);">${window.JIPIcons?JIPIcons.svg('close',15):''}</button>
         </div>
       </header>
 
@@ -955,7 +955,7 @@
 
       <form class="jip-ai-form" id="jipAiForm">
         <input id="jipAiInput" class="input" type="text" placeholder="Pergunte à Poli sobre regras, jogos, turmas ou operação..." autocomplete="off" required>
-        <button type="submit" class="btn btn-primary" id="jipAiSend">➤</button>
+        <button type="submit" class="btn btn-primary" id="jipAiSend">${window.JIPIcons?JIPIcons.svg('info',15):''}</button>
       </form>
     `;
     document.body.appendChild(drawer);
@@ -975,7 +975,7 @@
         msgBox.innerHTML = `
           <div class="jip-ai-msg bot">
             <div class="jip-ai-bubble">
-              <p>Olá, <strong>${esc(sess.name.split(' ')[0])}</strong>! 👋 Eu sou a <strong>Poli</strong>.</p>
+              <p>Olá, <strong>${esc(sess.name.split(' ')[0])}</strong>! Eu sou a <strong>Poli</strong>.</p>
               <p>Pergunte qualquer dúvida sobre o <strong>Regulamento (158 artigos)</strong>, <strong>jogos ao vivo</strong>, <strong>Score &amp; turmas</strong>, <strong>suspensões</strong> ou <strong>como operar o sistema</strong>.</p>
             </div>
           </div>
@@ -987,7 +987,7 @@
           <div class="jip-ai-bubble">
             ${m.who === 'user' ? esc(m.text) : m.html}
             ${m.actions && m.actions.length ? `<div class="jip-ai-actions">${m.actions.filter(Boolean).join('')}</div>` : ''}
-            ${m.who === 'bot' ? `<div class="jip-ai-src">${m.source === 'gemini' ? '✨ Poli • Gemini API + Regulamento & dados ao vivo' : '⚡ Poli • Busca instantânea local'}</div>` : ''}
+            ${m.who === 'bot' ? `<div class="jip-ai-src">${m.source === 'gemini' ? ' Poli • Gemini API + Regulamento & dados ao vivo' : ' Poli • Busca instantânea local'}</div>` : ''}
           </div>
         </div>
       `).join('');
@@ -1003,7 +1003,7 @@
 
       const typing = document.createElement('div');
       typing.className = 'jip-ai-msg bot';
-      typing.innerHTML = '<div class="jip-ai-bubble"><em>🔎 Pesquisando no sistema e regulamento...</em></div>';
+      typing.innerHTML = '<div class="jip-ai-bubble"><em> Pesquisando no sistema e regulamento...</em></div>';
       msgBox.appendChild(typing);
       msgBox.scrollTop = msgBox.scrollHeight;
 

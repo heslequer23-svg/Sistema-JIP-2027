@@ -14,7 +14,7 @@
       code: '1',
       title: '1. Orientações Gerais',
       shortLabel: 'Orientações Gerais',
-      icon: '📌',
+      icon: '',
       group: 'geral',
       modalityId: null,
       articles: [
@@ -51,7 +51,7 @@
       code: '2',
       title: '2. Regras Gerais',
       shortLabel: 'Regras Gerais',
-      icon: '📋',
+      icon: '',
       group: 'geral',
       modalityId: null,
       articles: [
@@ -217,7 +217,7 @@
       code: '3',
       title: '3. Disciplina e Comportamento durante o JIP',
       shortLabel: 'Disciplina & Conduta',
-      icon: '⚖️',
+      icon: '',
       group: 'geral',
       modalityId: null,
       articles: [
@@ -264,7 +264,7 @@
       code: '4.1',
       title: '4.1 Voleibol',
       shortLabel: 'Voleibol',
-      icon: '🏐',
+      icon: '',
       group: 'Coletiva',
       modalityId: 'Voleibol',
       intro: 'As regras do campeonato seguirão as normas da modalidade segundo a Confederação Brasileira de Voleibol — CBV, salvo algumas alterações para melhor adequação, conforme os artigos a seguir.',
@@ -320,7 +320,7 @@
       code: '4.2',
       title: '4.2 Futebol Society',
       shortLabel: 'Futebol Society',
-      icon: '⚽',
+      icon: '',
       group: 'Coletiva',
       modalityId: 'Futebol Society',
       articles: [
@@ -370,7 +370,7 @@
       code: '4.3',
       title: '4.3 Handebol',
       shortLabel: 'Handebol',
-      icon: '🤾',
+      icon: '',
       group: 'Coletiva',
       modalityId: 'Handebol',
       articles: [
@@ -415,7 +415,7 @@
       code: '4.4',
       title: '4.4 Basquetebol',
       shortLabel: 'Basquetebol',
-      icon: '🏀',
+      icon: '',
       group: 'Coletiva',
       modalityId: 'Basquetebol',
       articles: [
@@ -458,7 +458,7 @@
       code: '4.5',
       title: '4.5 Tênis de Mesa',
       shortLabel: 'Tênis de Mesa',
-      icon: '🏓',
+      icon: '',
       group: 'Individual',
       modalityId: 'Tênis de Mesa',
       articles: [
@@ -484,7 +484,7 @@
       code: '4.6',
       title: '4.6 Cubo Mágico',
       shortLabel: 'Cubo Mágico',
-      icon: '🧊',
+      icon: '',
       group: 'Individual',
       modalityId: 'Cubo Mágico',
       articles: [
@@ -501,7 +501,7 @@
       code: '4.7',
       title: '4.7 Xadrez',
       shortLabel: 'Xadrez',
-      icon: '♟️',
+      icon: '',
       group: 'Individual',
       modalityId: 'Xadrez',
       articles: [
@@ -518,7 +518,7 @@
       code: '4.8',
       title: '4.8 FIFA (FC 26)',
       shortLabel: 'FIFA (FC)',
-      icon: '🎮',
+      icon: '',
       group: 'E-sports',
       modalityId: 'FIFA',
       articles: [
@@ -537,7 +537,7 @@
       code: '4.9',
       title: '4.9 Just Dance',
       shortLabel: 'Just Dance',
-      icon: '🕺',
+      icon: '',
       group: 'E-sports',
       modalityId: 'Just Dance',
       articles: [
@@ -553,7 +553,7 @@
       code: '4.10',
       title: '4.10 Dança',
       shortLabel: 'Dança',
-      icon: '💃',
+      icon: '',
       group: 'Cultural',
       modalityId: 'Dança',
       articles: [
@@ -580,7 +580,7 @@
       code: '4.11',
       title: '4.11 Canto',
       shortLabel: 'Canto',
-      icon: '🎤',
+      icon: '',
       group: 'Cultural',
       modalityId: 'Canto',
       articles: [
@@ -595,7 +595,7 @@
       code: '4.12',
       title: '4.12 Instrumento',
       shortLabel: 'Instrumento',
-      icon: '🎸',
+      icon: '',
       group: 'Cultural',
       modalityId: 'Instrumento',
       articles: [
@@ -610,7 +610,7 @@
       code: '4.13',
       title: '4.13 Quizz',
       shortLabel: 'Quizz',
-      icon: '🧠',
+      icon: '',
       group: 'Individual',
       modalityId: 'Quizz',
       articles: [
@@ -627,7 +627,7 @@
       code: '4.14',
       title: '4.14 Queimada',
       shortLabel: 'Queimada',
-      icon: '🔥',
+      icon: '',
       group: 'Coletiva',
       modalityId: 'Queimada',
       articles: [
@@ -653,7 +653,7 @@
       code: '4.15',
       title: '4.15 Gincana Solidária',
       shortLabel: 'Gincana Solidária',
-      icon: '🥫',
+      icon: '',
       group: 'Social',
       modalityId: null,
       articles: [
@@ -695,7 +695,7 @@
       code: '4.17',
       title: '4.17 Classificação Geral e Tabela de Pontos',
       shortLabel: 'Tabela de Pontos',
-      icon: '🥇',
+      icon: '',
       group: 'geral',
       modalityId: null,
       articles: [

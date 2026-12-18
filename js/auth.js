@@ -159,63 +159,63 @@
   const ACCESS_CATEGORIES = [
     {
       id: 'hub_consulta',
-      icon: '🏠',
+      icon: 'home',
       label: 'Início, Súmulas, Regulamento & Telão',
       desc: 'Hub operacional, regulamento oficial completo, súmulas A4 e Modo Telão',
       perms: ['view_hub', 'view_sumulas', 'view_telao']
     },
     {
       id: 'times',
-      icon: '👥',
+      icon: 'users',
       label: 'Times, Camisas & Convocação',
       desc: 'Consultar/editar elencos, identidade visual das 19 turmas e convocações',
       perms: ['view_times', 'edit_times']
     },
     {
       id: 'calendario',
-      icon: '🗓️',
+      icon: 'calendar',
       label: 'Calendário & Quadras',
       desc: 'Visualizar grade semanal e remanejar jogos arrastar/soltar',
       perms: ['view_calendario', 'schedule_drag']
     },
     {
       id: 'chaveamento',
-      icon: '🏆',
+      icon: 'trophy',
       label: 'Chaveamento & Placares',
       desc: 'Gerir competições, grupos, Art. 13º, Art. 21º e placar rápido',
       perms: ['view_chaveamento', 'edit_brackets']
     },
     {
       id: 'classificacao',
-      icon: '🥇',
+      icon: 'medal_gold',
       label: 'Classificação & Gincana',
       desc: 'Ranking geral, Gincana Solidária, pódios e boletim P+',
       perms: ['view_classificacao', 'edit_gincana', 'export_boletim']
     },
     {
       id: 'arbitragem',
-      icon: '⏱️',
+      icon: 'clock',
       label: 'Painel do Árbitro (Quadra)',
       desc: 'Checklist pré-jogo, cronômetro, placar, cartões e assinaturas nas partidas convocadas',
       perms: ['view_painel', 'referee_assigned']
     },
     {
       id: 'inscricoes',
-      icon: '📥',
+      icon: 'download',
       label: 'Inscrições & Planilha',
       desc: 'Cadastro manual e importação/exportação em lote via planilha (Excel/CSV)',
       perms: ['view_inscricoes', 'manage_json']
     },
     {
       id: 'sala_vidro',
-      icon: '🏢',
+      icon: 'arena',
       label: 'Sala de Vidro (Esportes, Locais, Arbitragem & Analytics)',
       desc: 'Criar esportes, modalidades e locais, remanejar arenas, convocar arbitragem, decretar W.O. e acompanhar o dashboard Analytics',
       perms: ['view_sala_vidro', 'view_analytics', 'manage_catalog', 'relocate_venues', 'assign_referees', 'referee_all']
     },
     {
       id: 'administracao',
-      icon: '🛡️',
+      icon: 'shield',
       label: 'Admin Master & Auditoria',
       desc: 'Backups, reset, exclusões, retificação de súmulas, Analytics completo e contas RBAC',
       perms: ['view_admin', 'view_analytics', 'manage_backup', 'delete_records', 'rectify_sumula', 'referee_all']
@@ -701,14 +701,14 @@
                 <div style="font-size:0.74rem;color:#93C5FD;">Senha pessoal criptografada • Sessão protegida</div>
               </div>
             </div>
-            <button type="button" class="btn btn-sm btn-outline" id="btnCloseAccountModal" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.25);">✕</button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnCloseAccountModal" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.25);">${window.JIPIcons?JIPIcons.svg('close',15):''}</button>
           </div>
           <div class="modal-body">
             <div id="acctSummaryBox" style="background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:0.85rem;margin-bottom:1rem;"></div>
 
             <form id="acctChangePassForm" autocomplete="off">
               <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;color:var(--navy-900);margin-bottom:0.6rem;">
-                🔒 Alterar Minha Senha Pessoal
+                 Alterar Minha Senha Pessoal
               </div>
               <div class="field mb-2">
                 <label for="acctCurPass">Senha Atual</label>
@@ -725,12 +725,12 @@
                 </div>
               </div>
               <div id="acctPassError" class="alert alert-danger" style="display:none;padding:0.5rem 0.75rem;font-size:0.8rem;"></div>
-              <button type="submit" class="btn btn-primary" id="btnAcctSavePass" style="width:100%;">💾 Atualizar Minha Senha</button>
+              <button type="submit" class="btn btn-primary" id="btnAcctSavePass" style="width:100%;">${window.JIPIcons?JIPIcons.svg('save',15):''} Atualizar Minha Senha</button>
             </form>
 
             <div style="border-top:1px solid var(--border);margin-top:1rem;padding-top:0.85rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
               <span class="text-muted" style="font-size:0.74rem;">Encerre sempre ao deixar um tablet compartilhado.</span>
-              <button type="button" class="btn btn-sm btn-danger" id="btnAcctLogout">🚪 Sair da Conta</button>
+              <button type="button" class="btn btn-sm btn-danger" id="btnAcctLogout">${window.JIPIcons?JIPIcons.svg('info',15):''} Sair da Conta</button>
             </div>
           </div>
         </div>
@@ -768,7 +768,7 @@
         btn.textContent = '⏳ Salvando...';
         const res = await changeMyPassword(cur, next);
         btn.disabled = false;
-        btn.textContent = '💾 Atualizar Minha Senha';
+        btn.textContent = ' Atualizar Minha Senha';
 
         if (!res.ok) {
           errBox.textContent = res.error || 'Erro ao atualizar senha.';
@@ -792,7 +792,7 @@
         <span class="role-badge role-${escapeHtml(sess.role)}">${escapeHtml(sess.roleLabel)}</span>
       </div>
       <div style="font-size:0.74rem;color:var(--text-muted);margin-top:0.45rem;">
-        ✓ Sessão autenticada pelo servidor • ${cats.length}/${ACCESS_CATEGORIES.length} módulos liberados
+         Sessão autenticada pelo servidor • ${cats.length}/${ACCESS_CATEGORIES.length} módulos liberados
       </div>
     `;
 
@@ -900,7 +900,7 @@
       const main = document.querySelector('main.container') || document.body;
       main.innerHTML = `
         <div class="card" style="max-width:620px;margin:3rem auto;text-align:center;padding:2.25rem;">
-          <div style="font-size:2.8rem;margin-bottom:0.5rem;">🛡️</div>
+          <div style="font-size:2.8rem;margin-bottom:0.5rem;">${window.JIPIcons?JIPIcons.svg('shield',15):''}</div>
           <h2 style="margin:0;color:var(--navy-900);">Acesso Restrito pelo Controle RBAC</h2>
           <p class="text-muted" style="margin:0.75rem 0 1.4rem;">
             Seu perfil atual (<strong>${escapeHtml(sess.roleLabel)}</strong>) não tem permissão para acessar esta tela.
@@ -910,7 +910,7 @@
             <a href="${sess.role === 'arbitro' ? 'painel.html' : 'index.html'}" class="btn btn-primary">
               ${sess.role === 'arbitro' ? 'Ir para Painel do Árbitro' : 'Voltar ao Início'}
             </a>
-            <button type="button" class="btn btn-outline" id="btnLogoutDenied">🚪 Sair / Trocar Conta</button>
+            <button type="button" class="btn btn-outline" id="btnLogoutDenied">${window.JIPIcons?JIPIcons.svg('info',15):''} Sair / Trocar Conta</button>
           </div>
         </div>
       `;
@@ -934,7 +934,7 @@
       banner.id = 'orientadorReadOnlyBanner';
       banner.className = 'alert alert-info no-print';
       banner.style.cssText = 'margin-bottom:1rem;font-size:0.82rem;padding:0.55rem 0.9rem;display:flex;align-items:center;justify-content:space-between;gap:0.5rem;';
-      banner.innerHTML = '<span>👁️ <strong>Modo Consultivo (Somente Leitura — Orientador):</strong> você pode navegar e consultar os dados desta área, mas alterações, cadastros e exclusões estão desabilitados.</span>';
+      banner.innerHTML = '<span> <strong>Modo Consultivo (Somente Leitura — Orientador):</strong> você pode navegar e consultar os dados desta área, mas alterações, cadastros e exclusões estão desabilitados.</span>';
       main.insertBefore(banner, main.firstChild);
     }
 
@@ -956,7 +956,7 @@
         if (SAFE_WORDS.test(txt) && !MUTATION_WORDS.test(txt)) return;
         const isMutation = MUTATION_WORDS.test(txt) ||
           /^[+\-]\s*\d/.test(txt) ||
-          txt === '🗑️' || txt === '✏️' || txt.includes('🗑️') || txt.includes('W.O.') ||
+          txt === '' || txt === '' || txt.includes('') || txt.includes('W.O.') ||
           btn.hasAttribute('data-quick-score') ||
           btn.hasAttribute('data-del-athlete') ||
           btn.hasAttribute('data-edit-team') ||

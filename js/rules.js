@@ -571,10 +571,10 @@
     if (modalityName === 'Futebol Society') {
       return {
         enabled: true,
-        icon: '⚽',
+        icon: '',
         title: 'Disputa de Pênaltis',
         shortLabel: 'Pênaltis',
-        btnLabel: '⚽ Modo Pênaltis',
+        btnLabel: ' Modo Pênaltis',
         regularKicks: 4,
         alternateGender: true,
         suddenDeathFromStart: false,
@@ -584,10 +584,10 @@
     if (modalityName === 'Handebol') {
       return {
         enabled: true,
-        icon: '🤾',
+        icon: '',
         title: 'Tiros Livres de 7 Metros',
         shortLabel: '7 Metros',
-        btnLabel: '🤾 Tiros de 7m',
+        btnLabel: ' Tiros de 7m',
         regularKicks: 4,
         alternateGender: true,
         suddenDeathFromStart: false,
@@ -597,10 +597,10 @@
     if (modalityName === 'Basquetebol') {
       return {
         enabled: true,
-        icon: '🏀',
+        icon: '',
         title: 'Lances Livres Alternados',
         shortLabel: 'Lances Livres',
-        btnLabel: '🏀 Lances Livres',
+        btnLabel: ' Lances Livres',
         regularKicks: 4,
         alternateGender: true,
         suddenDeathFromStart: true,
@@ -610,10 +610,10 @@
     if (modalityName === 'FIFA') {
       return {
         enabled: true,
-        icon: '🎮',
+        icon: '',
         title: 'Disputa de Pênaltis (FIFA)',
         shortLabel: 'Pênaltis',
-        btnLabel: '⚽ Modo Pênaltis',
+        btnLabel: ' Modo Pênaltis',
         regularKicks: 5,
         alternateGender: false,
         suddenDeathFromStart: false,
@@ -622,10 +622,10 @@
     }
     return {
       enabled: false,
-      icon: '⚽',
+      icon: '',
       title: 'Disputa de Pênaltis',
       shortLabel: 'Pênaltis',
-      btnLabel: '⚽ Modo Pênaltis',
+      btnLabel: ' Modo Pênaltis',
       regularKicks: 4,
       alternateGender: true,
       suddenDeathFromStart: false,
@@ -1206,14 +1206,14 @@
   };
 
   const AWARD_PRESETS = [
-    { id: 'artilheiro', icon: '⚽', label: 'Artilheiro(a)', autoHint: 'scorer' },
-    { id: 'cestinha', icon: '🏀', label: 'Cestinha (Basquete)', autoHint: 'basketball' },
+    { id: 'artilheiro', icon: '', label: 'Artilheiro(a)', autoHint: 'scorer' },
+    { id: 'cestinha', icon: '', label: 'Cestinha (Basquete)', autoHint: 'basketball' },
     { id: 'mvp', icon: '⭐', label: 'MVP / Melhor Atleta', autoHint: 'mvp' },
-    { id: 'melhor_goleiro', icon: '🧤', label: 'Melhor Goleiro(a)', autoHint: 'defense' },
-    { id: 'revelacao', icon: '🌟', label: 'Atleta Revelação', autoHint: 'manual' },
-    { id: 'fair_play_ind', icon: '🤝', label: 'Destaque Fair Play Individual', autoHint: 'manual' },
-    { id: 'melhor_torcida', icon: '📣', label: 'Melhor Torcida / Espírito Olímpico', autoHint: 'team' },
-    { id: 'personalizado', icon: '🏅', label: 'Premiação Especial / Personalizada', autoHint: 'manual' }
+    { id: 'melhor_goleiro', icon: '', label: 'Melhor Goleiro(a)', autoHint: 'defense' },
+    { id: 'revelacao', icon: '', label: 'Atleta Revelação', autoHint: 'manual' },
+    { id: 'fair_play_ind', icon: '', label: 'Destaque Fair Play Individual', autoHint: 'manual' },
+    { id: 'melhor_torcida', icon: '', label: 'Melhor Torcida / Espírito Olímpico', autoHint: 'team' },
+    { id: 'personalizado', icon: '', label: 'Premiação Especial / Personalizada', autoHint: 'manual' }
   ];
 
   function getScoreUnitLabel(modality) {

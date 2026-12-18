@@ -7,7 +7,7 @@
   const boot = await window.JIPAuth.bootPage({ pageFile: 'admin.html', requiredPerm: 'view_analytics' });
   if (!boot.allowed) return;
 
-  const { escapeHtml, toast, downloadFile, can, ACCESS_CATEGORIES, ROLE_PRESETS, getUserCategories, apiFetch } = window.JIPAuth;
+  const { escapeHtml, toast, downloadFile, can, ACCESS_CATEGORIES, ROLE_PRESETS, getUserCategories, apiFetch, buildExcelWorkbookXml } = window.JIPAuth;
   const {
     getAthleteSuspensionStatus, sanitizeHexColor, sanitizeImageDataUrl,
     TURMAS, MODALIDADES, EVENT_DAYS, validatePreGameLineup
@@ -1259,6 +1259,43 @@
     renderBackupCenter();
   }
 
+  const btnExportAuditXls = document.getElementById('btnExportAuditXls');
+  if (btnExportAuditXls) {
+    btnExportAuditXls.addEventListener('click', () => {
+      const state = window.JIPDB.getState();
+      const logs = [...(state.auditLogs || [])].reverse();
+      const nowStr = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const rows = logs.map((l) => [
+        new Date(l.timestamp).toLocaleString('pt-BR'),
+        l.actor || '—',
+        l.role || '—',
+        l.action || '—',
+        l.details || '—'
+      ]);
+      const xml = buildExcelWorkbookXml([
+        {
+          name: 'Logs de Auditoria',
+          title: 'JIP 2027 — TRILHA OFICIAL DE LOGS DE AUDITORIA (COLÉGIO POLIEDRO)',
+          subtitle: `Emitido em ${nowStr} • ${rows.length} registro(s) • Use os filtros na linha 4 para conferir por Operador, Perfil ou Ação.`,
+          blocks: [
+            { title: 'BLOCO 1 — RESPONSÁVEL & DATA', span: 3, style: 'blue' },
+            { title: 'BLOCO 2 — AÇÃO & DETALHES', span: 2, style: 'green' }
+          ],
+          columns: [
+            { header: 'Data / Hora', width: 125, align: 'center' },
+            { header: 'Operador', width: 175, align: 'left' },
+            { header: 'Perfil', width: 95, align: 'center' },
+            { header: 'Ação', width: 155, align: 'center' },
+            { header: 'Detalhes do Registro', width: 340, align: 'left' }
+          ],
+          rows
+        }
+      ]);
+      downloadFile(`auditoria-jip2027-${new Date().toISOString().slice(0, 10)}.xls`, xml, 'application/vnd.ms-excel;charset=utf-8');
+      toast(`Auditoria em blocos (.XLS) com ${rows.length} registro(s) exportada!`, 'success');
+    });
+  }
+
   // =========================================================================
   // CENTRAL AVANÇADA DE BACKUP, SNAPSHOTS, PRÉVIA SELETIVA & SERVIDOR LOCAL
   // =========================================================================
@@ -1422,7 +1459,7 @@
     try {
       const res = await apiFetch('/api/backups/list');
       if (!res.ok) throw new Error('Servidor indisponível');
-      const data = await res.json();
+      const data = res.data || {};
       const list = Array.isArray(data.backups) ? data.backups : [];
       statusChip.textContent = `🟢 ${list.length} arquivo(s) em disco`;
       if (btnSave) btnSave.disabled = false;
@@ -1460,7 +1497,7 @@
               method: 'POST',
               body: JSON.stringify({ filename: fname, mode: 'full' })
             });
-            const d = await r.json().catch(() => ({}));
+            const d = r.data || {};
             if (!r.ok) return toast(d.error || 'Falha ao restaurar backup do servidor.', 'error');
             if (d.snapshot) {
               await window.JIPDB.replaceAllState(d.snapshot);
@@ -1480,7 +1517,7 @@
               method: 'POST',
               body: JSON.stringify({ filename: fname })
             });
-            const d = await r.json().catch(() => ({}));
+            const d = r.data || {};
             if (!r.ok) return toast(d.error || 'Erro ao excluir arquivo do servidor.', 'error');
             toast(`Arquivo "${fname}" excluído do servidor.`, 'warn');
             await loadServerBackups(false);
@@ -1564,7 +1601,7 @@
         method: 'POST',
         body: JSON.stringify({ label: cleanLabel, kind: 'manual', snapshot: window.JIPDB.getState() })
       });
-      const d = await r.json().catch(() => ({}));
+      const d = r.data || {};
       if (!r.ok) return toast(d.error || 'Erro ao gravar backup no servidor.', 'error');
       toast(`Backup salvo em data/backups/${d.backup.filename} (${d.backup.sizeKb} KB)!`, 'success');
       await loadServerBackups(false);
@@ -1811,7 +1848,7 @@
       try {
         const res = await apiFetch('/api/ai/config');
         if (res.ok) {
-          const srv = await res.json();
+          const srv = res.data || {};
           serverAiAvailable = true;
           serverAiHasKey = Boolean(srv.hasKey);
           modeSel.value = srv.enabled && srv.hasKey ? 'hybrid' : 'offline';
@@ -1829,14 +1866,14 @@
 
     let cfg = { enabled: false, apiKey: '', model: 'gemini-4-hydrogen' };
     try {
-      const raw = localStorage.getItem('jip2027_gemini_cfg_v1');
+      const raw = sessionStorage.getItem('jip2027_gemini_cfg_v1') || localStorage.getItem('jip2027_gemini_cfg_v1');
       if (raw) cfg = { ...cfg, ...JSON.parse(raw) };
     } catch (_) {}
     modeSel.value = cfg.enabled && cfg.apiKey ? 'hybrid' : 'offline';
     modelSel.value = cfg.model || 'gemini-4-hydrogen';
     keyInp.value = cfg.apiKey || '';
-    keyInp.placeholder = 'AIza... (salva apenas neste navegador)';
-    if (keyLabel) keyLabel.textContent = 'Chave Gemini API (local neste navegador)';
+    keyInp.placeholder = 'AIza... (salva apenas nesta sessão)';
+    if (keyLabel) keyLabel.textContent = 'Chave Gemini API (sessão atual)';
     if (chip) {
       chip.textContent = cfg.enabled && cfg.apiKey ? `✨ Gemini (${cfg.model})` : '⚡ Modo Local Offline';
     }
@@ -1859,7 +1896,7 @@
             method: 'POST',
             body: JSON.stringify({ enabled, model, apiKey })
           });
-          const d = await r.json().catch(() => ({}));
+          const d = r.data || {};
           if (!r.ok) return toast(d.error || 'Erro ao salvar configuração Gemini no servidor.', 'error');
           if (window.JIPAssistant && window.JIPAssistant.refreshServerAiStatus) {
             await window.JIPAssistant.refreshServerAiStatus();
@@ -1907,7 +1944,7 @@
               testApiKey: apiKey || ''
             })
           });
-          const d = await r.json().catch(() => ({}));
+          const d = r.data || {};
           if (!r.ok || !d.ok) throw new Error(d.error || `HTTP ${r.status}`);
           reply = d.text || 'Conectado!';
         } else {
@@ -1929,6 +1966,7 @@
   const btnClearAi = document.getElementById('btnClearAiKey');
   if (btnClearAi) {
     btnClearAi.addEventListener('click', async () => {
+      sessionStorage.removeItem('jip2027_gemini_cfg_v1');
       localStorage.removeItem('jip2027_gemini_cfg_v1');
       if (serverAiAvailable) {
         try {

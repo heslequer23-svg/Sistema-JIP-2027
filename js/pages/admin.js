@@ -1916,7 +1916,11 @@
       if (window.JIPAssistant && window.JIPAssistant.saveGeminiConfig) {
         window.JIPAssistant.saveGeminiConfig(saved);
       } else {
-        localStorage.setItem('jip2027_gemini_cfg_v1', JSON.stringify(saved));
+        try {
+          if (saved.apiKey) sessionStorage.setItem('jip2027_gemini_cfg_v1', JSON.stringify(saved));
+          else sessionStorage.removeItem('jip2027_gemini_cfg_v1');
+          localStorage.removeItem('jip2027_gemini_cfg_v1');
+        } catch (_) {}
       }
       await loadAiConfigForm();
       toast(saved.enabled ? `✅ Poli conectada ao Gemini (${model}) neste navegador!` : 'Poli configurada em Modo Local 100% Offline!', 'success');

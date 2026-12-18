@@ -304,7 +304,7 @@
 
   let isPushing = false;
   let queuedPush = null;
-  const SYNC_SECTIONS = ['athletes', 'catalog', 'teamProfiles', 'gincana', 'podiums', 'awards', 'suspensions', 'servedSuspensions'];
+  const SYNC_SECTIONS = ['athletes', 'catalog', 'teamProfiles', 'gincana', 'gincanaEntries', 'podiums', 'awards', 'suspensions', 'servedSuspensions'];
   let lastSyncedMatchJsonMap = new Map();
   let lastSyncedSectionJsonMap = new Map();
 

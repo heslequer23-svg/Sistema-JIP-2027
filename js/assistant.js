@@ -36,7 +36,7 @@
     try {
       const res = await window.JIPAuth.apiFetch('/api/ai/config');
       if (res.ok) {
-        const d = await res.json();
+        const d = res.data || {};
         serverAiStatus = {
           checked: true,
           available: true,
@@ -68,7 +68,15 @@
 
   function getGeminiConfig() {
     try {
-      const raw = localStorage.getItem(GEMINI_CFG_KEY);
+      let raw = sessionStorage.getItem(GEMINI_CFG_KEY);
+      if (!raw) {
+        const legacy = localStorage.getItem(GEMINI_CFG_KEY);
+        if (legacy) {
+          sessionStorage.setItem(GEMINI_CFG_KEY, legacy);
+          localStorage.removeItem(GEMINI_CFG_KEY);
+          raw = legacy;
+        }
+      }
       if (raw) {
         const parsed = JSON.parse(raw);
         return {
@@ -87,7 +95,14 @@
       apiKey: String((cfg && cfg.apiKey) || '').trim(),
       model: String((cfg && cfg.model) || 'gemini-4-hydrogen').trim()
     };
-    try { localStorage.setItem(GEMINI_CFG_KEY, JSON.stringify(clean)); } catch (_) {}
+    try {
+      if (clean.apiKey) {
+        sessionStorage.setItem(GEMINI_CFG_KEY, JSON.stringify(clean));
+      } else {
+        sessionStorage.removeItem(GEMINI_CFG_KEY);
+      }
+      localStorage.removeItem(GEMINI_CFG_KEY);
+    } catch (_) {}
     updateModePill();
     return clean;
   }
@@ -790,7 +805,7 @@
           model
         })
       });
-      const data = await res.json().catch(() => ({}));
+      const data = res.data || {};
       if (!res.ok || !data.ok) {
         throw new Error(data.error || `Servidor IA HTTP ${res.status}`);
       }

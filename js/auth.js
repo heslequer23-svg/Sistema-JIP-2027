@@ -49,33 +49,55 @@
   }
 
   async function hashStaticPassword(password, salt = '') {
-    const s = salt || randomHex(8);
-    const input = `jip2027-ghp:${s}:${password}`;
-    if (window.crypto && window.crypto.subtle) {
-      const enc = new TextEncoder().encode(input);
-      const buf = await window.crypto.subtle.digest('SHA-256', enc);
-      const hex = Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
-      return `ghp$${s}$${hex}`;
+    const s = salt || randomHex(16);
+    if (!window.crypto || !window.crypto.subtle) {
+      throw new Error('Web Crypto API indisponível neste contexto para derivação segura de senha.');
     }
-    // Fallback determinístico caso crypto.subtle não exista em contexto não-HTTPS
-    let h1 = 0xdeadbeef ^ s.length;
-    let h2 = 0x41c6ce57 ^ input.length;
-    for (let i = 0; i < input.length; i++) {
-      const ch = input.charCodeAt(i);
-      h1 = Math.imul(h1 ^ ch, 2654435761);
-      h2 = Math.imul(h2 ^ ch, 1597334677);
-    }
-    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-    return `ghpfb$${s}$${(h2 >>> 0).toString(16).padStart(8, '0')}${(h1 >>> 0).toString(16).padStart(8, '0')}`;
+    const enc = new TextEncoder();
+    const keyMaterial = await window.crypto.subtle.importKey(
+      'raw',
+      enc.encode(String(password)),
+      { name: 'PBKDF2' },
+      false,
+      ['deriveBits']
+    );
+    const bits = await window.crypto.subtle.deriveBits(
+      { name: 'PBKDF2', salt: enc.encode(`jip2027-ghp:${s}`), iterations: 100000, hash: 'SHA-256' },
+      keyMaterial,
+      256
+    );
+    const hex = Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, '0')).join('');
+    return `ghp2$${s}$${hex}`;
+  }
+
+  async function hashLegacyGhpSha256(password, salt) {
+    if (!window.crypto || !window.crypto.subtle) return '';
+    const enc = new TextEncoder().encode(`jip2027-ghp:${salt}:${password}`);
+    const buf = await window.crypto.subtle.digest('SHA-256', enc);
+    const hex = Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+    return `ghp$${salt}$${hex}`;
+  }
+
+  function constantTimeEqualStr(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
   }
 
   async function verifyStaticPassword(password, storedHash) {
     if (!storedHash || typeof storedHash !== 'string') return false;
     const parts = storedHash.split('$');
     if (parts.length !== 3) return false;
-    const expected = await hashStaticPassword(password, parts[1]);
-    return expected === storedHash;
+    if (parts[0] === 'ghp2') {
+      const expected = await hashStaticPassword(password, parts[1]);
+      return constantTimeEqualStr(expected, storedHash);
+    }
+    if (parts[0] === 'ghp') {
+      const expected = await hashLegacyGhpSha256(password, parts[1]);
+      return constantTimeEqualStr(expected, storedHash);
+    }
+    return false;
   }
 
   function loadStaticAuthUsers() {
@@ -279,6 +301,9 @@
       sessionStorage.removeItem(SESSION_KEY);
       sessionStorage.removeItem(TOKEN_KEY);
       sessionStorage.removeItem(LAST_ACTIVE_KEY);
+      sessionStorage.removeItem('jip2027_ai_chat_v1');
+      sessionStorage.removeItem('jip2027_gemini_cfg_v1');
+      localStorage.removeItem('jip2027_gemini_cfg_v1');
     } catch (_) {}
   }
 
@@ -961,6 +986,128 @@
     obs.observe(document.body, { childList: true, subtree: true });
   }
 
+  function escapeXml(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  }
+
+  function buildExcelWorkbookXml(sheets) {
+    const safeSheets = (Array.isArray(sheets) ? sheets : [sheets]).filter(Boolean);
+    const worksheetsXml = safeSheets.map((sheet, sIdx) => {
+      const cols = sheet.columns || [];
+      const totalCols = Math.max(1, cols.length);
+      const rows = sheet.rows || [];
+      const blocks = sheet.blocks || [];
+      const sheetName = String(sheet.name || `Relatorio ${sIdx + 1}`)
+        .replace(/[\\/?*\[\]:]/g, ' ')
+        .trim()
+        .slice(0, 31) || `Planilha ${sIdx + 1}`;
+
+      const colDefs = cols.map((c) => `<Column ss:Width="${Number(c.width || 110)}"/>`).join('');
+      const hasBlocks = blocks.length > 0;
+      const headerRowNum = hasBlocks ? 4 : 3;
+      const totalRowCount = headerRowNum + rows.length + (sheet.totalRow ? 1 : 0);
+
+      const blocksRowXml = hasBlocks
+        ? `<Row ss:Height="22">${blocks.map((b) => {
+            const st = b.style === 'green' ? 'sBlock2' : 'sBlock1';
+            const spanAttr = b.span > 1 ? ` ss:MergeAcross="${b.span - 1}"` : '';
+            return `<Cell${spanAttr} ss:StyleID="${st}"><Data ss:Type="String">${escapeXml(b.title)}</Data></Cell>`;
+          }).join('')}</Row>`
+        : '';
+
+      // Determina cor do cabeçalho por bloco (azul/verde)
+      const colBlockStyle = [];
+      if (hasBlocks) {
+        blocks.forEach((b) => {
+          const st = b.style === 'green' ? 'sHead2' : 'sHead1';
+          for (let i = 0; i < (b.span || 1); i++) colBlockStyle.push(st);
+        });
+      }
+
+      const headersRowXml = `<Row ss:Height="26">${cols.map((c, cIdx) => {
+        const st = colBlockStyle[cIdx] || 'sHead1';
+        return `<Cell ss:StyleID="${st}"><Data ss:Type="String">${escapeXml(c.header)}</Data></Cell>`;
+      }).join('')}</Row>`;
+
+      const dataRowsXml = rows.map((row) => {
+        const cells = cols.map((c, cIdx) => {
+          const rawVal = row[cIdx];
+          const isNum = c.type === 'Number' && rawVal !== '' && rawVal !== null && rawVal !== undefined && !Number.isNaN(Number(rawVal));
+          const align = c.align || (isNum ? 'right' : 'left');
+          const st = isNum
+            ? (c.bold ? 'sCellNumBold' : 'sCellNum')
+            : (align === 'center' ? (c.bold ? 'sCellCenterBold' : 'sCellCenter') : 'sCellText');
+          const valStr = isNum ? String(Number(rawVal)) : escapeXml(rawVal == null ? '' : rawVal);
+          return `<Cell ss:StyleID="${st}"><Data ss:Type="${isNum ? 'Number' : 'String'}">${valStr}</Data></Cell>`;
+        }).join('');
+        return `<Row ss:Height="20">${cells}</Row>`;
+      }).join('');
+
+      let totalRowXml = '';
+      if (sheet.totalRow) {
+        const tr = sheet.totalRow;
+        const span = Math.max(1, tr.labelSpan || 1);
+        const remSpan = totalCols - span - 1;
+        totalRowXml = `<Row ss:Height="22">
+          <Cell${span > 1 ? ` ss:MergeAcross="${span - 1}"` : ''} ss:StyleID="sTotalLabel"><Data ss:Type="String">${escapeXml(tr.label || 'TOTAL:')}</Data></Cell>
+          <Cell ss:StyleID="sTotalNum"><Data ss:Type="Number">${Number(tr.value || 0)}</Data></Cell>
+          ${remSpan > 0 ? `<Cell${remSpan > 1 ? ` ss:MergeAcross="${remSpan - 1}"` : ''} ss:StyleID="sTotalLabel"><Data ss:Type="String">${escapeXml(tr.note || '')}</Data></Cell>` : ''}
+        </Row>`;
+      }
+
+      return `<Worksheet ss:Name="${escapeXml(sheetName)}">
+  <Table ss:ExpandedColumnCount="${totalCols}" ss:ExpandedRowCount="${totalRowCount}">
+   ${colDefs}
+   <Row ss:Height="26">
+    <Cell ss:MergeAcross="${totalCols - 1}" ss:StyleID="sTitle"><Data ss:Type="String">${escapeXml(sheet.title || 'SISTEMA JIP 2027')}</Data></Cell>
+   </Row>
+   <Row ss:Height="24">
+    <Cell ss:MergeAcross="${totalCols - 1}" ss:StyleID="sInstr"><Data ss:Type="String">${escapeXml(sheet.subtitle || 'Use os filtros no cabeçalho para facilitar a conferência.')}</Data></Cell>
+   </Row>
+   ${blocksRowXml}
+   ${headersRowXml}
+   ${dataRowsXml}
+   ${totalRowXml}
+  </Table>
+  <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">
+   <FreezePanes/><FrozenNoSplit/><SplitHorizontal>${headerRowNum}</SplitHorizontal><TopRowBottomPane>${headerRowNum}</TopRowBottomPane><ActivePane>2</ActivePane>
+  </WorksheetOptions>
+  <AutoFilter x:Range="R${headerRowNum}C1:R${headerRowNum + Math.max(1, rows.length)}C${totalCols}" xmlns="urn:schemas-microsoft-com:office:excel"></AutoFilter>
+ </Worksheet>`;
+    }).join('\n');
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:html="http://www.w3.org/TR/REC-html40">
+ <Styles>
+  <Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="10" ss:Color="#0F172A"/></Style>
+  <Style ss:ID="sTitle"><Alignment ss:Horizontal="Left" ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="12" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#0F172A" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="sInstr"><Alignment ss:Horizontal="Left" ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Calibri" ss:Size="9.5" ss:Color="#334155"/><Interior ss:Color="#F1F5F9" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="sBlock1"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#FFFFFF"/></Borders><Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1D4ED8" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="sBlock2"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#15803D" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="sHead1"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1D4ED8"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#BFDBFE"/></Borders><Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#1E3A8A"/><Interior ss:Color="#DBEAFE" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="sHead2"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#15803D"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#BBF7D0"/></Borders><Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#14532D"/><Interior ss:Color="#DCFCE7" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="sCellText"><Alignment ss:Horizontal="Left" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>
+  <Style ss:ID="sCellCenter"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>
+  <Style ss:ID="sCellCenterBold"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#15803D"/></Style>
+  <Style ss:ID="sCellNum"><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>
+  <Style ss:ID="sCellNumBold"><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#0F172A"/></Style>
+  <Style ss:ID="sTotalLabel"><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/></Borders><Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#0F172A"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/></Style>
+  <Style ss:ID="sTotalNum"><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/></Borders><Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#15803D"/><Interior ss:Color="#DCFCE7" ss:Pattern="Solid"/></Style>
+ </Styles>
+ ${worksheetsXml}
+</Workbook>`;
+  }
+
   function downloadFile(filename, content, mime = 'application/json;charset=utf-8') {
     const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
@@ -998,6 +1145,7 @@
     renderAccountModal,
     renderLoginModal: renderAccountModal,
     renderTopbar,
+    buildExcelWorkbookXml,
     downloadFile
   };
 })(window);

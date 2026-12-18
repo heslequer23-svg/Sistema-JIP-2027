@@ -5,8 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0B2545">
   <title>Área Administrativa (Master) — Sistema JIP 2027</title>
+  <link rel="icon" type="image/svg+xml" sizes="any" href="./assets/icon.svg">
+  <link rel="apple-touch-icon" href="./assets/icon.svg">
+  <link rel="mask-icon" href="./assets/icon.svg" color="#0B2545">
+  <meta name="description" content="Administração Master do Sistema JIP 2027: usuários, permissões, backups e auditoria.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Sistema JIP 2027 — Colégio Poliedro">
+  <meta property="og:title" content="Área Administrativa (Master) — Sistema JIP 2027">
+  <meta property="og:description" content="Administração Master do Sistema JIP 2027: usuários, permissões, backups e auditoria.">
+  <meta property="og:image" content="https://heslequer23-svg.github.io/Sistema-JIP-2027/assets/og-jip2027.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./assets/styles.css">
   <style>
     .print-only { display: none; }
@@ -143,7 +155,7 @@
           <div class="flex-row" style="gap:0.45rem;flex-wrap:wrap;">
             <button type="button" class="btn btn-sm btn-outline" id="btnAnRefresh">🔄 Atualizar</button>
             <button type="button" class="btn btn-sm btn-outline" id="btnAnCopySummary">📋 Copiar WhatsApp/Teams</button>
-            <button type="button" class="btn btn-sm btn-outline" id="btnAnExportCsv">⬇️ Exportar CSV</button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnAnExportCsv">⬇️ Exportar Relatório (.XLS)</button>
             <button type="button" class="btn btn-sm btn-primary" id="btnAnPrintA4">🖨️ Relatório do Dia (A4)</button>
           </div>
         </div>
@@ -264,7 +276,10 @@
             <h2 class="card-title" style="font-size:0.98rem;">📜 Trilha de Logs de Auditoria</h2>
             <div class="text-muted" style="font-size:0.78rem;">Histórico das ações administrativas, intervenções em partidas e eventos de segurança</div>
           </div>
-          <span class="chip" id="auditCountChip">0 registros</span>
+          <div class="flex-row" style="gap:0.45rem;">
+            <button type="button" class="btn btn-sm btn-outline" id="btnExportAuditXls">⬇️ Exportar Auditoria (.XLS)</button>
+            <span class="chip" id="auditCountChip">0 registros</span>
+          </div>
         </div>
         <div class="table-wrap" style="max-height:62vh;overflow-y:auto;">
           <table class="table-compact">

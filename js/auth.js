@@ -765,7 +765,7 @@
 
         const btn = backdrop.querySelector('#btnAcctSavePass');
         btn.disabled = true;
-        btn.textContent = '⏳ Salvando...';
+        btn.textContent = ' Salvando...';
         const res = await changeMyPassword(cur, next);
         btn.disabled = false;
         btn.textContent = ' Atualizar Minha Senha';
@@ -1236,7 +1236,7 @@
         ptrEl.classList.remove('is-ready');
         ptrEl.classList.add('is-refreshing');
         ptrEl.style.transform = 'translate(-50%, 10px)';
-        ptrEl.textContent = '⏳ Atualizando dados...';
+        ptrEl.textContent = ' Atualizando dados...';
         try {
           if (window.JIPDB && typeof window.JIPDB.pullFromServer === 'function') {
             await window.JIPDB.pullFromServer();

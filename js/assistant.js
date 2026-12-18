@@ -264,7 +264,7 @@
       keys: ['penalti', 'penaltis', '7 metros', 'sete metros', 'lance livre', 'lances livres', 'desempate jogo'],
       title: 'Como usar o Modo Pênaltis / 7m / Lances Livres',
       perm: 'view_painel',
-      link: { href: 'painel.html', label: '⏱️ Abrir Painel do Árbitro' },
+      link: { href: 'painel.html', label: ' Abrir Painel do Árbitro' },
       steps: [
         'Abra a partida no <strong>Painel do Árbitro</strong> na aba <strong>2. Placar, Tempo &amp; Cartões</strong>.',
         'Clique no botão <strong> Modo Pênaltis</strong> (Society/FIFA), <strong> Tiros de 7m</strong> (Handebol) ou <strong> Lances Livres</strong> (Basquete).',
@@ -276,18 +276,18 @@
       keys: ['acrescimo', 'acrescimos', 'tempo extra', 'cronometro', 'prorrogacao', 'morte subita'],
       title: 'Como lançar Acréscimos e Prorrogação no Painel',
       perm: 'view_painel',
-      link: { href: 'painel.html', label: '⏱️ Abrir Painel do Árbitro' },
+      link: { href: 'painel.html', label: ' Abrir Painel do Árbitro' },
       steps: [
         'Na aba <strong>2. Placar, Tempo &amp; Cartões</strong>, clique em <strong>+1 Min Acréscimo</strong> — o sistema soma 1 minuto, acende o selo dourado <code>+X MIN ACRÉSCIMO</code> no Painel e no Telão, e registra na Linha do Tempo.',
         'Se clicou por engano, use o botão <strong>-1 Min</strong> para desfazer.',
-        'Pelo Regulamento, apenas <strong>Basquetebol (prorrogação 2 min — Art. 88º)</strong> e <strong>Queimada (morte súbita 3 min — Art. 143º)</strong> abrem tempo extra ao clicar em <strong>⏭ Próximo Período</strong>; Society, Handebol e FIFA vão direto para pênaltis/7m.'
+        'Pelo Regulamento, apenas <strong>Basquetebol (prorrogação 2 min — Art. 88º)</strong> e <strong>Queimada (morte súbita 3 min — Art. 143º)</strong> abrem tempo extra ao clicar em <strong> Próximo Período</strong>; Society, Handebol e FIFA vão direto para pênaltis/7m.'
       ]
     },
     {
       keys: ['lancar cartao', 'aplicar cartao', 'autor do gol', 'quem marcou', 'cartao no painel'],
       title: 'Como Lançar Autor do Gol/Ponto e Cartões no Painel do Árbitro',
       perm: 'view_painel',
-      link: { href: 'painel.html', label: '⏱️ Abrir Painel do Árbitro' },
+      link: { href: 'painel.html', label: ' Abrir Painel do Árbitro' },
       steps: [
         'Na aba <strong>2. Placar, Tempo &amp; Cartões</strong>, ao tocar em <strong>+1 GOL / +2 PTS / +1 PONTO / +1 QUEIMOU ADV.</strong>, abre automaticamente a grade rápida para escolher o atleta (já filtrada por Feminino no 1ºT e Masculino no 2ºT).',
         'Os botões de cartão (<strong> Amarelo</strong>, <strong> Azul 2m</strong> no Handebol, <strong> Vermelho</strong> e progressão oficial do Vôlei) ficam direto abaixo do placar de cada equipe.',
@@ -376,10 +376,10 @@
       keys: ['score', 'artilheiro', 'artilharia', 'cestinha', 'fair play', 'menos cartoes', 'mvp', 'destaque da partida', 'premiacao', 'premiacoes', 'melhor goleiro', 'defesa menos vazada'],
       title: 'Aba Score — Artilheiros, Troféu Fair Play, MVP e Premiações Individuais',
       perm: 'view_hub',
-      link: { href: 'score.html', label: '⭐ Abrir Aba Score' },
+      link: { href: 'score.html', label: ' Abrir Aba Score' },
       steps: [
-        'Acesse <strong>Score</strong> no menu superior para consultar <strong>Artilheiros &amp; Cestinhas</strong>, <strong>Troféu Fair Play</strong> (equipes com menos cartões), <strong>⭐ Destaques (MVP)</strong> e <strong>Defesa Menos Vazada</strong>.',
-        'Os árbitros podem indicar opcionalmente o <strong>⭐ Destaque da Partida</strong> ao encerrar a súmula no <em>Painel do Árbitro</em>, somando votos automaticamente.',
+        'Acesse <strong>Score</strong> no menu superior para consultar <strong>Artilheiros &amp; Cestinhas</strong>, <strong>Troféu Fair Play</strong> (equipes com menos cartões), <strong> Destaques (MVP)</strong> e <strong>Defesa Menos Vazada</strong>.',
+        'Os árbitros podem indicar opcionalmente o <strong> Destaque da Partida</strong> ao encerrar a súmula no <em>Painel do Árbitro</em>, somando votos automaticamente.',
         'A Coordenação/Master pode oficializar prêmios individuais (ou importar líderes em 1 clique) e clicar em <strong> Boletim de Premiações (A4)</strong> para o cerimonial.'
       ]
     },
@@ -391,7 +391,7 @@
       steps: [
         'Acesse <strong>Admin → aba Analytics</strong> (Coordenadores acessam diretamente pelo item <strong>Analytics</strong> na barra superior).',
         'Filtre por <strong>Dia do Evento (14–17/Set)</strong>, <strong>Arena</strong> ou <strong>Modalidade</strong> para acompanhar KPIs, gráficos e o feed unificado de todos os acontecimentos em tempo real.',
-        'Clique em <strong> Relatório do Dia (A4)</strong>, <strong> Copiar WhatsApp/Teams</strong> ou <strong>⬇️ Exportar CSV</strong> para compartilhar o balanço do dia.'
+        'Clique em <strong> Relatório do Dia (A4)</strong>, <strong> Copiar WhatsApp/Teams</strong> ou <strong> Exportar CSV</strong> para compartilhar o balanço do dia.'
       ]
     },
     {
@@ -471,7 +471,7 @@
         return {
           source: 'local',
           html: `<p>No momento não há nenhuma partida marcada como <strong>AO VIVO</strong>.</p>`,
-          actions: [makeLinkBtn('painel.html', '⏱️ Painel do Árbitro', 'view_painel'), makeLinkBtn('calendario.html', ' Ver Calendário', 'view_calendario')]
+          actions: [makeLinkBtn('painel.html', ' Painel do Árbitro', 'view_painel'), makeLinkBtn('calendario.html', ' Ver Calendário', 'view_calendario')]
         };
       }
       const items = live.map((m) => {
@@ -482,7 +482,7 @@
       return {
         source: 'local',
         html: `<p>${window.JIPIcons?JIPIcons.svg('dot_live',15):''} Encontrei <strong>${live.length} partida(s) AO VIVO</strong> agora:</p><ul>${items}</ul>`,
-        actions: [makeLinkBtn('painel.html', '⏱️ Abrir Painel', 'view_painel'), makeLinkBtn('telao.html', ' Abrir Telão', 'view_telao')]
+        actions: [makeLinkBtn('painel.html', ' Abrir Painel', 'view_painel'), makeLinkBtn('telao.html', ' Abrir Telão', 'view_telao')]
       };
     }
 
@@ -552,8 +552,8 @@
         : '';
       return {
         source: 'local',
-        html: `<p>⭐ <strong>Destaques do Score (Artilharia &amp; Fair Play):</strong></p>${goalsHtml}${fpLine}`,
-        actions: [makeLinkBtn('score.html', '⭐ Abrir Aba Score', 'view_hub')]
+        html: `<p>${window.JIPIcons?JIPIcons.svg('sparkles',15):''} <strong>Destaques do Score (Artilharia &amp; Fair Play):</strong></p>${goalsHtml}${fpLine}`,
+        actions: [makeLinkBtn('score.html', ' Abrir Aba Score', 'view_hub')]
       };
     }
 
@@ -945,7 +945,7 @@
           <span id="jipAiModePill" class="jip-ai-mode-pill">${window.JIPIcons?JIPIcons.svg('zap',15):''} Motor Local Offline</span>
         </div>
         <div class="flex-row" style="gap:0.35rem;">
-          <button type="button" class="btn btn-xs btn-outline" id="jipAiClear" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);" title="Limpar conversa"></button>
+          <button type="button" class="btn btn-xs btn-outline" id="jipAiClear" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);" title="Limpar conversa">${window.JIPIcons?JIPIcons.svg('trash',14):'Limpar'}</button>
           <button type="button" class="btn btn-xs btn-outline" id="jipAiClose" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.25);">${window.JIPIcons?JIPIcons.svg('close',15):''}</button>
         </div>
       </header>

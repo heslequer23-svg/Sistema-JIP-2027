@@ -1208,7 +1208,7 @@
   const AWARD_PRESETS = [
     { id: 'artilheiro', icon: '', label: 'Artilheiro(a)', autoHint: 'scorer' },
     { id: 'cestinha', icon: '', label: 'Cestinha (Basquete)', autoHint: 'basketball' },
-    { id: 'mvp', icon: '⭐', label: 'MVP / Melhor Atleta', autoHint: 'mvp' },
+    { id: 'mvp', icon: '', label: 'MVP / Melhor Atleta', autoHint: 'mvp' },
     { id: 'melhor_goleiro', icon: '', label: 'Melhor Goleiro(a)', autoHint: 'defense' },
     { id: 'revelacao', icon: '', label: 'Atleta Revelação', autoHint: 'manual' },
     { id: 'fair_play_ind', icon: '', label: 'Destaque Fair Play Individual', autoHint: 'manual' },

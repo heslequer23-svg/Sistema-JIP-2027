@@ -115,8 +115,20 @@ function New-RandomHex([int]$NumBytes = 16) {
   return ([System.BitConverter]::ToString($bytes).Replace("-", "").ToLower())
 }
 
-function Hash-Password([string]$Password, [string]$Salt = "", [int]$Iters = 5000) {
+function Hash-Password([string]$Password, [string]$Salt = "", [int]$Iters = 100000) {
   if (-not $Salt) { $Salt = New-RandomHex 16 }
+  $saltBytes = [System.Text.Encoding]::UTF8.GetBytes("jip2027:" + $Salt)
+  $kdf = New-Object System.Security.Cryptography.Rfc2898DeriveBytes($Password, $saltBytes, $Iters, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
+  try {
+    $hash = $kdf.GetBytes(32)
+    $hex = [System.BitConverter]::ToString($hash).Replace("-", "").ToLower()
+    return "pbkdf2`$$Iters`$$Salt`$$hex"
+  } finally {
+    $kdf.Dispose()
+  }
+}
+
+function Hash-LegacySha256i([string]$Password, [string]$Salt, [int]$Iters = 5000) {
   $sha = [System.Security.Cryptography.SHA256]::Create()
   try {
     $buf = [System.Text.Encoding]::UTF8.GetBytes("jip2027:" + $Salt + ":" + $Password)
@@ -134,10 +146,14 @@ function Hash-Password([string]$Password, [string]$Salt = "", [int]$Iters = 5000
 function Test-Password([string]$Password, [string]$StoredHash) {
   if (-not $StoredHash) { return $false }
   $parts = $StoredHash.Split('$')
-  if ($parts.Length -ne 4 -or $parts[0] -ne "sha256i") { return $false }
-  $iters = [int]$parts[1]
-  $salt = $parts[2]
-  $expected = Hash-Password $Password $salt $iters
+  if ($parts.Length -ne 4) { return $false }
+  if ($parts[0] -eq "pbkdf2") {
+    $expected = Hash-Password $Password $parts[2] ([int]$parts[1])
+  } elseif ($parts[0] -eq "sha256i") {
+    $expected = Hash-LegacySha256i $Password $parts[2] ([int]$parts[1])
+  } else {
+    return $false
+  }
   if ($expected.Length -ne $StoredHash.Length) { return $false }
   $diff = 0
   for ($i = 0; $i -lt $expected.Length; $i++) {
@@ -148,9 +164,10 @@ function Test-Password([string]$Password, [string]$StoredHash) {
 
 function Get-DefaultCategories([string]$Role) {
   switch ($Role) {
-    "master" { return @("hub_consulta","times","calendario","chaveamento","classificacao","arbitragem","inscricoes","sala_vidro","administracao") }
-    "coord"  { return @("hub_consulta","times","calendario","chaveamento","classificacao","arbitragem","inscricoes","sala_vidro") }
-    default  { return @("hub_consulta","arbitragem") }
+    "master"     { return @("hub_consulta","times","calendario","chaveamento","classificacao","arbitragem","inscricoes","sala_vidro","administracao") }
+    "coord"      { return @("hub_consulta","times","calendario","chaveamento","classificacao","arbitragem","inscricoes","sala_vidro") }
+    "orientador" { return @("hub_consulta","times","calendario","chaveamento","classificacao","sala_vidro") }
+    default      { return @("hub_consulta","arbitragem") }
   }
 }
 
@@ -835,21 +852,70 @@ try {
       continue
     }
 
-    # 7. Endpoint Público Somente-Leitura para Modo Telão (/api/public-live)
+    # 7. Endpoint Público Somente-Leitura para Modo Telão (/api/public-live — DTO minimizado, sem PII/assinaturas)
     if ($path -eq "/api/public-live" -and $req.HttpMethod -eq "GET") {
       $st = Load-CloudState
       $pubSnap = $null
       if ($null -ne $st.snapshot) {
+        $pubMatches = @()
+        foreach ($m in @($st.snapshot.matches)) {
+          if ($null -eq $m) { continue }
+          $pubEvents = @()
+          if ($null -ne $m.events) {
+            foreach ($ev in @($m.events)) {
+              if ($null -eq $ev) { continue }
+              $pubEvents += [PSCustomObject]@{
+                id          = $ev.id
+                type        = $ev.type
+                team        = $ev.team
+                teamId      = $ev.teamId
+                minute      = $ev.minute
+                period      = $ev.period
+                athleteName = if ($ev.athleteName) { $ev.athleteName } else { "" }
+                points      = $ev.points
+              }
+            }
+          }
+          $pubMatches += [PSCustomObject]@{
+            id               = $m.id
+            competition      = $m.competition
+            modality         = $m.modality
+            gender           = $m.gender
+            grade            = $m.grade
+            category         = $m.category
+            phase            = $m.phase
+            bracketSlot      = $m.bracketSlot
+            teamA            = $m.teamA
+            teamB            = $m.teamB
+            scoreA           = $m.scoreA
+            scoreB           = $m.scoreB
+            woWinner         = $m.woWinner
+            day              = $m.day
+            time             = $m.time
+            venue            = $m.venue
+            status           = $m.status
+            currentPeriod    = $m.currentPeriod
+            clockSeconds     = $m.clockSeconds
+            clockRunning     = [bool]$m.clockRunning
+            periodScores     = $m.periodScores
+            stoppageByPeriod = $m.stoppageByPeriod
+            penalties        = $m.penalties
+            blueCardTimers   = $m.blueCardTimers
+            redCardTimers    = $m.redCardTimers
+            mvp              = $m.mvp
+            finalizedAt      = $m.finalizedAt
+            referee          = if ($m.referee) { $m.referee } else { "" }
+            events           = $pubEvents
+          }
+        }
         $pubSnap = [PSCustomObject]@{
           meta         = $st.snapshot.meta
           catalog      = $st.snapshot.catalog
           teamProfiles = $st.snapshot.teamProfiles
-          athletes     = if ($st.snapshot.athletes) { $st.snapshot.athletes } else { @() }
-          matches      = $st.snapshot.matches
+          matches      = $pubMatches
           gincana      = $st.snapshot.gincana
           podiums      = $st.snapshot.podiums
           awards       = if ($st.snapshot.awards) { $st.snapshot.awards } else { @() }
-          suspensions  = if ($st.snapshot.suspensions) { $st.snapshot.suspensions } else { @() }
         }
       }
       Send-JsonResponse $res 200 @{
@@ -971,6 +1037,37 @@ try {
             }
           }
 
+          # Imutabilidade de súmulas finalizadas para não-Master (retificação exclusiva do Master)
+          if ($null -ne $current.snapshot) {
+            $curMatchMapAll = @{}
+            foreach ($em in @($current.snapshot.matches)) {
+              if ($null -ne $em -and $em.id) { $curMatchMapAll[[string]$em.id] = $em }
+            }
+            $finTamperedId = $null
+            $checkFinList = if ($null -ne $incoming.changedMatches -and @($incoming.changedMatches).Count -gt 0) {
+              @($incoming.changedMatches)
+            } elseif ($syncType -ne "LIVE_EVENT" -and $null -ne $incoming.snapshot -and $null -ne $incoming.snapshot.matches) {
+              @($incoming.snapshot.matches)
+            } else { @() }
+            foreach ($cm in $checkFinList) {
+              if ($null -eq $cm -or -not $cm.id) { continue }
+              $mid = [string]$cm.id
+              if ($curMatchMapAll.ContainsKey($mid) -and [string]$curMatchMapAll[$mid].status -eq "finalizada") {
+                $ex = $curMatchMapAll[$mid]
+                foreach ($pk in @("status","scoreA","scoreB","woWinner","periodScores","events","signatures","observations","finalizedAt","mvp")) {
+                  $v1 = ($ex.$pk | ConvertTo-Json -Depth 8 -Compress)
+                  $v2 = ($cm.$pk | ConvertTo-Json -Depth 8 -Compress)
+                  if ($v1 -ne $v2) { $finTamperedId = $mid; break }
+                }
+                if ($finTamperedId) { break }
+              }
+            }
+            if ($finTamperedId) {
+              Send-JsonResponse $res 403 @{ ok=$false; error="Retificação de súmula finalizada ($finTamperedId) é exclusiva do Administrador Master." }
+              continue
+            }
+          }
+
           # Proteção RBAC por partida: perfil Árbitro só pode alterar partidas designadas à sua conta
           if (-not (Test-CanManageAllMatches $auth.user) -and $null -ne $current.snapshot) {
             if ($null -ne $incoming.removedMatchIds -and @($incoming.removedMatchIds).Count -gt 0) {
@@ -1028,13 +1125,23 @@ try {
           $safeUsers = @($authUsers | ForEach-Object { To-SafeUser $_ })
           $nextSnapshot | Add-Member -NotePropertyName "users" -NotePropertyValue $safeUsers -Force
 
-          # Não-Master não pode apagar ou reduzir logs de auditoria já registrados
+          # Não-Master: auditLogs em modo append-only com actor/role autenticados pelo servidor
           if (-not (Test-IsMaster $auth.user) -and $null -ne $current.snapshot -and $null -ne $current.snapshot.auditLogs) {
-            $oldLogs = @($current.snapshot.auditLogs)
-            $newLogs = if ($null -ne $nextSnapshot.auditLogs) { @($nextSnapshot.auditLogs) } else { @() }
-            if ($newLogs.Count -lt $oldLogs.Count) {
-              $nextSnapshot | Add-Member -NotePropertyName "auditLogs" -NotePropertyValue $oldLogs -Force
+            $logMap = @{}
+            foreach ($lg in @($current.snapshot.auditLogs)) {
+              if ($null -ne $lg -and $lg.id) { $logMap[[string]$lg.id] = $lg }
             }
+            if ($null -ne $nextSnapshot.auditLogs) {
+              foreach ($lg in @($nextSnapshot.auditLogs)) {
+                if ($null -ne $lg -and $lg.id -and -not $logMap.ContainsKey([string]$lg.id)) {
+                  $lg | Add-Member -NotePropertyName "actor" -NotePropertyValue ([string]$auth.user.name) -Force
+                  $lg | Add-Member -NotePropertyName "role" -NotePropertyValue ([string]$auth.user.role) -Force
+                  $logMap[[string]$lg.id] = $lg
+                }
+              }
+            }
+            $mergedLogs = @($logMap.Values | Sort-Object { [string]$_.timestamp } -Descending | Select-Object -First 500)
+            $nextSnapshot | Add-Member -NotePropertyName "auditLogs" -NotePropertyValue $mergedLogs -Force
           }
         }
 
@@ -1355,13 +1462,13 @@ try {
       continue
     }
 
-    # 10. Arquivos Estáticos Protegidos (bloqueia /data/, scripts de servidor e dotfiles)
+    # 10. Arquivos Estáticos Protegidos (resolução canônica antes de validar /data/, scripts e dotfiles)
     if ($path -eq "/") { $path = "/index.html" }
-    $normLower = $path.ToLower().Replace("\", "/")
-    if ($normLower.StartsWith("/data/") -or $normLower -eq "/data" -or
-        $normLower -match '/\.' -or
-        $normLower -match '\.(ps1|bat|cmd|log|env|bak)$' -or
-        $normLower -eq "/server.js" -or $normLower -eq "/package.json") {
+    $decodedPath = [System.Uri]::UnescapeDataString($path)
+    $rel = $decodedPath.TrimStart("/").Replace("/", "\")
+    $fullPath = [System.IO.Path]::GetFullPath((Join-Path $Root $rel))
+
+    if (-not $fullPath.StartsWith($RootWithSep, [System.StringComparison]::OrdinalIgnoreCase)) {
       $res.StatusCode = 403
       $buf = [System.Text.Encoding]::UTF8.GetBytes("403 - Acesso negado")
       $res.ContentType = "text/plain; charset=utf-8"
@@ -1370,10 +1477,20 @@ try {
       continue
     }
 
-    $rel = $path.TrimStart("/").Replace("/", "\")
-    $fullPath = [System.IO.Path]::GetFullPath((Join-Path $Root $rel))
+    $canonRel = "/" + $fullPath.Substring($RootWithSep.Length).Replace("\", "/").ToLower()
+    if ($canonRel.StartsWith("/data/") -or $canonRel -eq "/data" -or
+        $canonRel -match '(^|/)\.' -or
+        $canonRel -match '\.(ps1|bat|cmd|log|env|bak)$' -or
+        $canonRel -eq "/server.js" -or $canonRel -eq "/package.json" -or $canonRel -eq "/package-lock.json") {
+      $res.StatusCode = 403
+      $buf = [System.Text.Encoding]::UTF8.GetBytes("403 - Acesso negado")
+      $res.ContentType = "text/plain; charset=utf-8"
+      $res.OutputStream.Write($buf, 0, $buf.Length)
+      $res.Close()
+      continue
+    }
 
-    if (-not $fullPath.StartsWith($RootWithSep, [System.StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path $fullPath -PathType Leaf)) {
+    if (-not (Test-Path $fullPath -PathType Leaf)) {
       $res.StatusCode = 404
       $buf = [System.Text.Encoding]::UTF8.GetBytes("404 - Arquivo não encontrado")
       $res.ContentType = "text/plain; charset=utf-8"

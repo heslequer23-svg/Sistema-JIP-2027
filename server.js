@@ -250,23 +250,36 @@ function toSafeUser(u) {
   };
 }
 
-function hashPassword(password, salt = '', iters = 5000) {
+function hashPassword(password, salt = '') {
   const s = salt || crypto.randomBytes(16).toString('hex');
-  let h = crypto.createHash('sha256').update(`jip2027:${s}:${password}`, 'utf8').digest();
+  const derived = crypto.scryptSync(String(password), s, 32, { N: 16384, r: 8, p: 1 });
+  return `scrypt1$${s}$${derived.toString('hex')}`;
+}
+
+function hashLegacySha256i(password, salt, iters = 5000) {
+  let h = crypto.createHash('sha256').update(`jip2027:${salt}:${password}`, 'utf8').digest();
   for (let i = 1; i < iters; i++) {
     h = crypto.createHash('sha256').update(h).digest();
   }
-  return `sha256i$${iters}$${s}$${h.toString('hex')}`;
+  return `sha256i$${iters}$${salt}$${h.toString('hex')}`;
 }
 
 function verifyPassword(password, storedHash) {
   if (!storedHash || typeof storedHash !== 'string') return false;
   const parts = storedHash.split('$');
-  if (parts.length !== 4 || parts[0] !== 'sha256i') return false;
-  const expected = hashPassword(password, parts[2], Number(parts[1]) || 5000);
-  const a = Buffer.from(expected, 'utf8');
-  const b = Buffer.from(storedHash, 'utf8');
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  if (parts[0] === 'scrypt1' && parts.length === 3) {
+    const expected = hashPassword(password, parts[1]);
+    const a = Buffer.from(expected, 'utf8');
+    const b = Buffer.from(storedHash, 'utf8');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+  if (parts[0] === 'sha256i' && parts.length === 4) {
+    const expected = hashLegacySha256i(password, parts[2], Number(parts[1]) || 5000);
+    const a = Buffer.from(expected, 'utf8');
+    const b = Buffer.from(storedHash, 'utf8');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+  return false;
 }
 
 function initAuthStore() {
@@ -493,6 +506,10 @@ const server = http.createServer(async (req, res) => {
       }
 
       loginAttempts.delete(email);
+      if (typeof user.passHash === 'string' && user.passHash.startsWith('sha256i$')) {
+        user.passHash = hashPassword(pass);
+        saveAuthUsers(authUsers);
+      }
       const token = 'jip_' + crypto.randomBytes(32).toString('hex');
       sessions.set(token, { userId: user.id, createdAt: now, lastActiveAt: now, expiresAt: now + MAX_SESSION_MS });
 
@@ -693,6 +710,49 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === '/api/public-live' && req.method === 'GET') {
     const s = cloudState.snapshot;
+    const sanitizePublicMatch = (m) => {
+      if (!m || typeof m !== 'object') return m;
+      return {
+        id: m.id,
+        competition: m.competition,
+        modality: m.modality,
+        gender: m.gender,
+        grade: m.grade,
+        category: m.category,
+        phase: m.phase,
+        bracketSlot: m.bracketSlot,
+        teamA: m.teamA,
+        teamB: m.teamB,
+        scoreA: m.scoreA,
+        scoreB: m.scoreB,
+        woWinner: m.woWinner || null,
+        day: m.day,
+        time: m.time,
+        venue: m.venue,
+        status: m.status,
+        currentPeriod: m.currentPeriod,
+        clockSeconds: m.clockSeconds,
+        clockRunning: Boolean(m.clockRunning),
+        periodScores: m.periodScores || null,
+        stoppageByPeriod: m.stoppageByPeriod || null,
+        penalties: m.penalties || null,
+        blueCardTimers: m.blueCardTimers || null,
+        redCardTimers: m.redCardTimers || null,
+        mvp: m.mvp || null,
+        finalizedAt: m.finalizedAt || null,
+        referee: m.referee || '',
+        events: Array.isArray(m.events) ? m.events.map((ev) => ({
+          id: ev.id,
+          type: ev.type,
+          team: ev.team,
+          teamId: ev.teamId,
+          minute: ev.minute,
+          period: ev.period,
+          athleteName: ev.athleteName || '',
+          points: ev.points
+        })) : []
+      };
+    };
     return sendJson(req, res, 200, {
       version: cloudState.version || 0,
       updatedAt: cloudState.updatedAt,
@@ -701,12 +761,10 @@ const server = http.createServer(async (req, res) => {
         meta: s.meta,
         catalog: s.catalog,
         teamProfiles: s.teamProfiles,
-        athletes: s.athletes || [],
-        matches: s.matches,
+        matches: Array.isArray(s.matches) ? s.matches.map(sanitizePublicMatch) : [],
         gincana: s.gincana,
         podiums: s.podiums,
-        awards: s.awards || [],
-        suspensions: s.suspensions || []
+        awards: s.awards || []
       } : null
     });
   }
@@ -742,6 +800,25 @@ const server = http.createServer(async (req, res) => {
             return sendJson(req, res, 403, { ok: false, error: 'Apenas Administrador Master pode zerar atletas, partidas ou catálogo.' });
           }
         }
+        const curMatchMap = new Map((cloudState.snapshot.matches || []).filter((em) => em && em.id).map((em) => [em.id, em]));
+        const isFinalizedResultTampered = (ex, incoming) => {
+          if (!ex || ex.status !== 'finalizada' || !incoming) return false;
+          const keys = ['status', 'scoreA', 'scoreB', 'woWinner', 'periodScores', 'events', 'signatures', 'observations', 'finalizedAt', 'mvp'];
+          return keys.some((k) => JSON.stringify(ex[k] ?? null) !== JSON.stringify(incoming[k] ?? null));
+        };
+        if (Array.isArray(body.changedMatches) && body.changedMatches.length > 0) {
+          for (const cm of body.changedMatches) {
+            if (cm && cm.id && isFinalizedResultTampered(curMatchMap.get(cm.id), cm)) {
+              return sendJson(req, res, 403, { ok: false, error: `Retificação de súmula finalizada (${cm.id}) é exclusiva do Administrador Master.` });
+            }
+          }
+        } else if (syncType !== 'LIVE_EVENT' && body.snapshot && Array.isArray(body.snapshot.matches)) {
+          for (const im of body.snapshot.matches) {
+            if (im && im.id && isFinalizedResultTampered(curMatchMap.get(im.id), im)) {
+              return sendJson(req, res, 403, { ok: false, error: `Retificação de súmula finalizada (${im.id}) é exclusiva do Administrador Master.` });
+            }
+          }
+        }
         if (!canManageAllMatches(auth.user) && cloudState.snapshot) {
           if (Array.isArray(body.removedMatchIds) && body.removedMatchIds.length > 0) {
             return sendJson(req, res, 403, { ok: false, error: 'Perfil Árbitro não tem permissão para excluir partidas.' });
@@ -749,7 +826,6 @@ const server = http.createServer(async (req, res) => {
           if (Array.isArray(body.changedSections) && body.changedSections.length > 0) {
             return sendJson(req, res, 403, { ok: false, error: 'Perfil Árbitro não tem permissão para alterar cadastros, classificação, Gincana ou suspensões.' });
           }
-          const curMatchMap = new Map((cloudState.snapshot.matches || []).filter((em) => em && em.id).map((em) => [em.id, em]));
           if (Array.isArray(body.changedMatches) && body.changedMatches.length > 0) {
             for (const cm of body.changedMatches) {
               if (!cm || !cm.id) continue;
@@ -798,7 +874,7 @@ const server = http.createServer(async (req, res) => {
           nextSnap.matches = (nextSnap.matches || []).filter((em) => em && !remSet.has(em.id));
         }
         if (Array.isArray(body.changedSections) && body.snapshot) {
-          const allowedSecs = ['athletes', 'catalog', 'teamProfiles', 'gincana', 'podiums', 'awards', 'suspensions', 'servedSuspensions'];
+          const allowedSecs = ['athletes', 'catalog', 'teamProfiles', 'gincana', 'gincanaEntries', 'podiums', 'awards', 'suspensions', 'servedSuspensions'];
           body.changedSections.forEach((sec) => {
             if (allowedSecs.includes(sec) && body.snapshot[sec] !== undefined) {
               nextSnap[sec] = body.snapshot[sec];
@@ -808,7 +884,12 @@ const server = http.createServer(async (req, res) => {
         if (body.snapshot && Array.isArray(body.snapshot.auditLogs)) {
           const logMap = new Map();
           (nextSnap.auditLogs || []).forEach((lg) => { if (lg && lg.id) logMap.set(lg.id, lg); });
-          body.snapshot.auditLogs.forEach((lg) => { if (lg && lg.id && !logMap.has(lg.id)) logMap.set(lg.id, lg); });
+          body.snapshot.auditLogs.forEach((lg) => {
+            if (lg && lg.id && !logMap.has(lg.id)) {
+              const safeLg = isMaster(auth.user) ? lg : { ...lg, actor: auth.user.name, role: auth.user.role };
+              logMap.set(lg.id, safeLg);
+            }
+          });
           nextSnap.auditLogs = Array.from(logMap.values())
             .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')))
             .slice(0, 500);
@@ -819,9 +900,18 @@ const server = http.createServer(async (req, res) => {
         const nextSnap = body.snapshot;
         nextSnap.users = loadAuthUsers().map(toSafeUser);
         if (!isMaster(auth.user) && cloudState.snapshot && Array.isArray(cloudState.snapshot.auditLogs)) {
-          if (!Array.isArray(nextSnap.auditLogs) || nextSnap.auditLogs.length < cloudState.snapshot.auditLogs.length) {
-            nextSnap.auditLogs = cloudState.snapshot.auditLogs;
+          const logMap = new Map();
+          cloudState.snapshot.auditLogs.forEach((lg) => { if (lg && lg.id) logMap.set(lg.id, lg); });
+          if (Array.isArray(nextSnap.auditLogs)) {
+            nextSnap.auditLogs.forEach((lg) => {
+              if (lg && lg.id && !logMap.has(lg.id)) {
+                logMap.set(lg.id, { ...lg, actor: auth.user.name, role: auth.user.role });
+              }
+            });
           }
+          nextSnap.auditLogs = Array.from(logMap.values())
+            .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')))
+            .slice(0, 500);
         }
         cloudState.snapshot = nextSnap;
       }
@@ -1082,22 +1172,28 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // Static File Serving (bloqueia /data/, dotfiles e scripts do servidor)
+  // Static File Serving (bloqueia /data/, dotfiles e scripts do servidor após resolução canônica)
   const relPath = pathname === '/' ? '/index.html' : pathname;
-  const normLower = relPath.toLowerCase().replace(/\\/g, '/');
-  if (
-    normLower.startsWith('/data/') || normLower === '/data' ||
-    /\/\./.test(normLower) ||
-    /\.(ps1|bat|cmd|log|env|bak)$/.test(normLower) ||
-    normLower === '/server.js' || normLower === '/package.json'
-  ) {
+  let fullPath = '';
+  try {
+    fullPath = path.resolve(path.join(ROOT, decodeURIComponent(relPath)));
+  } catch (_) {
+    res.writeHead(400, { ...securityHeaders(req), 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('400 - Caminho inválido');
+    return;
+  }
+  if (!fullPath.startsWith(ROOT_WITH_SEP)) {
     res.writeHead(403, { ...securityHeaders(req), 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('403 - Acesso negado');
     return;
   }
-
-  const fullPath = path.resolve(path.join(ROOT, relPath));
-  if (!fullPath.startsWith(ROOT_WITH_SEP)) {
+  const canonRel = '/' + fullPath.slice(ROOT_WITH_SEP.length).replace(/\\/g, '/').toLowerCase();
+  if (
+    canonRel.startsWith('/data/') || canonRel === '/data' ||
+    /(^|\/)\./.test(canonRel) ||
+    /\.(ps1|bat|cmd|log|env|bak)$/.test(canonRel) ||
+    canonRel === '/server.js' || canonRel === '/package.json' || canonRel === '/package-lock.json'
+  ) {
     res.writeHead(403, { ...securityHeaders(req), 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('403 - Acesso negado');
     return;

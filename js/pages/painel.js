@@ -1775,20 +1775,42 @@
       </div>
 
       <div class="grid-2 mb-2">
-        <div class="card">
-          <div class="flex-between mb-2">
-            <strong>${window.JIPIcons?JIPIcons.svg('pen',15):''} Assinatura Digital — Capitão ${escapeHtml(formatTeamLabel(state, m.teamA))}</strong>
-            <button type="button" class="btn btn-sm btn-outline" id="clearSigA" ${isFinal ? 'disabled' : ''}>Limpar</button>
-          </div>
-          <canvas id="canvasSigA" class="sig-canvas"></canvas>
-        </div>
-        <div class="card">
-          <div class="flex-between mb-2">
-            <strong>${window.JIPIcons?JIPIcons.svg('pen',15):''} Assinatura Digital — Capitão ${escapeHtml(formatTeamLabel(state, m.teamB))}</strong>
-            <button type="button" class="btn btn-sm btn-outline" id="clearSigB" ${isFinal ? 'disabled' : ''}>Limpar</button>
-          </div>
-          <canvas id="canvasSigB" class="sig-canvas"></canvas>
-        </div>
+        ${(() => {
+          const getCapHint = (cls) => {
+            const tp = (state.teamProfiles && state.teamProfiles[cls]) || {};
+            const g = String(m.gender || '');
+            if (g === 'Feminino') return tp.captainFemaleName ? `Capitã: ${tp.captainFemaleName}` : '';
+            if (g === 'Masculino') return tp.captainMaleName ? `Capitão: ${tp.captainMaleName}` : '';
+            const parts = [];
+            if (tp.captainMaleName) parts.push(`Cap.: ${tp.captainMaleName}`);
+            if (tp.captainFemaleName) parts.push(`Capitã: ${tp.captainFemaleName}`);
+            return parts.join(' • ');
+          };
+          const hintA = getCapHint(m.teamA);
+          const hintB = getCapHint(m.teamB);
+          return `
+            <div class="card">
+              <div class="flex-between mb-2">
+                <div>
+                  <strong>${window.JIPIcons?JIPIcons.svg('pen',15):''} Assinatura Digital — Capitão(ã) ${escapeHtml(formatTeamLabel(state, m.teamA))}</strong>
+                  ${hintA ? `<div class="text-muted" style="font-size:0.74rem;margin-top:0.15rem;">${escapeHtml(hintA)}</div>` : ''}
+                </div>
+                <button type="button" class="btn btn-sm btn-outline" id="clearSigA" ${isFinal ? 'disabled' : ''}>Limpar</button>
+              </div>
+              <canvas id="canvasSigA" class="sig-canvas"></canvas>
+            </div>
+            <div class="card">
+              <div class="flex-between mb-2">
+                <div>
+                  <strong>${window.JIPIcons?JIPIcons.svg('pen',15):''} Assinatura Digital — Capitão(ã) ${escapeHtml(formatTeamLabel(state, m.teamB))}</strong>
+                  ${hintB ? `<div class="text-muted" style="font-size:0.74rem;margin-top:0.15rem;">${escapeHtml(hintB)}</div>` : ''}
+                </div>
+                <button type="button" class="btn btn-sm btn-outline" id="clearSigB" ${isFinal ? 'disabled' : ''}>Limpar</button>
+              </div>
+              <canvas id="canvasSigB" class="sig-canvas"></canvas>
+            </div>
+          `;
+        })()}
       </div>
 
       ${(() => {

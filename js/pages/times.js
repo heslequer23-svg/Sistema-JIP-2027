@@ -475,6 +475,9 @@
     const ruleSpec = getModalityConvRules(mod);
     const evalRes = ruleSpec.evaluate({ total, boys, girls });
 
+    const bal = window.JIPRules.computeTeamBalance(state, turma);
+    const balColor = bal.balanceScore >= 8 ? 'var(--emerald-600)' : bal.balanceScore >= 5.5 ? '#B45309' : 'var(--danger)';
+
     document.getElementById('convStatsStrip').innerHTML = `
       <div class="conv-stat">
         <small>Convocados (${escapeHtml(turma)})</small>
@@ -489,8 +492,8 @@
         <strong style="font-size:0.88rem;">${escapeHtml(ruleSpec.label)}</strong>
       </div>
       <div class="conv-stat">
-        <small>Equilíbrio da Turma (Art. 3º)</small>
-        <strong style="color:${zeroModCount > 0 ? '#B45309' : 'var(--emerald-600)'};">${zeroModCount === 0 ? ' 100% engajada' : `${zeroModCount} sem esporte`}</strong>
+        <small>Equilíbrio (μ=${bal.avgPerAthlete.toFixed(2)} • Art. 3º)</small>
+        <strong style="color:${balColor};">${bal.balanceScore.toFixed(2)} / 10${zeroModCount > 0 ? ` (${zeroModCount} s/ esp.)` : ''}</strong>
       </div>
     `;
 
@@ -751,6 +754,9 @@
         isCustomPhoto: false
       };
       const countAth = (state.athletes || []).filter((a) => a.className === t.name).length;
+      const bal = window.JIPRules.computeTeamBalance(state, t.name);
+      const balColor = bal.balanceScore >= 8 ? 'var(--emerald-600)' : bal.balanceScore >= 5.5 ? '#B45309' : 'var(--danger)';
+      const warnMinMax = bal.belowMinModalities.length + bal.aboveMaxModalities.length;
 
       return `
         <article class="team-identity-card" style="border-left:5px solid ${escapeHtml(p.primaryColor)};">
@@ -769,6 +775,17 @@
               <span class="team-identity-swatch" style="background:${escapeHtml(p.accentColor)};"></span>
               ${p.isCustomPhoto ? ' Foto da camisa' : ' Camisa ilustrada'} • ${countAth} atletas
             </div>
+            <div style="font-size:0.72rem;margin-top:0.2rem;display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
+              <span style="font-weight:800;color:${balColor};">Equilíbrio: ${bal.balanceScore.toFixed(2)}/10 (μ=${bal.avgPerAthlete.toFixed(1)})</span>
+              ${warnMinMax > 0 ? `<span style="color:#B45309;font-weight:700;">• ${warnMinMax} mod. fora min/máx</span>` : ''}
+            </div>
+            ${(p.captainMaleName || p.captainFemaleName) ? `
+              <div style="font-size:0.72rem;color:var(--navy-900);margin-top:0.24rem;line-height:1.35;">
+                ${p.captainMaleName ? `<span><strong>Capitão:</strong> ${escapeHtml(p.captainMaleName)}</span>` : ''}
+                ${p.captainMaleName && p.captainFemaleName ? ' • ' : ''}
+                ${p.captainFemaleName ? `<span><strong>Capitã:</strong> ${escapeHtml(p.captainFemaleName)}</span>` : ''}
+              </div>
+            ` : ''}
             ${canEdit ? `
               <div class="flex-row" style="margin-top:0.5rem;gap:0.35rem;">
                 <button type="button" class="btn btn-xs btn-outline" data-edit-team="${escapeHtml(t.name)}">${window.JIPIcons?JIPIcons.svg('edit',15):''} Editar Nome &amp; Camisa</button>
@@ -925,6 +942,24 @@
     document.getElementById('teamPatternSelect').value = p.pattern || 'chest_band';
     document.getElementById('teamJerseyFile').value = '';
 
+    const classAthletes = (state.athletes || [])
+      .filter((a) => a.className === className)
+      .sort((a, b) => String(a.fullName || '').localeCompare(String(b.fullName || ''), 'pt-BR'));
+    const maleSel = document.getElementById('teamCaptainMale');
+    const femaleSel = document.getElementById('teamCaptainFemale');
+    if (maleSel) {
+      const males = classAthletes.filter((a) => a.gender === 'Masculino');
+      maleSel.innerHTML = '<option value="">Nenhum definido</option>' +
+        males.map((a) => `<option value="${escapeHtml(a.id)}">#${a.number || '—'} ${escapeHtml(a.fullName)}</option>`).join('');
+      maleSel.value = p.captainMaleId || '';
+    }
+    if (femaleSel) {
+      const females = classAthletes.filter((a) => a.gender === 'Feminino');
+      femaleSel.innerHTML = '<option value="">Nenhuma definida</option>' +
+        females.map((a) => `<option value="${escapeHtml(a.id)}">#${a.number || '—'} ${escapeHtml(a.fullName)}</option>`).join('');
+      femaleSel.value = p.captainFemaleId || '';
+    }
+
     draftIsCustomPhoto = Boolean(p.isCustomPhoto && p.jerseyImage);
     draftCustomPhoto = draftIsCustomPhoto ? p.jerseyImage : '';
 
@@ -980,6 +1015,13 @@
     const primaryColor = document.getElementById('teamPrimaryColor').value || '#1D4ED8';
     const accentColor = document.getElementById('teamAccentColor').value || '#FFFFFF';
     const pattern = document.getElementById('teamPatternSelect').value || 'chest_band';
+    const capMaleId = (document.getElementById('teamCaptainMale') && document.getElementById('teamCaptainMale').value) || '';
+    const capFemaleId = (document.getElementById('teamCaptainFemale') && document.getElementById('teamCaptainFemale').value) || '';
+    const findAthName = (aid) => {
+      if (!aid) return '';
+      const a = (state.athletes || []).find((x) => x.id === aid);
+      return a ? String(a.fullName || a.backName || '') : '';
+    };
 
     const jerseyImage = draftIsCustomPhoto && draftCustomPhoto
       ? draftCustomPhoto
@@ -993,7 +1035,11 @@
       accentColor,
       pattern,
       jerseyImage,
-      isCustomPhoto: Boolean(draftIsCustomPhoto && draftCustomPhoto)
+      isCustomPhoto: Boolean(draftIsCustomPhoto && draftCustomPhoto),
+      captainMaleId: capMaleId,
+      captainMaleName: findAthName(capMaleId),
+      captainFemaleId: capFemaleId,
+      captainFemaleName: findAthName(capFemaleId)
     };
 
     const sess = window.JIPAuth.getSession();

@@ -2443,3 +2443,30 @@ html {
 .page-title .jip-ico {
   margin-right: 0.36rem;
 }
+
+.jip-banner-wrap {
+  width: 100%;
+  margin: 0 0 1rem;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1.5px solid rgba(245, 158, 11, 0.45);
+  box-shadow: 0 10px 26px rgba(11, 37, 69, 0.14);
+  background: #0B2545;
+}
+
+.jip-banner-wrap.is-login {
+  margin: 0;
+  border-radius: 18px 18px 0 0;
+  border: none;
+  border-bottom: 2px solid rgba(245, 158, 11, 0.55);
+  box-shadow: none;
+}
+
+.jip-official-banner {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 170px;
+  object-fit: cover;
+  object-position: center;
+}

@@ -1127,7 +1127,11 @@
       accentColor,
       pattern,
       jerseyImage,
-      isCustomPhoto: Boolean(p.isCustomPhoto && safeCustom)
+      isCustomPhoto: Boolean(p.isCustomPhoto && safeCustom),
+      captainMaleId: p.captainMaleId || '',
+      captainMaleName: p.captainMaleName || '',
+      captainFemaleId: p.captainFemaleId || '',
+      captainFemaleName: p.captainFemaleName || ''
     };
   }
 
@@ -1530,6 +1534,68 @@
       );
   }
 
+  /**
+   * Índice de Equilíbrio da Turma:
+   * Nota por aluno = max(10 - |qtdModalidades - médiaTurma| * 2.02, 0),
+   * cruzada com os limites minPlayers / maxPlayers do Regulamento.
+   */
+  function computeTeamBalance(state, className) {
+    const athletes = (state && Array.isArray(state.athletes) ? state.athletes : [])
+      .filter((a) => a.className === className);
+    const totalAthletes = athletes.length;
+    if (!totalAthletes) {
+      return {
+        className,
+        totalAthletes: 0,
+        totalInscriptions: 0,
+        avgPerAthlete: 0,
+        balanceScore: 0,
+        zeroModCount: 0,
+        belowMinModalities: [],
+        aboveMaxModalities: []
+      };
+    }
+
+    let totalInscriptions = 0;
+    let zeroModCount = 0;
+    athletes.forEach((a) => {
+      const n = Array.isArray(a.modalities) ? a.modalities.length : 0;
+      totalInscriptions += n;
+      if (n === 0) zeroModCount++;
+    });
+
+    const avgPerAthlete = totalInscriptions / totalAthletes;
+    let scoreSum = 0;
+    athletes.forEach((a) => {
+      const n = Array.isArray(a.modalities) ? a.modalities.length : 0;
+      scoreSum += Math.max(10 - Math.abs(n - avgPerAthlete) * 2.02, 0);
+    });
+    const balanceScore = Number((scoreSum / totalAthletes).toFixed(2));
+
+    const belowMinModalities = [];
+    const aboveMaxModalities = [];
+    MODALIDADES.forEach((mod) => {
+      const enrolled = athletes.filter((a) => (a.modalities || []).includes(mod.name)).length;
+      if (enrolled > 0 && mod.minPlayers && enrolled < mod.minPlayers) {
+        belowMinModalities.push({ name: mod.name, count: enrolled, min: mod.minPlayers });
+      }
+      if (mod.maxPlayers && enrolled > mod.maxPlayers) {
+        aboveMaxModalities.push({ name: mod.name, count: enrolled, max: mod.maxPlayers });
+      }
+    });
+
+    return {
+      className,
+      totalAthletes,
+      totalInscriptions,
+      avgPerAthlete: Number(avgPerAthlete.toFixed(2)),
+      balanceScore,
+      zeroModCount,
+      belowMinModalities,
+      aboveMaxModalities
+    };
+  }
+
   window.JIPRules = {
     TURMAS,
     MODALIDADES,
@@ -1575,6 +1641,7 @@
     getTeamProfile,
     formatTeamLabel,
     renderTeamInlineHtml,
-    compressTeamImageFile
+    compressTeamImageFile,
+    computeTeamBalance
   };
 })(window);

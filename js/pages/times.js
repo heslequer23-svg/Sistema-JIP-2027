@@ -128,8 +128,16 @@
     document.getElementById('btnConvClearVisible').style.display = 'none';
     document.getElementById('btnConvSave').style.display = 'none';
   } else if (canRequest) {
+    ['btnConvSelectVisible', 'btnConvClearVisible', 'btnConvSave', 'editAthleteModal', 'editTeamModal'].forEach((elId) => {
+      const el = document.getElementById(elId);
+      if (el) el.setAttribute('data-allow-request', '1');
+    });
     const saveBtnEl = document.getElementById('btnConvSave');
     if (saveBtnEl) saveBtnEl.textContent = 'Solicitar Aprovação';
+    const subAthBtn = document.querySelector('#editAthleteForm button[type="submit"]');
+    if (subAthBtn) subAthBtn.textContent = 'Solicitar Edição';
+    const subTeamBtn = document.querySelector('#editTeamForm button[type="submit"]');
+    if (subTeamBtn) subTeamBtn.textContent = 'Solicitar Alteração';
   }
 
   // ============================================================================
@@ -191,7 +199,7 @@
           <td>${chips || '<span class="text-muted">—</span>'}</td>
           <td>${discHtml}</td>
           <td style="text-align:right;white-space:nowrap;">
-            ${(canEdit || canRequest) ? `<button type="button" class="btn btn-sm btn-outline" data-edit="${escapeHtml(a.id)}">${window.JIPIcons?JIPIcons.svg('edit',15):''} ${canRequest ? 'Solicitar Edição' : 'Editar'}</button>` : ''}
+            ${(canEdit || canRequest) ? `<button type="button" class="btn btn-sm btn-outline" data-edit="${escapeHtml(a.id)}" ${canRequest ? 'data-allow-request="1"' : ''}>${window.JIPIcons?JIPIcons.svg('edit',15):''} ${canRequest ? 'Solicitar Edição' : 'Editar'}</button>` : ''}
             ${canDel ? `<button type="button" class="btn btn-sm btn-danger" data-del="${escapeHtml(a.id)}">${window.JIPIcons?JIPIcons.svg('trash',15):''}</button>` : ''}
           </td>
         </tr>
@@ -545,7 +553,12 @@
       : 'Clique nos alunos para convocar ou remover desta modalidade';
 
     const saveBtn = document.getElementById('btnConvSave');
-    saveBtn.textContent = convDirty ? ` Salvar Convocação (${total}) *` : ` Salvar Convocação (${total})`;
+    if (canRequest) {
+      saveBtn.textContent = convDirty ? `Solicitar Aprovação (${total}) *` : `Solicitar Aprovação (${total})`;
+      saveBtn.setAttribute('data-allow-request', '1');
+    } else {
+      saveBtn.textContent = convDirty ? `Salvar Convocação (${total}) *` : `Salvar Convocação (${total})`;
+    }
 
     const visible = getVisibleConvAthletes(state);
     const grid = document.getElementById('convStudentsGrid');
@@ -838,7 +851,7 @@
             ` : ''}
             ${(canEdit || canRequest) ? `
               <div class="flex-row" style="margin-top:0.5rem;gap:0.35rem;">
-                <button type="button" class="btn btn-xs btn-outline" data-edit-team="${escapeHtml(t.name)}">${window.JIPIcons?JIPIcons.svg('edit',15):''} ${canRequest ? 'Solicitar Capitão/Time' : 'Editar Nome &amp; Camisa'}</button>
+                <button type="button" class="btn btn-xs btn-outline" data-edit-team="${escapeHtml(t.name)}" ${canRequest ? 'data-allow-request="1"' : ''}>${window.JIPIcons?JIPIcons.svg('edit',15):''} ${canRequest ? 'Solicitar Capitão/Time' : 'Editar Nome &amp; Camisa'}</button>
                 ${canEdit ? `<button type="button" class="btn btn-xs btn-outline" data-del-team="${escapeHtml(t.name)}" style="color:var(--danger);border-color:#FECACA;" title="Remover turma">${window.JIPIcons?JIPIcons.svg('trash',14):'Excluir'}</button>` : ''}
               </div>
             ` : ''}

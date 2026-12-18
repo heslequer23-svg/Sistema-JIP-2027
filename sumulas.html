@@ -98,7 +98,7 @@
           <h3 id="sumulaModalTitle">Súmula Oficial</h3>
           <div id="sumulaModalSub" style="font-size:0.78rem;color:#93C5FD;"></div>
         </div>
-        <button type="button" class="btn btn-sm btn-outline" id="closeSumulaModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+        <button type="button" class="btn btn-sm btn-outline" id="closeSumulaModal" style="background:rgba(255,255,255,0.12);color:#fff;"><span class="jip-ico-slot" data-jip-icon="close"></span></button>
       </div>
 
       <div class="modal-body">
@@ -115,8 +115,8 @@
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn-warning" id="btnRectifySumula" style="margin-right:auto;display:none;">🛠️ Retificar Súmula (Master)</button>
-        <button type="button" class="btn btn-primary" id="btnPrintA4">🖨️ Imprimir Folha A4 Oficial</button>
+        <button type="button" class="btn btn-warning" id="btnRectifySumula" style="margin-right:auto;display:none;"><span class="jip-ico-slot" data-jip-icon="info"></span> Retificar Súmula (Master)</button>
+        <button type="button" class="btn btn-primary" id="btnPrintA4"><span class="jip-ico-slot" data-jip-icon="printer"></span> Imprimir Folha A4 Oficial</button>
         <button type="button" class="btn btn-outline" id="btnCloseSumulaFooter">Fechar</button>
       </div>
     </div>
@@ -127,10 +127,10 @@
     <div class="modal" style="max-width:540px;">
       <div class="modal-header" style="background:linear-gradient(135deg,#92400E,#D97706);">
         <div>
-          <h3 id="rectifyModalTitle">🛠️ Retificar Súmula (Master)</h3>
+          <h3 id="rectifyModalTitle"><span class="jip-ico-slot" data-jip-icon="info"></span> Retificar Súmula (Master)</h3>
           <div id="rectifyModalSub" style="font-size:0.78rem;color:#FEF3C7;">Toda retificação é registrada no histórico oficial da súmula e nos logs de auditoria</div>
         </div>
-        <button type="button" class="btn btn-sm btn-outline" id="closeRectifyModal" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.32);">✕</button>
+        <button type="button" class="btn btn-sm btn-outline" id="closeRectifyModal" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.32);"><span class="jip-ico-slot" data-jip-icon="close"></span></button>
       </div>
       <form id="rectifySumulaForm">
         <div class="modal-body">
@@ -153,7 +153,7 @@
           </div>
 
           <div class="field" style="margin:0;">
-            <label for="rectReason">📝 Justificativa obrigatória para auditoria Master</label>
+            <label for="rectReason"><span class="jip-ico-slot" data-jip-icon="info"></span> Justificativa obrigatória para auditoria Master</label>
             <div id="rectReasonPresets" style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.45rem;">
               <button type="button" class="btn btn-xs btn-outline" data-rect-preset="Correção de erro de lançamento da mesa">Erro de lançamento</button>
               <button type="button" class="btn btn-xs btn-outline" data-rect-preset="Decisão oficial da Comissão Organizadora">Decisão da Comissão</button>
@@ -164,7 +164,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" id="cancelRectifyModal">Cancelar</button>
-          <button type="submit" class="btn btn-warning">💾 Confirmar Retificação</button>
+          <button type="submit" class="btn btn-warning"><span class="jip-ico-slot" data-jip-icon="save"></span> Confirmar Retificação</button>
         </div>
       </form>
     </div>
@@ -175,6 +175,7 @@
 
   <script src="./js/rules.js"></script>
   <script src="./js/seed.js"></script>
+  <script src="./js/icons.js"></script>
   <script src="./js/db.js"></script>
   <script src="./js/auth.js"></script>
   <script src="./js/pages/sumulas.js"></script>

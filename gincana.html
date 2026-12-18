@@ -27,12 +27,12 @@
   <main class="container">
     <div class="page-header">
       <div>
-        <h1 class="page-title">🤝 Gincana Solidária — Controle de Entradas (Art. 157º)</h1>
+        <h1 class="page-title"><span class="jip-ico-slot" data-jip-icon="gincana"></span> Gincana Solidária — Controle de Entradas (Art. 157º)</h1>
         <p class="page-subtitle">Registro incremental de pesagens (Arroz, Feijão, Macarrão), histórico auditável de entregas e pontuação por categoria</p>
       </div>
       <div class="flex-row">
-        <button type="button" class="btn btn-sm btn-outline" id="btnExportGincanaCsv">⬇️ Exportar Histórico (.XLS)</button>
-        <a href="classificacao.html" class="btn btn-sm btn-outline">🥇 Ver Classificação Geral</a>
+        <button type="button" class="btn btn-sm btn-outline" id="btnExportGincanaCsv"><span class="jip-ico-slot" data-jip-icon="download"></span> Exportar Histórico (.XLS)</button>
+        <a href="classificacao.html" class="btn btn-sm btn-outline"><span class="jip-ico-slot" data-jip-icon="medal_gold"></span> Ver Classificação Geral</a>
       </div>
     </div>
 
@@ -43,7 +43,7 @@
       <section class="card" id="gincanaEntryCard">
         <div class="card-header">
           <div>
-            <h2 class="card-title">➕ Registrar Nova Entrada</h2>
+            <h2 class="card-title"><span class="jip-ico-slot" data-jip-icon="plus"></span> Registrar Nova Entrada</h2>
             <div class="text-muted" style="font-size:0.78rem;">Cada lançamento soma automaticamente ao saldo da turma</div>
           </div>
           <span class="chip chip-done" id="gincanaPermBadge">Soma Automática</span>
@@ -58,9 +58,9 @@
             <div class="field">
               <label for="gItem">Alimento *</label>
               <select id="gItem" class="select" required>
-                <option value="arroz">🍚 Arroz (kg)</option>
-                <option value="feijao">🫘 Feijão (kg)</option>
-                <option value="macarrao">🍝 Macarrão (kg)</option>
+                <option value="arroz"> Arroz (kg)</option>
+                <option value="feijao"> Feijão (kg)</option>
+                <option value="macarrao"> Macarrão (kg)</option>
               </select>
             </div>
           </div>
@@ -81,7 +81,7 @@
             <input id="gNote" class="input" type="text" placeholder="Ex: Entrega manhã • 1º dia de arrecadação">
           </div>
 
-          <button type="submit" class="btn btn-success btn-lg" id="btnSubmitGincanaEntry" style="width:100%;">➕ Registrar Entrada &amp; Atualizar Ranking</button>
+          <button type="submit" class="btn btn-success btn-lg" id="btnSubmitGincanaEntry" style="width:100%;"><span class="jip-ico-slot" data-jip-icon="plus"></span> Registrar Entrada &amp; Atualizar Ranking</button>
         </form>
       </section>
 
@@ -89,7 +89,7 @@
       <section class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">🏆 Totais &amp; Pontuação por Turma</h2>
+            <h2 class="card-title"><span class="jip-ico-slot" data-jip-icon="trophy"></span> Totais &amp; Pontuação por Turma</h2>
             <div class="text-muted" style="font-size:0.78rem;">Saldo calculado automaticamente pelo histórico de lançamentos</div>
           </div>
           <select id="gRankCatFilter" class="select" style="width:auto;min-width:170px;">
@@ -122,7 +122,7 @@
     <section class="card">
       <div class="card-header">
         <div>
-          <h2 class="card-title">📜 Histórico de Lançamentos</h2>
+          <h2 class="card-title"><span class="jip-ico-slot" data-jip-icon="info"></span> Histórico de Lançamentos</h2>
           <div class="text-muted" style="font-size:0.78rem;">Registro cronológico de todas as entregas e estornos</div>
         </div>
         <span class="chip chip-sport" id="gHistoryCountBadge">0 lançamentos</span>
@@ -141,9 +141,9 @@
           <label for="gHistItem">Alimento</label>
           <select id="gHistItem" class="select">
             <option value="all">Todos os Itens</option>
-            <option value="arroz">🍚 Arroz</option>
-            <option value="feijao">🫘 Feijão</option>
-            <option value="macarrao">🍝 Macarrão</option>
+            <option value="arroz"> Arroz</option>
+            <option value="feijao"> Feijão</option>
+            <option value="macarrao"> Macarrão</option>
           </select>
         </div>
       </section>
@@ -169,6 +169,7 @@
 
   <script src="./js/rules.js"></script>
   <script src="./js/seed.js"></script>
+  <script src="./js/icons.js"></script>
   <script src="./js/db.js"></script>
   <script src="./js/auth.js"></script>
   <script src="./js/pages/gincana.js"></script>

@@ -44,16 +44,16 @@
     <!-- Navegação por Abas do Admin -->
     <div class="tabs no-print" id="adminTabs" role="tablist" aria-label="Seções da Área Administrativa">
       <button type="button" class="tab-btn active" role="tab" id="tabBtnOperacao" aria-selected="true" aria-controls="panelOperacao" data-admin-tab="operacao">
-        ⚡ Operação
+        <span class="jip-ico-slot" data-jip-icon="zap"></span> Operação
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnAnalytics" aria-selected="false" aria-controls="panelAnalytics" data-admin-tab="analytics">
-        📊 Analytics
+        <span class="jip-ico-slot" data-jip-icon="chart"></span> Analytics
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnAuditoria" aria-selected="false" aria-controls="panelAuditoria" data-admin-tab="auditoria">
-        📜 Logs de Auditoria <span class="tab-badge" id="auditTabBadge">0</span>
+        <span class="jip-ico-slot" data-jip-icon="info"></span> Logs de Auditoria <span class="tab-badge" id="auditTabBadge">0</span>
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnManutencao" aria-selected="false" aria-controls="panelManutencao" data-admin-tab="manutencao">
-        💾 Backup &amp; Manutenção
+        <span class="jip-ico-slot" data-jip-icon="save"></span> Backup &amp; Manutenção
       </button>
     </div>
 
@@ -63,7 +63,7 @@
       <section class="card card-compact mb-2" id="preEventReadinessCard">
         <div class="card-header" style="margin-bottom:0.65rem;">
           <div>
-            <h2 class="card-title" style="font-size:0.96rem;">🚦 Painel de Prontidão Pré-Evento (Pré-JIP 2027)</h2>
+            <h2 class="card-title" style="font-size:0.96rem;"><span class="jip-ico-slot" data-jip-icon="info"></span> Painel de Prontidão Pré-Evento (Pré-JIP 2027)</h2>
             <div class="text-muted" style="font-size:0.76rem;">Diagnóstico automático de arbitragem, quórum mínimo das turmas, segurança das contas e grade oficial</div>
           </div>
           <span class="chip chip-sched" id="readinessOverallChip">Verificando...</span>
@@ -76,7 +76,7 @@
       <section class="admin-split mb-2">
         <div class="card card-compact">
           <div class="card-header" style="margin-bottom:0.75rem;">
-            <h2 class="card-title" style="font-size:0.96rem;">⛔ Controle de Suspensões</h2>
+            <h2 class="card-title" style="font-size:0.96rem;"><span class="jip-ico-slot" data-jip-icon="ban"></span> Controle de Suspensões</h2>
             <button type="button" class="btn btn-xs btn-warning" id="btnAddSuspension">+ Suspender</button>
           </div>
           <div class="table-wrap">
@@ -89,7 +89,7 @@
 
         <div class="card card-compact">
           <div class="card-header" style="margin-bottom:0.75rem;">
-            <h2 class="card-title" style="font-size:0.96rem;">🔐 Usuários &amp; Permissões (Comissão e Arbitragem)</h2>
+            <h2 class="card-title" style="font-size:0.96rem;"><span class="jip-ico-slot" data-jip-icon="lock"></span> Usuários &amp; Permissões (Comissão e Arbitragem)</h2>
             <button type="button" class="btn btn-xs btn-primary" id="btnAddUser">+ Novo Operador</button>
           </div>
           <div class="table-wrap">
@@ -149,14 +149,14 @@
       <section class="card card-compact mb-2">
         <div class="flex-between mb-2" style="flex-wrap:wrap;gap:0.65rem;">
           <div class="flex-row" style="gap:0.55rem;align-items:center;">
-            <span class="chip chip-done">🟢 Monitoramento em Tempo Real</span>
+            <span class="chip chip-done"><span class="jip-ico-slot" data-jip-icon="dot_ok"></span> Monitoramento em Tempo Real</span>
             <span id="anLastUpdated" class="text-muted text-mono" style="font-size:0.76rem;">Atualizado agora</span>
           </div>
           <div class="flex-row" style="gap:0.45rem;flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm btn-outline" id="btnAnRefresh">🔄 Atualizar</button>
-            <button type="button" class="btn btn-sm btn-outline" id="btnAnCopySummary">📋 Copiar WhatsApp/Teams</button>
-            <button type="button" class="btn btn-sm btn-outline" id="btnAnExportCsv">⬇️ Exportar Relatório (.XLS)</button>
-            <button type="button" class="btn btn-sm btn-primary" id="btnAnPrintA4">🖨️ Relatório do Dia (A4)</button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnAnRefresh"><span class="jip-ico-slot" data-jip-icon="refresh"></span> Atualizar</button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnAnCopySummary"><span class="jip-ico-slot" data-jip-icon="file"></span> Copiar WhatsApp/Teams</button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnAnExportCsv"><span class="jip-ico-slot" data-jip-icon="download"></span> Exportar Relatório (.XLS)</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btnAnPrintA4"><span class="jip-ico-slot" data-jip-icon="printer"></span> Relatório do Dia (A4)</button>
           </div>
         </div>
 
@@ -183,15 +183,15 @@
       <section class="grid-2 mb-2">
         <div class="card card-compact">
           <div class="card-header" style="margin-bottom:0.75rem;">
-            <h2 class="card-title" style="font-size:0.96rem;">📅 Avanço de Partidas por Dia (14–17/Set)</h2>
-            <span class="text-muted" style="font-size:0.72rem;">🟢 Finalizadas • 🔴 Ao Vivo • ⬜ Agendadas</span>
+            <h2 class="card-title" style="font-size:0.96rem;"><span class="jip-ico-slot" data-jip-icon="calendar"></span> Avanço de Partidas por Dia (14–17/Set)</h2>
+            <span class="text-muted" style="font-size:0.72rem;"><span class="jip-ico-slot" data-jip-icon="dot_ok"></span> Finalizadas • <span class="jip-ico-slot" data-jip-icon="dot_live"></span> Ao Vivo • <span class="jip-ico-slot" data-jip-icon="info"></span> Agendadas</span>
           </div>
           <div id="anChartByDay"></div>
         </div>
 
         <div class="card card-compact">
           <div class="card-header" style="margin-bottom:0.75rem;">
-            <h2 class="card-title" style="font-size:0.96rem;">🏟️ Fluxo &amp; Ocupação por Arena</h2>
+            <h2 class="card-title" style="font-size:0.96rem;"><span class="jip-ico-slot" data-jip-icon="arena"></span> Fluxo &amp; Ocupação por Arena</h2>
             <span class="text-muted" style="font-size:0.72rem;">Concluídos / Total no período</span>
           </div>
           <div id="anChartByVenue"></div>
@@ -202,7 +202,7 @@
       <section class="grid-2 mb-2">
         <div class="card card-compact">
           <div class="card-header" style="margin-bottom:0.75rem;">
-            <h2 class="card-title" style="font-size:0.96rem;">🏅 Desempenho por Modalidade</h2>
+            <h2 class="card-title" style="font-size:0.96rem;"><span class="jip-ico-slot" data-jip-icon="medal"></span> Desempenho por Modalidade</h2>
           </div>
           <div class="table-wrap" style="max-height:290px;overflow-y:auto;">
             <table class="table-compact">
@@ -223,7 +223,7 @@
 
         <div class="card card-compact">
           <div class="card-header" style="margin-bottom:0.75rem;">
-            <h2 class="card-title" style="font-size:0.96rem;">🟨🟥 Raio-X Disciplinar &amp; Ocorrências</h2>
+            <h2 class="card-title" style="font-size:0.96rem;"><span class="jip-ico-slot" data-jip-icon="card_yellow"></span><span class="jip-ico-slot" data-jip-icon="card_red"></span> Raio-X Disciplinar &amp; Ocorrências</h2>
           </div>
           <div id="anChartDiscipline"></div>
         </div>
@@ -233,7 +233,7 @@
       <section class="card card-compact">
         <div class="card-header" style="margin-bottom:0.75rem;">
           <div>
-            <h2 class="card-title" style="font-size:0.98rem;">📡 Feed Unificado de Todos os Acontecimentos do Dia</h2>
+            <h2 class="card-title" style="font-size:0.98rem;"><span class="jip-ico-slot" data-jip-icon="wifi"></span> Feed Unificado de Todos os Acontecimentos do Dia</h2>
             <div class="text-muted" style="font-size:0.78rem;">Monitoramento em tempo real de gols, cestas, cartões, acréscimos, MVPs, W.O.s e ações do sistema</div>
           </div>
           <span class="chip chip-sport" id="anFeedCount">0 acontecimentos</span>
@@ -242,11 +242,11 @@
         <div class="flex-between mb-2" style="flex-wrap:wrap;gap:0.5rem;">
           <div class="flex-row" style="gap:0.35rem;flex-wrap:wrap;">
             <button type="button" class="btn btn-xs btn-primary" data-an-feed-type="all">Todos</button>
-            <button type="button" class="btn btn-xs btn-outline" data-an-feed-type="score">⚽ Gols / Pontos</button>
-            <button type="button" class="btn btn-xs btn-outline" data-an-feed-type="card">🟨🟥 Cartões</button>
-            <button type="button" class="btn btn-xs btn-outline" data-an-feed-type="stoppage">⏱️ Acréscimos</button>
-            <button type="button" class="btn btn-xs btn-outline" data-an-feed-type="final">🏁 Finais / W.O. / Ao Vivo</button>
-            <button type="button" class="btn btn-xs btn-outline" data-an-feed-type="system">🛡️ Sistema</button>
+            <button type="button" class="btn btn-xs btn-outline" data-an-feed-type="score"><span class="jip-ico-slot" data-jip-icon="futebol"></span> Gols / Pontos</button>
+            <button type="button" class="btn btn-xs btn-outline" data-an-feed-type="card"><span class="jip-ico-slot" data-jip-icon="card_yellow"></span><span class="jip-ico-slot" data-jip-icon="card_red"></span> Cartões</button>
+            <button type="button" class="btn btn-xs btn-outline" data-an-feed-type="stoppage"><span class="jip-ico-slot" data-jip-icon="clock"></span> Acréscimos</button>
+            <button type="button" class="btn btn-xs btn-outline" data-an-feed-type="final"><span class="jip-ico-slot" data-jip-icon="info"></span> Finais / W.O. / Ao Vivo</button>
+            <button type="button" class="btn btn-xs btn-outline" data-an-feed-type="system"><span class="jip-ico-slot" data-jip-icon="shield"></span> Sistema</button>
           </div>
           <input id="anFeedSearch" class="input" type="search" placeholder="Filtrar atleta, turma, arena ou JIP-..." style="width:230px;min-height:34px;font-size:0.8rem;">
         </div>
@@ -273,11 +273,11 @@
       <section class="card card-compact">
         <div class="card-header" style="margin-bottom:0.75rem;">
           <div>
-            <h2 class="card-title" style="font-size:0.98rem;">📜 Trilha de Logs de Auditoria</h2>
+            <h2 class="card-title" style="font-size:0.98rem;"><span class="jip-ico-slot" data-jip-icon="info"></span> Trilha de Logs de Auditoria</h2>
             <div class="text-muted" style="font-size:0.78rem;">Histórico das ações administrativas, intervenções em partidas e eventos de segurança</div>
           </div>
           <div class="flex-row" style="gap:0.45rem;">
-            <button type="button" class="btn btn-sm btn-outline" id="btnExportAuditXls">⬇️ Exportar Auditoria (.XLS)</button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnExportAuditXls"><span class="jip-ico-slot" data-jip-icon="download"></span> Exportar Auditoria (.XLS)</button>
             <span class="chip" id="auditCountChip">0 registros</span>
           </div>
         </div>
@@ -293,7 +293,7 @@
     <!-- Aba 4: Backup & Manutenção (Master) -->
     <div id="panelManutencao" class="no-print" role="tabpanel" aria-labelledby="tabBtnManutencao" data-admin-panel="manutencao" hidden>
       <div class="alert alert-info mb-2" style="font-size:0.84rem;">
-        🛡️ <strong>Central de Backup, Pontos de Restauração e Contingência (Exclusivo Master):</strong> todas as cópias de segurança são sanitizadas (nunca incluem senhas ou hashes), possuem verificação de integridade e criam automaticamente um <strong>Snapshot de Segurança</strong> antes de qualquer restauração ou reset.
+        <span class="jip-ico-slot" data-jip-icon="shield"></span> <strong>Central de Backup, Pontos de Restauração e Contingência (Exclusivo Master):</strong> todas as cópias de segurança são sanitizadas (nunca incluem senhas ou hashes), possuem verificação de integridade e criam automaticamente um <strong>Snapshot de Segurança</strong> antes de qualquer restauração ou reset.
       </div>
 
       <!-- 1. Painel de Saúde da Base -->
@@ -302,37 +302,37 @@
       <!-- 2. Ações Principais: Exportar / Restaurar Seletivo / Reset Seguro -->
       <section class="grid-3 mb-2">
         <div class="card">
-          <h2 class="card-title mb-2">💾 Exportar &amp; Snapshot</h2>
+          <h2 class="card-title mb-2"><span class="jip-ico-slot" data-jip-icon="save"></span> Exportar &amp; Snapshot</h2>
           <p class="text-muted mb-2" style="font-size:0.82rem;">Gere arquivos <code>.json</code> com selo de integridade (checksum) ou crie um ponto de restauração instantâneo.</p>
-          <button type="button" class="btn btn-primary mb-2" id="btnDownloadBackup" style="width:100%;">⬇️ Baixar Backup Completo (.JSON)</button>
-          <button type="button" class="btn btn-outline mb-2" id="btnExportRostersOnly" style="width:100%;">👕 Exportar Turmas, Atletas &amp; Camisas</button>
-          <button type="button" class="btn btn-cyan" id="btnCreateSnapshot" style="width:100%;">📸 Criar Ponto de Restauração</button>
+          <button type="button" class="btn btn-primary mb-2" id="btnDownloadBackup" style="width:100%;"><span class="jip-ico-slot" data-jip-icon="download"></span> Baixar Backup Completo (.JSON)</button>
+          <button type="button" class="btn btn-outline mb-2" id="btnExportRostersOnly" style="width:100%;"><span class="jip-ico-slot" data-jip-icon="shirt"></span> Exportar Turmas, Atletas &amp; Camisas</button>
+          <button type="button" class="btn btn-cyan" id="btnCreateSnapshot" style="width:100%;"><span class="jip-ico-slot" data-jip-icon="camera"></span> Criar Ponto de Restauração</button>
         </div>
 
         <div class="card">
-          <h2 class="card-title mb-2">📤 Restaurar Backup (Prévia &amp; Seletivo)</h2>
+          <h2 class="card-title mb-2"><span class="jip-ico-slot" data-jip-icon="upload"></span> Restaurar Backup (Prévia &amp; Seletivo)</h2>
           <p class="text-muted mb-2" style="font-size:0.82rem;">Selecione um arquivo <code>.json</code> para validar o checksum, comparar com a base atual e escolher o modo de restauração.</p>
           <input type="file" id="restoreBackupInput" accept=".json,application/json" class="input mb-2" style="padding-top:0.5rem;">
           <div id="backupPreviewBox" style="display:none;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:0.65rem;margin-bottom:0.65rem;font-size:0.76rem;"></div>
           <div class="field mb-2">
             <label for="restoreModeSelect">Escopo da Restauração</label>
             <select id="restoreModeSelect" class="select">
-              <option value="full">♻️ Completo (Toda a Base Esportiva)</option>
-              <option value="results_only">🏆 Somente Partidas, Placares, Pódios &amp; Gincana</option>
-              <option value="rosters_only">👕 Somente Turmas, Atletas &amp; Camisas</option>
+              <option value="full"> Completo (Toda a Base Esportiva)</option>
+              <option value="results_only"> Somente Partidas, Placares, Pódios &amp; Gincana</option>
+              <option value="rosters_only"> Somente Turmas, Atletas &amp; Camisas</option>
             </select>
           </div>
-          <button type="button" class="btn btn-cyan" id="btnRestoreBackup" style="width:100%;" disabled>♻️ Restaurar Arquivo Validado</button>
+          <button type="button" class="btn btn-cyan" id="btnRestoreBackup" style="width:100%;" disabled><span class="jip-ico-slot" data-jip-icon="info"></span> Restaurar Arquivo Validado</button>
         </div>
 
         <div class="card" style="border-color:#FCA5A5;">
-          <h2 class="card-title mb-2" style="color:#B91C1C;">⚠️ Zona de Reset Controlado</h2>
+          <h2 class="card-title mb-2" style="color:#B91C1C;"><span class="jip-ico-slot" data-jip-icon="alert"></span> Zona de Reset Controlado</h2>
           <p class="text-muted mb-2" style="font-size:0.82rem;">Exige confirmação digitada (<code>ZERAR</code>, <code>SIMULACAO</code> ou <code>APAGAR TUDO</code>) e cria um <strong>snapshot automático</strong> antes de limpar.</p>
-          <button type="button" class="btn btn-danger mb-1" id="btnResetResults" style="width:100%;">🧹 Zerar Placares e Súmulas</button>
+          <button type="button" class="btn btn-danger mb-1" id="btnResetResults" style="width:100%;"><span class="jip-ico-slot" data-jip-icon="info"></span> Zerar Placares e Súmulas</button>
           <div class="text-muted mb-2" style="font-size:0.72rem;line-height:1.3;">Limpa placares, cartões, acréscimos, pênaltis e pódios (mantém turmas, atletas e camisas).</div>
-          <button type="button" class="btn btn-outline mb-2" id="btnReloadSimulation" style="width:100%;">🔄 Restaurar Simulação (124 Jogos • 19 Seleções)</button>
+          <button type="button" class="btn btn-outline mb-2" id="btnReloadSimulation" style="width:100%;"><span class="jip-ico-slot" data-jip-icon="refresh"></span> Restaurar Simulação (124 Jogos • 19 Seleções)</button>
           <hr style="border:none;border-top:1px dashed #FCA5A5;margin:0.55rem 0;">
-          <button type="button" class="btn btn-danger mb-1" id="btnFactoryResetAll" style="width:100%;background:#7F1D1D;border-color:#7F1D1D;">💣 Reset Completo do Sistema (Apagar Tudo)</button>
+          <button type="button" class="btn btn-danger mb-1" id="btnFactoryResetAll" style="width:100%;background:#7F1D1D;border-color:#7F1D1D;"><span class="jip-ico-slot" data-jip-icon="info"></span> Reset Completo do Sistema (Apagar Tudo)</button>
           <div class="text-muted" style="font-size:0.72rem;line-height:1.3;color:#991B1B;">Apaga <strong>100% da base</strong>: alunos, turmas/times, camisas, esportes, locais, partidas, súmulas, Gincana e pódios (mantém apenas seu acesso de operador).</div>
         </div>
       </section>
@@ -341,7 +341,7 @@
       <section class="card mb-2">
         <div class="card-header">
           <div>
-            <h2 class="card-title">📸 Pontos de Restauração Locais (IndexedDB)</h2>
+            <h2 class="card-title"><span class="jip-ico-slot" data-jip-icon="camera"></span> Pontos de Restauração Locais (IndexedDB)</h2>
             <div class="text-muted" style="font-size:0.78rem;">Até 12 snapshots salvos neste navegador (manuais + cópias automáticas pré-restauração e pré-reset). Funcionam 100% offline.</div>
           </div>
           <span class="chip" id="localSnapCountChip">0 snapshots</span>
@@ -367,13 +367,13 @@
       <section class="card mb-2" id="serverBackupsSection">
         <div class="card-header">
           <div>
-            <h2 class="card-title">🖥️ Backups no Disco do Servidor (<code>data/backups/</code>)</h2>
+            <h2 class="card-title"><span class="jip-ico-slot" data-jip-icon="info"></span> Backups no Disco do Servidor (<code>data/backups/</code>)</h2>
             <div class="text-muted" style="font-size:0.78rem;">Cópias persistentes gravadas diretamente na pasta <code>data/backups/</code> do servidor local (acesso bloqueado via HTTP, exclusivo Master).</div>
           </div>
           <div class="flex-row" style="gap:0.45rem;">
             <span class="chip" id="serverBackupsStatusChip">Verificando...</span>
-            <button type="button" class="btn btn-sm btn-primary" id="btnSaveServerBackup">💾 Salvar no Servidor</button>
-            <button type="button" class="btn btn-sm btn-outline" id="btnRefreshServerBackups">🔄 Atualizar</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btnSaveServerBackup"><span class="jip-ico-slot" data-jip-icon="save"></span> Salvar no Servidor</button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnRefreshServerBackups"><span class="jip-ico-slot" data-jip-icon="refresh"></span> Atualizar</button>
           </div>
         </div>
         <div id="serverBackupsNotice" class="alert alert-info" style="display:none;font-size:0.8rem;margin-bottom:0.65rem;"></div>
@@ -398,19 +398,19 @@
       <section class="card mt-2">
         <div class="card-header">
           <div>
-            <h2 class="card-title">✨ Poli — Assistente IA JIP 2027 (Integração Oficial Gemini API)</h2>
+            <h2 class="card-title"><span class="jip-ico-slot" data-jip-icon="sparkles"></span> Poli — Assistente IA JIP 2027 (Integração Oficial Gemini API)</h2>
             <div class="text-muted" style="font-size:0.78rem;" id="aiCfgScopeHint">
               A <strong>Poli</strong> já funciona <strong>100% offline/grátis</strong> consultando os 158 artigos do Regulamento e dados ao vivo. Ao informar sua chave do <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:700;">Google AI Studio</a>, ela passa a responder também com a <strong>Gemini Interactions API (v1)</strong> (com fallback automático offline). A chave nunca entra em backups ou no Git.
             </div>
           </div>
-          <span class="chip chip-sport" id="aiCfgStatusChip">⚡ Modo Local Offline</span>
+          <span class="chip chip-sport" id="aiCfgStatusChip"><span class="jip-ico-slot" data-jip-icon="zap"></span> Modo Local Offline</span>
         </div>
         <div class="grid-3 mb-2">
           <div class="field">
             <label for="aiModeToggle">Modo de Operação</label>
             <select id="aiModeToggle" class="select">
-              <option value="offline">⚡ 100% Local Offline (Padrão)</option>
-              <option value="hybrid">✨ Gemini API Ativo (+ Fallback Offline)</option>
+              <option value="offline"> 100% Local Offline (Padrão)</option>
+              <option value="hybrid"> Gemini API Ativo (+ Fallback Offline)</option>
             </select>
           </div>
           <div class="field">
@@ -428,9 +428,9 @@
           </div>
         </div>
         <div class="flex-row">
-          <button type="button" class="btn btn-primary" id="btnSaveAiCfg">💾 Salvar &amp; Ativar Gemini</button>
-          <button type="button" class="btn btn-outline" id="btnTestAiCfg">🔌 Testar Conexão Gemini</button>
-          <button type="button" class="btn btn-outline" id="btnClearAiKey">🧹 Remover Chave</button>
+          <button type="button" class="btn btn-primary" id="btnSaveAiCfg"><span class="jip-ico-slot" data-jip-icon="save"></span> Salvar &amp; Ativar Gemini</button>
+          <button type="button" class="btn btn-outline" id="btnTestAiCfg"><span class="jip-ico-slot" data-jip-icon="info"></span> Testar Conexão Gemini</button>
+          <button type="button" class="btn btn-outline" id="btnClearAiKey"><span class="jip-ico-slot" data-jip-icon="info"></span> Remover Chave</button>
         </div>
       </section>
     </div>
@@ -447,7 +447,7 @@
           <h3 id="rbacModalTitle">Editar Acessos do Operador</h3>
           <div style="font-size:0.78rem;color:#93C5FD;">Escolha um perfil predefinido ou marque diretamente as categorias de acesso</div>
         </div>
-        <button type="button" class="btn btn-sm btn-outline" id="closeRbacModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+        <button type="button" class="btn btn-sm btn-outline" id="closeRbacModal" style="background:rgba(255,255,255,0.12);color:#fff;"><span class="jip-ico-slot" data-jip-icon="close"></span></button>
       </div>
       <form id="rbacUserForm">
         <div class="modal-body">
@@ -465,7 +465,7 @@
               <label for="uPass" id="uPassLabel">Senha Provisória (1º Acesso)</label>
               <div style="display:flex;gap:0.35rem;">
                 <input id="uPass" class="input" type="text" autocomplete="off" placeholder="Mín. 6 caracteres">
-                <button type="button" class="btn btn-sm btn-outline" id="btnGenProvPass" title="Gerar senha provisória aleatória">🎲</button>
+                <button type="button" class="btn btn-sm btn-outline" id="btnGenProvPass" title="Gerar senha provisória aleatória"><span class="jip-ico-slot" data-jip-icon="info"></span></button>
               </div>
               <small style="font-size:0.7rem;color:var(--text-muted);margin-top:0.2rem;display:block;">O usuário será obrigado a criar sua senha pessoal no 1º login.</small>
             </div>
@@ -477,19 +477,19 @@
             </label>
             <div class="grid-4" id="rolePresetCards">
               <button type="button" class="btn btn-outline" data-role-preset="master" style="flex-direction:column;height:auto;padding:0.75rem;text-align:center;">
-                <span style="font-size:1.15rem;">👑 Administrador Master</span>
+                <span style="font-size:1.15rem;"><span class="jip-ico-slot" data-jip-icon="info"></span> Administrador Master</span>
                 <small style="font-weight:500;opacity:0.85;">Acesso total (9/9 categorias)</small>
               </button>
               <button type="button" class="btn btn-outline" data-role-preset="coord" style="flex-direction:column;height:auto;padding:0.75rem;text-align:center;">
-                <span style="font-size:1.15rem;">📋 Coordenador / Mesário</span>
+                <span style="font-size:1.15rem;"><span class="jip-ico-slot" data-jip-icon="file"></span> Coordenador / Mesário</span>
                 <small style="font-weight:500;opacity:0.85;">Sala de Vidro (8/9 categorias)</small>
               </button>
               <button type="button" class="btn btn-outline" data-role-preset="arbitro" style="flex-direction:column;height:auto;padding:0.75rem;text-align:center;">
-                <span style="font-size:1.15rem;">⚽ Árbitro / Anotador</span>
+                <span style="font-size:1.15rem;"><span class="jip-ico-slot" data-jip-icon="futebol"></span> Árbitro / Anotador</span>
                 <small style="font-weight:500;opacity:0.85;">Quadra e Telão (2/9 categorias)</small>
               </button>
               <button type="button" class="btn btn-outline" data-role-preset="orientador" style="flex-direction:column;height:auto;padding:0.75rem;text-align:center;">
-                <span style="font-size:1.15rem;">👁️ Orientador</span>
+                <span style="font-size:1.15rem;"><span class="jip-ico-slot" data-jip-icon="eye"></span> Orientador</span>
                 <small style="font-weight:500;opacity:0.85;">Somente Leitura (Consultivo)</small>
               </button>
             </div>
@@ -506,12 +506,12 @@
           </div>
 
           <div id="rbacMasterNotice" class="alert alert-warn mt-2" style="display:none;margin-bottom:0;font-size:0.82rem;">
-            🛡️ Esta é a única conta com acesso de Administração Master ativa; a categoria <strong>Admin Master &amp; Auditoria</strong> permanece protegida contra bloqueio acidental.
+            <span class="jip-ico-slot" data-jip-icon="shield"></span> Esta é a única conta com acesso de Administração Master ativa; a categoria <strong>Admin Master &amp; Auditoria</strong> permanece protegida contra bloqueio acidental.
           </div>
         </div>
         <div class="modal-footer" style="box-shadow:0 -4px 12px rgba(11,37,69,0.08);">
           <button type="button" class="btn btn-outline" id="cancelRbacModal">Cancelar</button>
-          <button type="submit" class="btn btn-success btn-lg" style="font-weight:800;">💾 Salvar Usuário &amp; Acessos</button>
+          <button type="submit" class="btn btn-success btn-lg" style="font-weight:800;"><span class="jip-ico-slot" data-jip-icon="save"></span> Salvar Usuário &amp; Acessos</button>
         </div>
       </form>
     </div>
@@ -522,20 +522,20 @@
     <div class="modal" style="max-width:620px;">
       <div class="modal-header">
         <div>
-          <h3 id="inviteModalTitle">📨 Orientações de Acesso (1º Login)</h3>
+          <h3 id="inviteModalTitle"><span class="jip-ico-slot" data-jip-icon="info"></span> Orientações de Acesso (1º Login)</h3>
           <div id="inviteModalSub" style="font-size:0.78rem;color:#93C5FD;">Envie por WhatsApp, Microsoft Teams ou copie manualmente</div>
         </div>
-        <button type="button" class="btn btn-sm btn-outline" id="closeInviteModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+        <button type="button" class="btn btn-sm btn-outline" id="closeInviteModal" style="background:rgba(255,255,255,0.12);color:#fff;"><span class="jip-ico-slot" data-jip-icon="close"></span></button>
       </div>
       <div class="modal-body">
         <div class="alert alert-info mb-2" style="font-size:0.8rem;padding:0.65rem 0.85rem;">
-          🔒 A mensagem abaixo orienta o usuário a acessar com a senha provisória e cadastrar sua <strong>senha pessoal criptografada</strong> no 1º acesso. Você pode editar o texto antes de enviar ou copiar.
+          <span class="jip-ico-slot" data-jip-icon="lock"></span> A mensagem abaixo orienta o usuário a acessar com a senha provisória e cadastrar sua <strong>senha pessoal criptografada</strong> no 1º acesso. Você pode editar o texto antes de enviar ou copiar.
         </div>
         <div class="flex-row mb-2" style="gap:0.45rem;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm btn-success" id="btnInviteWhatsapp">💬 Enviar / Copiar WhatsApp</button>
-          <button type="button" class="btn btn-sm btn-primary" id="btnInviteTeams">🟦 Abrir / Copiar Teams</button>
-          <button type="button" class="btn btn-sm btn-outline" id="btnInviteCopy">📋 Copiar Mensagem</button>
-          <button type="button" class="btn btn-sm btn-warning" id="btnInviteGenPass" style="display:none;">🔑 Gerar Nova Senha p/ Mensagem</button>
+          <button type="button" class="btn btn-sm btn-success" id="btnInviteWhatsapp"><span class="jip-ico-slot" data-jip-icon="info"></span> Enviar / Copiar WhatsApp</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnInviteTeams"><span class="jip-ico-slot" data-jip-icon="card_blue"></span> Abrir / Copiar Teams</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btnInviteCopy"><span class="jip-ico-slot" data-jip-icon="file"></span> Copiar Mensagem</button>
+          <button type="button" class="btn btn-sm btn-warning" id="btnInviteGenPass" style="display:none;"><span class="jip-ico-slot" data-jip-icon="key"></span> Gerar Nova Senha p/ Mensagem</button>
         </div>
         <div class="field" style="margin-bottom:0;">
           <label for="inviteMessageText">Mensagem pronta (editável para cópia manual)</label>
@@ -553,21 +553,21 @@
     <div class="modal" style="max-width:600px;">
       <div class="modal-header">
         <div>
-          <h3 id="assignRefModalTitle">👤 Designar / Trocar Árbitro</h3>
+          <h3 id="assignRefModalTitle"><span class="jip-ico-slot" data-jip-icon="user"></span> Designar / Trocar Árbitro</h3>
           <div id="assignRefModalSub" style="font-size:0.78rem;color:#93C5FD;">Selecione o árbitro na lista abaixo ou busque por nome similar</div>
         </div>
-        <button type="button" class="btn btn-sm btn-outline" id="closeAssignRefModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+        <button type="button" class="btn btn-sm btn-outline" id="closeAssignRefModal" style="background:rgba(255,255,255,0.12);color:#fff;"><span class="jip-ico-slot" data-jip-icon="close"></span></button>
       </div>
       <div class="modal-body">
         <div class="field mb-2">
-          <label for="assignRefSearch">🔎 Filtrar por nome, sobrenome, e-mail ou perfil</label>
+          <label for="assignRefSearch"><span class="jip-ico-slot" data-jip-icon="search"></span> Filtrar por nome, sobrenome, e-mail ou perfil</label>
           <input id="assignRefSearch" class="input" type="search" autocomplete="off" placeholder="Digite para filtrar nomes similares (ex: Marcelo, Fernanda, Coord)...">
         </div>
         <div id="assignRefHint" style="font-size:0.76rem;color:var(--text-muted);margin-bottom:0.55rem;"></div>
         <div id="assignRefList" style="display:flex;flex-direction:column;gap:0.45rem;max-height:360px;overflow-y:auto;padding-right:0.2rem;"></div>
       </div>
       <div class="modal-footer" style="justify-content:space-between;">
-        <button type="button" class="btn btn-sm btn-outline" id="btnClearAssignedRef" style="color:#B91C1C;border-color:#FCA5A5;">🧹 Remover Árbitro</button>
+        <button type="button" class="btn btn-sm btn-outline" id="btnClearAssignedRef" style="color:#B91C1C;border-color:#FCA5A5;"><span class="jip-ico-slot" data-jip-icon="info"></span> Remover Árbitro</button>
         <button type="button" class="btn btn-outline" id="cancelAssignRefModal">Fechar</button>
       </div>
     </div>
@@ -578,15 +578,15 @@
     <div class="modal" style="max-width:650px;">
       <div class="modal-header" style="background:linear-gradient(135deg,#7F1D1D,#B91C1C);">
         <div>
-          <h3 id="addSuspModalTitle">⛔ Aplicar Suspensão Manual (Art. 33º)</h3>
+          <h3 id="addSuspModalTitle"><span class="jip-ico-slot" data-jip-icon="ban"></span> Aplicar Suspensão Manual (Art. 33º)</h3>
           <div style="font-size:0.78rem;color:#FECACA;">Selecione o aluno correto na lista (com busca por nomes similares) para bloquear na chamada pré-jogo</div>
         </div>
-        <button type="button" class="btn btn-sm btn-outline" id="closeAddSuspModal" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.3);">✕</button>
+        <button type="button" class="btn btn-sm btn-outline" id="closeAddSuspModal" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.3);"><span class="jip-ico-slot" data-jip-icon="close"></span></button>
       </div>
       <div class="modal-body">
         <div style="display:grid;grid-template-columns:1fr 170px;gap:0.6rem;margin-bottom:0.6rem;">
           <div class="field" style="margin:0;">
-            <label for="suspAthleteSearch">🔎 Buscar aluno (nome, sobrenome ou nº)</label>
+            <label for="suspAthleteSearch"><span class="jip-ico-slot" data-jip-icon="search"></span> Buscar aluno (nome, sobrenome ou nº)</label>
             <input id="suspAthleteSearch" class="input" type="search" autocomplete="off" placeholder="Digite nome, sobrenome ou nº (ex: Gabriel, #12)...">
           </div>
           <div class="field" style="margin:0;">
@@ -601,7 +601,7 @@
         <div id="suspSelectedBanner" class="alert alert-warn" style="display:none;margin-bottom:0.75rem;padding:0.55rem 0.8rem;font-size:0.84rem;"></div>
 
         <div class="field" style="margin:0;">
-          <label for="suspReasonInput">📋 Motivo oficial da suspensão (Art. 33º)</label>
+          <label for="suspReasonInput"><span class="jip-ico-slot" data-jip-icon="file"></span> Motivo oficial da suspensão (Art. 33º)</label>
           <div id="suspReasonPresets" style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.45rem;">
             <button type="button" class="btn btn-xs btn-outline" data-susp-preset="Decisão disciplinar da Comissão (Art. 33º)">Decisão Comissão (Art. 33º)</button>
             <button type="button" class="btn btn-xs btn-outline" data-susp-preset="Conduta antidesportiva grave (Art. 33º)">Conduta antidesportiva</button>
@@ -613,13 +613,14 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline" id="cancelAddSuspModal">Cancelar</button>
-        <button type="button" class="btn btn-danger" id="btnConfirmAddSusp" disabled>⛔ Confirmar Suspensão</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmAddSusp" disabled><span class="jip-ico-slot" data-jip-icon="ban"></span> Confirmar Suspensão</button>
       </div>
     </div>
   </div>
 
   <script src="./js/rules.js"></script>
   <script src="./js/seed.js"></script>
+  <script src="./js/icons.js"></script>
   <script src="./js/db.js"></script>
   <script src="./js/auth.js"></script>
   <script src="./js/pages/admin-analytics.js"></script>

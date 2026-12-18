@@ -41,11 +41,11 @@
   <main class="container">
     <div class="page-header no-print" style="margin-bottom:1rem;">
       <div>
-        <h1 class="page-title">🏢 Sala de Vidro — Catálogo &amp; Contingência</h1>
+        <h1 class="page-title"><span class="jip-ico-slot" data-jip-icon="arena"></span> Sala de Vidro — Catálogo &amp; Contingência</h1>
         <p class="page-subtitle">Remaneje locais em caso de imprevistos, mova jogos na Grade Rápida, decrete W.O. oficial e gerencie esportes, modalidades e arenas</p>
       </div>
       <div class="flex-row" style="gap:0.45rem;">
-        <button type="button" class="btn btn-sm btn-primary" id="btnOpenPrintScheduleModal">🖨️ Escala de Quadra (A4)</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnOpenPrintScheduleModal"><span class="jip-ico-slot" data-jip-icon="printer"></span> Escala de Quadra (A4)</button>
       </div>
     </div>
 
@@ -55,25 +55,25 @@
     <!-- Navegação por Abas -->
     <div class="tabs no-print" id="vidroTabs" role="tablist" aria-label="Seções da Sala de Vidro">
       <button type="button" class="tab-btn active" role="tab" id="tabBtnRemanejar" aria-selected="true" aria-controls="panelRemanejar" data-vidro-tab="remanejar">
-        🔄 Remanejar Locais
+        <span class="jip-ico-slot" data-jip-icon="refresh"></span> Remanejar Locais
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnGrade" aria-selected="false" aria-controls="panelGrade" data-vidro-tab="grade">
-        🗓️ Grade Rápida (Mover) <span class="tab-badge" id="badgeGrade">0</span>
+        <span class="jip-ico-slot" data-jip-icon="calendar"></span> Grade Rápida (Mover) <span class="tab-badge" id="badgeGrade">0</span>
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnWo" aria-selected="false" aria-controls="panelWo" data-vidro-tab="wo">
-        ⚖️ W.O. (Art. 20º) <span class="tab-badge" id="badgeWo">0</span>
+        <span class="jip-ico-slot" data-jip-icon="gincana"></span> W.O. (Art. 20º) <span class="tab-badge" id="badgeWo">0</span>
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnArbitragem" aria-selected="false" aria-controls="panelArbitragem" data-vidro-tab="arbitragem">
-        📣 Convocar Arbitragem <span class="tab-badge" id="badgeArbitragem">0</span>
+        <span class="jip-ico-slot" data-jip-icon="megaphone"></span> Convocar Arbitragem <span class="tab-badge" id="badgeArbitragem">0</span>
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnLocais" aria-selected="false" aria-controls="panelLocais" data-vidro-tab="locais">
-        🏟️ Locais &amp; Arenas <span class="tab-badge" id="badgeLocais">0</span>
+        <span class="jip-ico-slot" data-jip-icon="arena"></span> Locais &amp; Arenas <span class="tab-badge" id="badgeLocais">0</span>
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnEsportes" aria-selected="false" aria-controls="panelEsportes" data-vidro-tab="esportes">
-        🏅 Esportes <span class="tab-badge" id="badgeEsportes">0</span>
+        <span class="jip-ico-slot" data-jip-icon="medal"></span> Esportes <span class="tab-badge" id="badgeEsportes">0</span>
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnModalidades" aria-selected="false" aria-controls="panelModalidades" data-vidro-tab="modalidades">
-        🏆 Modalidades / Competições <span class="tab-badge" id="badgeModalidades">0</span>
+        <span class="jip-ico-slot" data-jip-icon="trophy"></span> Modalidades / Competições <span class="tab-badge" id="badgeModalidades">0</span>
       </button>
     </div>
 
@@ -84,7 +84,7 @@
       <section class="card mb-2">
         <div class="card-header" style="margin-bottom:0.9rem;">
           <div>
-            <h2 class="card-title">🌧️ Remanejamento em Lote (Plano de Contingência)</h2>
+            <h2 class="card-title"><span class="jip-ico-slot" data-jip-icon="rain"></span> Remanejamento em Lote (Plano de Contingência)</h2>
             <div class="text-muted" style="font-size:0.8rem;">Transfira rapidamente os jogos de uma quadra afetada em 3 passos simples</div>
           </div>
           <button type="button" class="btn btn-sm btn-outline" id="btnUndoRelocation" disabled title="Reverte o último remanejamento em lote">
@@ -99,7 +99,7 @@
           </div>
           <input type="hidden" id="relMode" value="move">
           <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.7rem;" id="relModeBtns">
-            <button type="button" class="btn btn-sm btn-primary" data-rel-mode="move">➡️ Transferir jogos para outro local</button>
+            <button type="button" class="btn btn-sm btn-primary" data-rel-mode="move"><span class="jip-ico-slot" data-jip-icon="info"></span> Transferir jogos para outro local</button>
             <button type="button" class="btn btn-sm btn-outline" data-rel-mode="swap">⇄ Trocar jogos entre 2 locais</button>
           </div>
           <div class="grid-2" style="gap:0.75rem;">
@@ -163,10 +163,10 @@
             3. Motivo do imprevisto e conferência antes de aplicar
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.5rem;" id="relReasonPresets">
-            <button type="button" class="btn btn-xs btn-outline" data-rel-preset="Chuva na quadra externa" data-rel-rain="1">🌧️ Chuva</button>
-            <button type="button" class="btn btn-xs btn-outline" data-rel-preset="Manutenção preventiva na quadra">🔧 Manutenção</button>
-            <button type="button" class="btn btn-xs btn-outline" data-rel-preset="Sol forte / calor excessivo na quadra descoberta">☀️ Sol forte</button>
-            <button type="button" class="btn btn-xs btn-outline" data-rel-preset="Ajuste operacional de horário / logística">⚡ Ajuste logístico</button>
+            <button type="button" class="btn btn-xs btn-outline" data-rel-preset="Chuva na quadra externa" data-rel-rain="1"><span class="jip-ico-slot" data-jip-icon="rain"></span> Chuva</button>
+            <button type="button" class="btn btn-xs btn-outline" data-rel-preset="Manutenção preventiva na quadra"><span class="jip-ico-slot" data-jip-icon="info"></span> Manutenção</button>
+            <button type="button" class="btn btn-xs btn-outline" data-rel-preset="Sol forte / calor excessivo na quadra descoberta"><span class="jip-ico-slot" data-jip-icon="info"></span> Sol forte</button>
+            <button type="button" class="btn btn-xs btn-outline" data-rel-preset="Ajuste operacional de horário / logística"><span class="jip-ico-slot" data-jip-icon="zap"></span> Ajuste logístico</button>
           </div>
           <input id="relReason" class="input" type="text" placeholder="Ou digite o motivo (registrado na auditoria)..." style="margin-bottom:0.7rem;">
 
@@ -196,7 +196,7 @@
             <input type="checkbox" id="relMarkOriginWarn">
             Marcar local de origem como <strong>Atenção / Chuva</strong> após transferir
           </label>
-          <button type="button" class="btn btn-primary" id="btnExecuteRelocation">🔄 Confirmar Remanejamento</button>
+          <button type="button" class="btn btn-primary" id="btnExecuteRelocation"><span class="jip-ico-slot" data-jip-icon="refresh"></span> Confirmar Remanejamento</button>
         </div>
       </section>
 
@@ -204,8 +204,8 @@
       <section class="card card-compact">
         <div class="card-header" style="margin-bottom:0.75rem;">
           <div>
-            <h2 class="card-title" style="font-size:0.96rem;">🕘 Histórico de Remanejamentos</h2>
-            <div class="text-muted" style="font-size:0.76rem;">Para mover uma partida específica de dia, horário ou arena, use a aba <strong>🗓️ Grade Rápida (Mover)</strong>.</div>
+            <h2 class="card-title" style="font-size:0.96rem;"><span class="jip-ico-slot" data-jip-icon="info"></span> Histórico de Remanejamentos</h2>
+            <div class="text-muted" style="font-size:0.76rem;">Para mover uma partida específica de dia, horário ou arena, use a aba <strong><span class="jip-ico-slot" data-jip-icon="calendar"></span> Grade Rápida (Mover)</strong>.</div>
           </div>
           <span class="chip" id="relHistoryCount">0 registros</span>
         </div>
@@ -231,11 +231,11 @@
       <section class="card card-compact mb-2">
         <div class="card-header" style="margin-bottom:0.75rem;">
           <div>
-            <h2 class="card-title">🗓️ Grade Rápida de Movimentação (Exclusivo Sala de Vidro)</h2>
+            <h2 class="card-title"><span class="jip-ico-slot" data-jip-icon="calendar"></span> Grade Rápida de Movimentação (Exclusivo Sala de Vidro)</h2>
             <div class="text-muted" style="font-size:0.8rem;">Arraste e solte partidas entre dias e horários fracionados com alerta automático de conflito de arena e árbitro, ou clique no card para editar.</div>
           </div>
           <div class="flex-row" style="gap:0.45rem;">
-            <span class="chip chip-done" id="svGridConflictChip">✅ 0 conflitos</span>
+            <span class="chip chip-done" id="svGridConflictChip"><span class="jip-ico-slot" data-jip-icon="check"></span> 0 conflitos</span>
             <button type="button" class="btn btn-sm btn-outline" id="btnSvUndoMove" disabled title="Desfaz o último arraste/edição rápida">↩️ Desfazer</button>
             <button type="button" class="btn btn-sm btn-primary" id="btnSvNewMatch">+ Agendar Confronto</button>
           </div>
@@ -271,7 +271,7 @@
         </div>
 
         <div class="alert alert-info" style="margin-bottom:0.75rem;font-size:0.8rem;">
-          🎯 <strong>Movimentação Rápida:</strong> arraste qualquer card para outro dia ou horário (ex.: <strong>12:15</strong>, <strong>16:30</strong>). Se você filtrar uma arena específica, arrastar o jogo também já o transfere para aquela arena. Clique em qualquer card para editar horário exato, arena ou árbitro.
+          <span class="jip-ico-slot" data-jip-icon="target"></span> <strong>Movimentação Rápida:</strong> arraste qualquer card para outro dia ou horário (ex.: <strong>12:15</strong>, <strong>16:30</strong>). Se você filtrar uma arena específica, arrastar o jogo também já o transfere para aquela arena. Clique em qualquer card para editar horário exato, arena ou árbitro.
         </div>
 
         <div style="overflow-x:auto;">
@@ -285,13 +285,13 @@
     <!-- =================================================================== -->
     <div id="panelWo" role="tabpanel" aria-labelledby="tabBtnWo" data-vidro-panel="wo" hidden>
       <div class="alert alert-warning mb-2" style="font-size:0.84rem;">
-        ⚖️ <strong>Decisão Exclusiva da Coordenação (Art. 17º e Art. 20º):</strong> tolerância máxima de <strong>5 minutos</strong>. Decretar W.O. encerra a partida imediatamente (placar 3×0, ou 2×0 no Vôlei), aplica <strong>-3 pontos</strong> à equipe ausente no Ranking Geral e registra auditoria oficial.
+        <span class="jip-ico-slot" data-jip-icon="gincana"></span> <strong>Decisão Exclusiva da Coordenação (Art. 17º e Art. 20º):</strong> tolerância máxima de <strong>5 minutos</strong>. Decretar W.O. encerra a partida imediatamente (placar 3×0, ou 2×0 no Vôlei), aplica <strong>-3 pontos</strong> à equipe ausente no Ranking Geral e registra auditoria oficial.
       </div>
 
       <section class="card card-compact mb-2" style="border-left:4px solid #DC2626;">
         <div class="card-header" style="margin-bottom:0.75rem;">
           <div>
-            <h2 class="card-title">⚖️ Lista de Partidas Ativas / Agendadas para Decretar W.O.</h2>
+            <h2 class="card-title"><span class="jip-ico-slot" data-jip-icon="gincana"></span> Lista de Partidas Ativas / Agendadas para Decretar W.O.</h2>
             <div class="text-muted" style="font-size:0.8rem;">Filtre a partida abaixo, informe a justificativa opcional e clique no botão da equipe vencedora por W.O.</div>
           </div>
           <span class="chip chip-susp" id="woEligibleCount">0 partidas ativas</span>
@@ -336,7 +336,7 @@
 
       <section class="card card-compact">
         <div class="card-header" style="margin-bottom:0.65rem;">
-          <h2 class="card-title" style="font-size:0.96rem;">📋 Histórico de W.O. Decretados</h2>
+          <h2 class="card-title" style="font-size:0.96rem;"><span class="jip-ico-slot" data-jip-icon="file"></span> Histórico de W.O. Decretados</h2>
           <span class="chip" id="woHistoryCount">0 registros</span>
         </div>
         <div class="table-wrap">
@@ -362,7 +362,7 @@
     <!-- =================================================================== -->
     <div id="panelArbitragem" role="tabpanel" aria-labelledby="tabBtnArbitragem" data-vidro-panel="arbitragem" hidden>
       <div class="alert alert-info" style="font-size:0.84rem;">
-        🔒 <strong>Proteção contra erro de marcação:</strong> usuários com perfil <strong>Árbitro / Anotador</strong> visualizam no Painel do Árbitro <strong>apenas as partidas convocadas para a sua conta</strong>. Partidas sem árbitro designado ficam ocultas para árbitros até a convocação.
+        <span class="jip-ico-slot" data-jip-icon="lock"></span> <strong>Proteção contra erro de marcação:</strong> usuários com perfil <strong>Árbitro / Anotador</strong> visualizam no Painel do Árbitro <strong>apenas as partidas convocadas para a sua conta</strong>. Partidas sem árbitro designado ficam ocultas para árbitros até a convocação.
       </div>
 
       <!-- Cartões de Carga / Escala por Árbitro -->
@@ -372,7 +372,7 @@
       <section class="card card-compact mb-2">
         <div class="card-header" style="margin-bottom:0.75rem;">
           <div>
-            <h2 class="card-title" style="font-size:0.96rem;">⚡ Convocação Rápida em Lote</h2>
+            <h2 class="card-title" style="font-size:0.96rem;"><span class="jip-ico-slot" data-jip-icon="zap"></span> Convocação Rápida em Lote</h2>
             <div class="text-muted" style="font-size:0.76rem;">Designe um árbitro para todas as partidas abertas de uma arena, dia ou modalidade de uma só vez</div>
           </div>
         </div>
@@ -403,7 +403,7 @@
             </select>
           </div>
           <div class="field">
-            <button type="button" class="btn btn-primary" id="btnArbBatchAssign" style="width:100%;">📣 Escalar Árbitro em Lote</button>
+            <button type="button" class="btn btn-primary" id="btnArbBatchAssign" style="width:100%;"><span class="jip-ico-slot" data-jip-icon="megaphone"></span> Escalar Árbitro em Lote</button>
           </div>
         </div>
       </section>
@@ -413,7 +413,7 @@
         <div class="card-header" style="margin-bottom:0.75rem;">
           <div>
             <div class="flex-row" style="gap:0.45rem;align-items:center;">
-              <h2 class="card-title" style="font-size:0.98rem;">📋 Escala Partida a Partida</h2>
+              <h2 class="card-title" style="font-size:0.98rem;"><span class="jip-ico-slot" data-jip-icon="file"></span> Escala Partida a Partida</h2>
               <span class="chip chip-sport" id="arbFilteredCountChip" style="font-size:0.7rem;">0 jogos</span>
             </div>
             <div class="text-muted" style="font-size:0.76rem;">Escolha o árbitro responsável por cada confronto — alertas de choque de horário aparecem automaticamente</div>
@@ -425,11 +425,11 @@
             <select id="arbFilterRef" class="select" style="min-height:32px;font-size:0.8rem;width:auto;"></select>
             <select id="arbFilterStatus" class="select" style="min-height:32px;font-size:0.8rem;width:auto;">
               <option value="open">Abertas (Agendadas + Ao Vivo)</option>
-              <option value="unassigned">⚠️ Sem árbitro designado</option>
+              <option value="unassigned"> Sem árbitro designado</option>
               <option value="all">Todas (incl. Finalizadas)</option>
             </select>
-            <button type="button" class="btn btn-xs btn-outline" id="btnArbClearFilters" style="display:none;" title="Limpar filtros da escala">✖️ Limpar</button>
-            <button type="button" class="btn btn-xs btn-primary" id="btnPrintArbScheduleA4" title="Imprimir prancheta A4 com os filtros atuais">🖨️ Imprimir A4</button>
+            <button type="button" class="btn btn-xs btn-outline" id="btnArbClearFilters" style="display:none;" title="Limpar filtros da escala"><span class="jip-ico-slot" data-jip-icon="close"></span> Limpar</button>
+            <button type="button" class="btn btn-xs btn-primary" id="btnPrintArbScheduleA4" title="Imprimir prancheta A4 com os filtros atuais"><span class="jip-ico-slot" data-jip-icon="printer"></span> Imprimir A4</button>
           </div>
         </div>
         <div class="table-wrap">
@@ -459,7 +459,7 @@
       <div class="card card-compact mb-2">
         <div class="card-header" style="margin-bottom:0;">
           <div>
-            <h2 class="card-title" style="font-size:0.98rem;">🏟️ Espaços e Arenas do Torneio</h2>
+            <h2 class="card-title" style="font-size:0.98rem;"><span class="jip-ico-slot" data-jip-icon="arena"></span> Espaços e Arenas do Torneio</h2>
             <div class="text-muted" style="font-size:0.78rem;">Cadastre novos locais (cobertos, externos ou salas) e controle o status operacional na Sala de Vidro</div>
           </div>
           <button type="button" class="btn btn-sm btn-primary" id="btnAddVenue">+ Novo Local</button>
@@ -476,7 +476,7 @@
       <section class="card card-compact">
         <div class="card-header" style="margin-bottom:0.75rem;">
           <div>
-            <h2 class="card-title" style="font-size:0.98rem;">🏅 Catálogo de Esportes &amp; Regras</h2>
+            <h2 class="card-title" style="font-size:0.98rem;"><span class="jip-ico-slot" data-jip-icon="medal"></span> Catálogo de Esportes &amp; Regras</h2>
             <div class="text-muted" style="font-size:0.78rem;">Cada esporte define duração, quórum, botões do Painel do Árbitro, tema do Telão e local padrão</div>
           </div>
           <div class="flex-row">
@@ -516,7 +516,7 @@
       <section class="card card-compact">
         <div class="card-header" style="margin-bottom:0.75rem;">
           <div>
-            <h2 class="card-title" style="font-size:0.98rem;">🏆 Modalidades / Competições do Chaveamento</h2>
+            <h2 class="card-title" style="font-size:0.98rem;"><span class="jip-ico-slot" data-jip-icon="trophy"></span> Modalidades / Competições do Chaveamento</h2>
             <div class="text-muted" style="font-size:0.78rem;">Disputas ligadas a um esporte (ex.: Tênis de Mesa Masculino / Feminino, Futsal Misto) que aparecem no Chaveamento e Classificação</div>
           </div>
           <div class="flex-row">
@@ -547,7 +547,7 @@
     <div class="modal modal-sm">
       <div class="modal-header">
         <h3 id="venueModalTitle">Novo Local / Arena</h3>
-        <button type="button" class="btn btn-sm btn-outline" id="closeVenueModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+        <button type="button" class="btn btn-sm btn-outline" id="closeVenueModal" style="background:rgba(255,255,255,0.12);color:#fff;"><span class="jip-ico-slot" data-jip-icon="close"></span></button>
       </div>
       <form id="venueForm">
         <div class="modal-body">
@@ -569,9 +569,9 @@
             <div class="field">
               <label for="vStatus">Status Operacional</label>
               <select id="vStatus" class="select">
-                <option value="disponivel">✅ Disponível</option>
-                <option value="atencao">🌧️ Atenção / Chuva</option>
-                <option value="interditado">🚫 Interditado</option>
+                <option value="disponivel"> Disponível</option>
+                <option value="atencao"> Atenção / Chuva</option>
+                <option value="interditado"> Interditado</option>
               </select>
             </div>
           </div>
@@ -582,7 +582,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" id="cancelVenueModal">Cancelar</button>
-          <button type="submit" class="btn btn-success">💾 Salvar Local</button>
+          <button type="submit" class="btn btn-success"><span class="jip-ico-slot" data-jip-icon="save"></span> Salvar Local</button>
         </div>
       </form>
     </div>
@@ -593,7 +593,7 @@
     <div class="modal" style="max-width:680px;">
       <div class="modal-header">
         <h3 id="sportModalTitle">Novo Esporte</h3>
-        <button type="button" class="btn btn-sm btn-outline" id="closeSportModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+        <button type="button" class="btn btn-sm btn-outline" id="closeSportModal" style="background:rgba(255,255,255,0.12);color:#fff;"><span class="jip-ico-slot" data-jip-icon="close"></span></button>
       </div>
       <form id="sportForm">
         <div class="modal-body">
@@ -677,7 +677,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" id="cancelSportModal">Cancelar</button>
-          <button type="submit" class="btn btn-success">💾 Salvar Esporte</button>
+          <button type="submit" class="btn btn-success"><span class="jip-ico-slot" data-jip-icon="save"></span> Salvar Esporte</button>
         </div>
       </form>
     </div>
@@ -688,7 +688,7 @@
     <div class="modal modal-sm">
       <div class="modal-header">
         <h3 id="competitionModalTitle">Nova Modalidade / Competição</h3>
-        <button type="button" class="btn btn-sm btn-outline" id="closeCompetitionModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+        <button type="button" class="btn btn-sm btn-outline" id="closeCompetitionModal" style="background:rgba(255,255,255,0.12);color:#fff;"><span class="jip-ico-slot" data-jip-icon="close"></span></button>
       </div>
       <form id="competitionForm">
         <div class="modal-body">
@@ -717,7 +717,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" id="cancelCompetitionModal">Cancelar</button>
-          <button type="submit" class="btn btn-success">💾 Salvar Modalidade</button>
+          <button type="submit" class="btn btn-success"><span class="jip-ico-slot" data-jip-icon="save"></span> Salvar Modalidade</button>
         </div>
       </form>
     </div>
@@ -728,7 +728,7 @@
     <div class="modal modal-sm">
       <div class="modal-header">
         <h3 id="svMatchModalTitle">Mover / Editar Confronto</h3>
-        <button type="button" class="btn btn-sm btn-outline" id="closeSvMatchModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+        <button type="button" class="btn btn-sm btn-outline" id="closeSvMatchModal" style="background:rgba(255,255,255,0.12);color:#fff;"><span class="jip-ico-slot" data-jip-icon="close"></span></button>
       </div>
       <form id="svMatchForm">
         <div class="modal-body">
@@ -786,9 +786,9 @@
           </div>
         </div>
         <div class="modal-footer">
-          <a id="svMOpenPanelLink" href="painel.html" class="btn btn-cyan" style="margin-right:auto;display:none;">⏱️ Arbitrar</a>
+          <a id="svMOpenPanelLink" href="painel.html" class="btn btn-cyan" style="margin-right:auto;display:none;"><span class="jip-ico-slot" data-jip-icon="clock"></span> Arbitrar</a>
           <button type="button" class="btn btn-outline" id="cancelSvMatchModal">Cancelar</button>
-          <button type="submit" class="btn btn-primary">💾 Salvar Horário / Local</button>
+          <button type="submit" class="btn btn-primary"><span class="jip-ico-slot" data-jip-icon="save"></span> Salvar Horário / Local</button>
         </div>
       </form>
     </div>
@@ -799,10 +799,10 @@
     <div class="modal modal-sm">
       <div class="modal-header">
         <div>
-          <h3>🖨️ Escala de Quadra A4 (Backup Físico)</h3>
+          <h3><span class="jip-ico-slot" data-jip-icon="printer"></span> Escala de Quadra A4 (Backup Físico)</h3>
           <div style="font-size:0.78rem;color:#93C5FD;">Gere uma folha A4 por arena com horários, confrontos, árbitros e espaço de placar</div>
         </div>
-        <button type="button" class="btn btn-sm btn-outline" id="closePrintScheduleModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+        <button type="button" class="btn btn-sm btn-outline" id="closePrintScheduleModal" style="background:rgba(255,255,255,0.12);color:#fff;"><span class="jip-ico-slot" data-jip-icon="close"></span></button>
       </div>
       <div class="modal-body">
         <div class="field mb-2">
@@ -824,7 +824,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline" id="cancelPrintScheduleModal">Cancelar</button>
-        <button type="button" class="btn btn-primary" id="btnRunCourtPrintA4">🖨️ Imprimir Escala A4</button>
+        <button type="button" class="btn btn-primary" id="btnRunCourtPrintA4"><span class="jip-ico-slot" data-jip-icon="printer"></span> Imprimir Escala A4</button>
       </div>
     </div>
   </div>
@@ -834,6 +834,7 @@
 
   <script src="./js/rules.js"></script>
   <script src="./js/seed.js"></script>
+  <script src="./js/icons.js"></script>
   <script src="./js/db.js"></script>
   <script src="./js/auth.js"></script>
   <script src="./js/pages/sala-de-vidro.js"></script>

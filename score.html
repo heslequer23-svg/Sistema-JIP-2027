@@ -113,12 +113,12 @@
     <div class="page-header no-print">
       <div>
         <h1 class="page-title">Score, Artilharia, Fair Play &amp; Premiações</h1>
-        <p class="page-subtitle">Principais artilheiros e cestinhas • Troféu Fair Play (equipes com menos cartões) • ⭐ Destaques das partidas (MVP) • Premiações individuais oficiais</p>
+        <p class="page-subtitle">Principais artilheiros e cestinhas • Troféu Fair Play (equipes com menos cartões) • <span class="jip-ico-slot" data-jip-icon="sparkles"></span> Destaques das partidas (MVP) • Premiações individuais oficiais</p>
       </div>
       <div class="flex-row">
-        <button type="button" class="btn btn-outline" id="btnExportScoreXls">⬇️ Exportar Score (.XLS)</button>
-        <button type="button" class="btn btn-outline" id="btnPrintScoreA4">🖨️ Boletim de Premiações (A4)</button>
-        <button type="button" class="btn btn-primary" id="btnNewAward">🏅 + Registrar Premiação</button>
+        <button type="button" class="btn btn-outline" id="btnExportScoreXls"><span class="jip-ico-slot" data-jip-icon="download"></span> Exportar Score (.XLS)</button>
+        <button type="button" class="btn btn-outline" id="btnPrintScoreA4"><span class="jip-ico-slot" data-jip-icon="printer"></span> Boletim de Premiações (A4)</button>
+        <button type="button" class="btn btn-primary" id="btnNewAward"><span class="jip-ico-slot" data-jip-icon="medal"></span> + Registrar Premiação</button>
       </div>
     </div>
 
@@ -156,10 +156,10 @@
 
     <!-- Navegação das 4 Sub-abas -->
     <div class="tabs-bar mb-2 no-print" id="scoreTabs">
-      <button type="button" class="tab-btn active" data-score-tab="scorers">⚽ Artilheiros &amp; Cestinhas</button>
-      <button type="button" class="tab-btn" data-score-tab="fairplay">🤝 Troféu Fair Play (Cartões)</button>
-      <button type="button" class="tab-btn" data-score-tab="mvp">⭐ Destaques (MVP) &amp; 🧤 Defesa</button>
-      <button type="button" class="tab-btn" data-score-tab="awards">🏆 Premiações Individuais</button>
+      <button type="button" class="tab-btn active" data-score-tab="scorers"><span class="jip-ico-slot" data-jip-icon="futebol"></span> Artilheiros &amp; Cestinhas</button>
+      <button type="button" class="tab-btn" data-score-tab="fairplay"><span class="jip-ico-slot" data-jip-icon="gincana"></span> Troféu Fair Play (Cartões)</button>
+      <button type="button" class="tab-btn" data-score-tab="mvp"><span class="jip-ico-slot" data-jip-icon="sparkles"></span> Destaques (MVP) &amp; <span class="jip-ico-slot" data-jip-icon="shield"></span> Defesa</button>
+      <button type="button" class="tab-btn" data-score-tab="awards"><span class="jip-ico-slot" data-jip-icon="trophy"></span> Premiações Individuais</button>
     </div>
 
     <!-- Conteúdo Dinâmico -->
@@ -173,8 +173,8 @@
   <div class="modal-backdrop" id="awardModal">
     <div class="modal modal-sm">
       <div class="modal-header">
-        <h3 id="awardModalTitle">🏅 Registrar Premiação Individual / Especial</h3>
-        <button type="button" class="btn btn-sm btn-outline" id="closeAwardModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+        <h3 id="awardModalTitle"><span class="jip-ico-slot" data-jip-icon="medal"></span> Registrar Premiação Individual / Especial</h3>
+        <button type="button" class="btn btn-sm btn-outline" id="closeAwardModal" style="background:rgba(255,255,255,0.12);color:#fff;"><span class="jip-ico-slot" data-jip-icon="close"></span></button>
       </div>
       <form id="awardForm">
         <input type="hidden" id="awardEditId" value="">
@@ -225,7 +225,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" id="cancelAwardModal">Cancelar</button>
-          <button type="submit" class="btn btn-success">💾 Salvar Premiação</button>
+          <button type="submit" class="btn btn-success"><span class="jip-ico-slot" data-jip-icon="save"></span> Salvar Premiação</button>
         </div>
       </form>
     </div>
@@ -233,6 +233,7 @@
 
   <script src="./js/rules.js"></script>
   <script src="./js/seed.js"></script>
+  <script src="./js/icons.js"></script>
   <script src="./js/db.js"></script>
   <script src="./js/auth.js"></script>
   <script src="./js/assistant.js"></script>

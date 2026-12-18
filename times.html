@@ -38,16 +38,16 @@
     <!-- Navegação por Abas -->
     <div class="tabs no-print" id="timesTabs" role="tablist" aria-label="Seções de Times, Convocação e Inscrições">
       <button type="button" class="tab-btn active" role="tab" id="tabBtnElencos" aria-selected="true" aria-controls="panelElencos" data-times-tab="elencos">
-        👥 Elencos &amp; Alunos
+        <span class="jip-ico-slot" data-jip-icon="users"></span> Elencos &amp; Alunos
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnConvocacao" aria-selected="false" aria-controls="panelConvocacao" data-times-tab="convocacao">
-        📋 Convocação por Modalidade
+        <span class="jip-ico-slot" data-jip-icon="file"></span> Convocação por Modalidade
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnIdentidade" aria-selected="false" aria-controls="panelIdentidade" data-times-tab="identidade">
-        👕 Identidade &amp; Camisas
+        <span class="jip-ico-slot" data-jip-icon="shirt"></span> Identidade &amp; Camisas
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnInscricoes" aria-selected="false" aria-controls="panelInscricoes" data-times-tab="inscricoes">
-        📥 Inscrições &amp; Planilha
+        <span class="jip-ico-slot" data-jip-icon="download"></span> Inscrições &amp; Planilha
       </button>
     </div>
 
@@ -129,7 +129,7 @@
             <option value="all">Todos os alunos da sala</option>
             <option value="selected">Somente convocados</option>
             <option value="unselected">Somente não convocados</option>
-            <option value="zero">⏳ Sem nenhuma modalidade (0)</option>
+            <option value="zero"> Sem nenhuma modalidade (0)</option>
           </select>
         </div>
         <div class="field">
@@ -152,10 +152,10 @@
             <div class="text-muted" style="font-size:0.78rem;" id="convGridSub">Clique nos alunos para convocar ou remover desta modalidade e salve ao final</div>
           </div>
           <div class="flex-row">
-            <button type="button" class="btn btn-xs btn-outline" id="btnConvSelectVisible">✓ Marcar visíveis</button>
-            <button type="button" class="btn btn-xs btn-outline" id="btnConvClearVisible">✕ Desmarcar visíveis</button>
-            <button type="button" class="btn btn-sm btn-outline" id="btnConvPrint">🖨️ Imprimir Lista</button>
-            <button type="button" class="btn btn-sm btn-success" id="btnConvSave">💾 Salvar Convocação</button>
+            <button type="button" class="btn btn-xs btn-outline" id="btnConvSelectVisible"><span class="jip-ico-slot" data-jip-icon="check"></span> Marcar visíveis</button>
+            <button type="button" class="btn btn-xs btn-outline" id="btnConvClearVisible"><span class="jip-ico-slot" data-jip-icon="close"></span> Desmarcar visíveis</button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnConvPrint"><span class="jip-ico-slot" data-jip-icon="printer"></span> Imprimir Lista</button>
+            <button type="button" class="btn btn-sm btn-success" id="btnConvSave"><span class="jip-ico-slot" data-jip-icon="save"></span> Salvar Convocação</button>
           </div>
         </div>
 
@@ -170,7 +170,7 @@
       <section class="card card-compact mb-2">
         <div class="flex-between" style="flex-wrap:wrap;gap:0.75rem;">
           <div>
-            <h2 class="card-title" style="margin-bottom:0.15rem;">👕 Identidade Visual &amp; Camisas das 19 Turmas</h2>
+            <h2 class="card-title" style="margin-bottom:0.15rem;"><span class="jip-ico-slot" data-jip-icon="shirt"></span> Identidade Visual &amp; Camisas das 19 Turmas</h2>
             <div class="text-muted" style="font-size:0.82rem;" id="teamThemeSubtitle">
               Tema Oficial: <strong>Países / Seleções Olímpicas</strong> • A camisa e o nome do time aparecem no Painel do Árbitro, Telão, Classificação e Súmulas.
             </div>
@@ -183,7 +183,7 @@
               <option value="8º Ano">8º Ano</option>
               <option value="9º Ano">9º Ano</option>
             </select>
-            <button type="button" class="btn btn-sm btn-primary" id="btnAddTurma">➕ Nova Turma / Time</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btnAddTurma"><span class="jip-ico-slot" data-jip-icon="plus"></span> Nova Turma / Time</button>
           </div>
         </div>
       </section>
@@ -197,7 +197,7 @@
     <div id="panelInscricoes" class="no-print" role="tabpanel" aria-labelledby="tabBtnInscricoes" data-times-panel="inscricoes" hidden>
       <div class="flex-between mb-2" style="flex-wrap:wrap;gap:0.65rem;">
         <div class="text-muted" style="font-size:0.84rem;">Cadastro manual de alunos (6º A a 9º E) e importação/exportação em lote via Excel ou Google Planilhas</div>
-        <button type="button" class="btn btn-sm btn-outline" id="btnExportCsv">⬇️ Exportar Planilha (.XLS)</button>
+        <button type="button" class="btn btn-sm btn-outline" id="btnExportCsv"><span class="jip-ico-slot" data-jip-icon="download"></span> Exportar Planilha (.XLS)</button>
       </div>
 
       <section class="kpi-grid mb-2" id="inscKpis"></section>
@@ -249,12 +249,12 @@
         <section class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">📊 Importação em Lote (Planilha)</h2>
+              <h2 class="card-title"><span class="jip-ico-slot" data-jip-icon="chart"></span> Importação em Lote (Planilha)</h2>
               <div class="text-muted" style="font-size:0.78rem;">Baixe o modelo organizado em blocos (.XLS), preencha no Excel ou Google Planilhas e envie aqui</div>
             </div>
             <div class="flex-row" style="gap:0.4rem;">
-              <button type="button" class="btn btn-sm btn-primary" id="btnDownloadTemplate">📄 Baixar Modelo (.XLS)</button>
-              <button type="button" class="btn btn-sm btn-outline" id="btnLoadSampleSheet">📋 Exemplo</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btnDownloadTemplate"><span class="jip-ico-slot" data-jip-icon="file"></span> Baixar Modelo (.XLS)</button>
+              <button type="button" class="btn btn-sm btn-outline" id="btnLoadSampleSheet"><span class="jip-ico-slot" data-jip-icon="file"></span> Exemplo</button>
             </div>
           </div>
 
@@ -299,7 +299,7 @@
             </select>
           </div>
 
-          <button type="button" class="btn btn-success btn-lg" id="btnRunSheetImport" style="width:100%;" disabled>📥 Importar Alunos da Planilha</button>
+          <button type="button" class="btn btn-success btn-lg" id="btnRunSheetImport" style="width:100%;" disabled><span class="jip-ico-slot" data-jip-icon="download"></span> Importar Alunos da Planilha</button>
         </section>
       </div>
     </div>
@@ -313,7 +313,7 @@
     <div class="modal modal-sm">
       <div class="modal-header">
         <h3 id="editTeamModalTitle">Identidade &amp; Camisa da Turma</h3>
-        <button type="button" class="btn btn-sm btn-outline" id="closeTeamModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+        <button type="button" class="btn btn-sm btn-outline" id="closeTeamModal" style="background:rgba(255,255,255,0.12);color:#fff;"><span class="jip-ico-slot" data-jip-icon="close"></span></button>
       </div>
       <form id="editTeamForm">
         <div class="modal-body">
@@ -326,10 +326,10 @@
               <div id="teamPreviewHint" class="text-muted" style="font-size:0.76rem;margin:0.2rem 0 0.55rem;">Camisa ilustrada padrão</div>
               <div class="flex-row" style="gap:0.4rem;">
                 <label class="btn btn-xs btn-cyan" style="cursor:pointer;">
-                  📷 Enviar Foto da Camisa
+                  <span class="jip-ico-slot" data-jip-icon="camera"></span> Enviar Foto da Camisa
                   <input type="file" id="teamJerseyFile" accept="image/*" style="display:none;">
                 </label>
-                <button type="button" class="btn btn-xs btn-outline" id="btnResetJerseySvg">🔄 Usar Camisa Ilustrada</button>
+                <button type="button" class="btn btn-xs btn-outline" id="btnResetJerseySvg"><span class="jip-ico-slot" data-jip-icon="refresh"></span> Usar Camisa Ilustrada</button>
               </div>
             </div>
           </div>
@@ -368,12 +368,12 @@
           </div>
 
           <div class="text-muted" style="font-size:0.74rem;line-height:1.4;">
-            💡 Fotos enviadas são redimensionadas automaticamente (~20 KB) para manter o funcionamento 100% offline e sincronização rápida com o Painel do Árbitro e Telão.
+            <span class="jip-ico-slot" data-jip-icon="info"></span> Fotos enviadas são redimensionadas automaticamente (~20 KB) para manter o funcionamento 100% offline e sincronização rápida com o Painel do Árbitro e Telão.
           </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" id="cancelTeamModal">Cancelar</button>
-          <button type="submit" class="btn btn-success">💾 Salvar Identidade</button>
+          <button type="submit" class="btn btn-success"><span class="jip-ico-slot" data-jip-icon="save"></span> Salvar Identidade</button>
         </div>
       </form>
     </div>
@@ -384,7 +384,7 @@
     <div class="modal modal-sm">
       <div class="modal-header">
         <h3>Editar Cadastro do Atleta</h3>
-        <button type="button" class="btn btn-sm btn-outline" id="closeEditModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+        <button type="button" class="btn btn-sm btn-outline" id="closeEditModal" style="background:rgba(255,255,255,0.12);color:#fff;"><span class="jip-ico-slot" data-jip-icon="close"></span></button>
       </div>
       <form id="editAthleteForm">
         <div class="modal-body">
@@ -437,7 +437,7 @@
           <h3>+ Nova Turma / Equipe</h3>
           <div style="font-size:0.78rem;color:#93C5FD;">Cadastre uma nova turma oficial para convocações e chaveamentos</div>
         </div>
-        <button type="button" class="btn btn-sm btn-outline" id="closeAddClassModal" style="background:rgba(255,255,255,0.12);color:#fff;">✕</button>
+        <button type="button" class="btn btn-sm btn-outline" id="closeAddClassModal" style="background:rgba(255,255,255,0.12);color:#fff;"><span class="jip-ico-slot" data-jip-icon="close"></span></button>
       </div>
       <form id="addClassForm">
         <div class="modal-body">
@@ -469,7 +469,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" id="cancelAddClassModal">Cancelar</button>
-          <button type="submit" class="btn btn-success">💾 Criar Turma</button>
+          <button type="submit" class="btn btn-success"><span class="jip-ico-slot" data-jip-icon="save"></span> Criar Turma</button>
         </div>
       </form>
     </div>
@@ -477,6 +477,7 @@
 
   <script src="./js/rules.js"></script>
   <script src="./js/seed.js"></script>
+  <script src="./js/icons.js"></script>
   <script src="./js/db.js"></script>
   <script src="./js/auth.js"></script>
   <script src="./js/pages/inscricoes.js"></script>

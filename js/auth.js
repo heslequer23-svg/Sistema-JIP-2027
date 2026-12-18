@@ -1122,6 +1122,159 @@
     }, 100);
   }
 
+  function setButtonLoading(btn, isLoading) {
+    if (!btn || !(btn instanceof HTMLElement)) return;
+    if (isLoading) {
+      btn.dataset.jipBusy = '1';
+      btn.classList.add('is-loading');
+      btn.setAttribute('aria-busy', 'true');
+    } else {
+      delete btn.dataset.jipBusy;
+      btn.classList.remove('is-loading');
+      btn.removeAttribute('aria-busy');
+    }
+  }
+
+  async function withButtonLoading(btn, fn) {
+    if (!btn || btn.dataset.jipBusy === '1') return;
+    setButtonLoading(btn, true);
+    try {
+      return await fn();
+    } finally {
+      setButtonLoading(btn, false);
+    }
+  }
+
+  function initJipUxPolish() {
+    if (typeof document === 'undefined' || window.__jipUxPolishInit) return;
+    window.__jipUxPolishInit = true;
+
+    // 1. Proteção anti-duplo-clique + animação de carregamento em botões de ação
+    document.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('.btn, button[type="submit"]') : null;
+      if (!btn || btn.disabled) return;
+      if (btn.dataset.allowRapid === '1' || btn.dataset.scoreDelta !== undefined || btn.dataset.clockAction !== undefined) return;
+      if (/^(btnStartPause|btnClockToggle|btnPeriodNext)$/.test(btn.id || '') || btn.classList.contains('score-btn')) return;
+
+      if (btn.dataset.jipBusy === '1') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      if (btn.tagName === 'A' && btn.getAttribute('target') === '_blank') return;
+
+      setButtonLoading(btn, true);
+      setTimeout(() => setButtonLoading(btn, false), 420);
+    }, true);
+
+    // 2. Pull-to-Refresh touch-first (preservando scroll interno e Drag & Drop do calendário)
+    const isTelao = /(^|\/)telao\.html$/i.test(window.location.pathname || '');
+    if (isTelao || !('ontouchstart' in window)) return;
+
+    let startY = 0;
+    let startX = 0;
+    let pulling = false;
+    let pullDist = 0;
+    let ptrEl = null;
+
+    const ensurePtrEl = () => {
+      if (ptrEl) return ptrEl;
+      ptrEl = document.createElement('div');
+      ptrEl.className = 'jip-ptr-indicator';
+      ptrEl.setAttribute('aria-live', 'polite');
+      ptrEl.textContent = '↓ Puxe para atualizar';
+      document.body.appendChild(ptrEl);
+      return ptrEl;
+    };
+
+    const isBlockedTouchTarget = (el) => {
+      if (!el || !el.closest) return false;
+      if (el.closest('[draggable="true"], .cal-drag-card, .cal-slot-drop, canvas, input, textarea, select, [data-no-ptr]')) return true;
+      let cur = el;
+      while (cur && cur !== document.body && cur !== document.documentElement) {
+        if (cur.scrollTop > 0) return true;
+        cur = cur.parentElement;
+      }
+      return false;
+    };
+
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1 || window.scrollY > 2) { pulling = false; return; }
+      if (isBlockedTouchTarget(e.target)) { pulling = false; return; }
+      startY = e.touches[0].clientY;
+      startX = e.touches[0].clientX;
+      pullDist = 0;
+      pulling = true;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+      if (!pulling || e.touches.length !== 1) return;
+      const dy = e.touches[0].clientY - startY;
+      const dx = e.touches[0].clientX - startX;
+      if (dy <= 8 || window.scrollY > 2 || dy < Math.abs(dx) * 1.5) {
+        if (dy < -8) pulling = false;
+        return;
+      }
+      pullDist = Math.min(82, dy * 0.42);
+      const ind = ensurePtrEl();
+      ind.classList.add('is-visible');
+      ind.style.transform = `translate(-50%, ${Math.round(pullDist - 12)}px)`;
+      if (pullDist >= 62) {
+        ind.classList.add('is-ready');
+        ind.textContent = '↻ Solte para atualizar';
+      } else {
+        ind.classList.remove('is-ready');
+        ind.textContent = '↓ Puxe para atualizar';
+      }
+    }, { passive: true });
+
+    const endPull = async () => {
+      if (!pulling) return;
+      pulling = false;
+      if (!ptrEl) return;
+      if (pullDist >= 62) {
+        ptrEl.classList.remove('is-ready');
+        ptrEl.classList.add('is-refreshing');
+        ptrEl.style.transform = 'translate(-50%, 10px)';
+        ptrEl.textContent = '⏳ Atualizando dados...';
+        try {
+          if (window.JIPDB && typeof window.JIPDB.pullFromServer === 'function') {
+            await window.JIPDB.pullFromServer();
+          }
+        } catch (_) {}
+        setTimeout(() => {
+          if (ptrEl) {
+            ptrEl.classList.remove('is-visible', 'is-refreshing');
+            ptrEl.style.transform = 'translate(-50%, -80px)';
+          }
+          if (!window.JIPDB || !window.JIPDB.isServerOnline || !window.JIPDB.isServerOnline()) {
+            window.location.reload();
+          }
+        }, 320);
+      } else {
+        ptrEl.classList.remove('is-visible', 'is-ready');
+        ptrEl.style.transform = 'translate(-50%, -80px)';
+      }
+      pullDist = 0;
+    };
+
+    document.addEventListener('touchend', endPull, { passive: true });
+    document.addEventListener('touchcancel', endPull, { passive: true });
+  }
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initJipUxPolish);
+    } else {
+      initJipUxPolish();
+    }
+  }
+
+  window.JIPUX = {
+    setButtonLoading,
+    withLoading: withButtonLoading
+  };
+
   window.JIPAuth = {
     ACCESS_CATEGORIES,
     ROLE_PRESETS,

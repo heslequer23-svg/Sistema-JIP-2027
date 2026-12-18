@@ -19,7 +19,7 @@
     if (!document.getElementById('panelAnalytics')) return;
     initialized = true;
 
-    const { escapeHtml, toast, downloadFile, can } = window.JIPAuth;
+    const { escapeHtml, toast, downloadFile, can, buildExcelWorkbookXml } = window.JIPAuth;
     const {
       EVENT_DAYS, VENUES, MODALIDADES, TURMAS,
       formatTeamLabel, computeTopScorers, computeFairPlayRanking, computeMatchMvpRanking
@@ -118,19 +118,19 @@
         (m.events || []).forEach((ev, idx) => {
           const evType = String(ev.type || '');
           let kind = 'score';
-          let badge = '⚽ Ponto';
+          let badge = ' Ponto';
           let badgeClass = 'chip-done';
 
-          if (evType === 'cartao_amarelo') { yellow++; kind = 'card'; badge = '🟨 Amarelo'; badgeClass = 'chip-sched'; }
-          else if (evType === 'cartao_azul') { blue++; kind = 'card'; badge = '🟦 Azul (2m)'; badgeClass = 'chip-sport'; }
-          else if (evType === 'cartao_vermelho') { red++; kind = 'card'; badge = '🟥 Vermelho'; badgeClass = 'chip-susp'; }
-          else if (evType === 'cartao_av_juntos') { avJuntos++; kind = 'card'; badge = '🟨🟥 A+V'; badgeClass = 'chip-susp'; }
-          else if (evType === 'cartao_av_separados') { avSep++; kind = 'card'; badge = '🟨|🟥 A+V Susp.'; badgeClass = 'chip-susp'; }
-          else if (evType === 'acrescimo') { stoppageCount++; kind = 'stoppage'; badge = '⏱️ Acréscimo'; badgeClass = 'chip'; }
-          else if (evType === 'gol') { kind = 'score'; badge = '⚽ Gol'; badgeClass = 'chip-done'; }
-          else if (evType.startsWith('cesta')) { kind = 'score'; badge = `🏀 Cesta +${ev.points || 2}`; badgeClass = 'chip-done'; }
-          else if (evType === 'queimado') { kind = 'score'; badge = '🔥 Queimado'; badgeClass = 'chip-done'; }
-          else if (evType === 'ponto_volei') { kind = 'score'; badge = '🏐 Ponto'; badgeClass = 'chip-done'; }
+          if (evType === 'cartao_amarelo') { yellow++; kind = 'card'; badge = ' Amarelo'; badgeClass = 'chip-sched'; }
+          else if (evType === 'cartao_azul') { blue++; kind = 'card'; badge = ' Azul (2m)'; badgeClass = 'chip-sport'; }
+          else if (evType === 'cartao_vermelho') { red++; kind = 'card'; badge = ' Vermelho'; badgeClass = 'chip-susp'; }
+          else if (evType === 'cartao_av_juntos') { avJuntos++; kind = 'card'; badge = ' A+V'; badgeClass = 'chip-susp'; }
+          else if (evType === 'cartao_av_separados') { avSep++; kind = 'card'; badge = '| A+V Susp.'; badgeClass = 'chip-susp'; }
+          else if (evType === 'acrescimo') { stoppageCount++; kind = 'stoppage'; badge = ' Acréscimo'; badgeClass = 'chip'; }
+          else if (evType === 'gol') { kind = 'score'; badge = ' Gol'; badgeClass = 'chip-done'; }
+          else if (evType.startsWith('cesta')) { kind = 'score'; badge = ` Cesta +${ev.points || 2}`; badgeClass = 'chip-done'; }
+          else if (evType === 'queimado') { kind = 'score'; badge = ' Queimado'; badgeClass = 'chip-done'; }
+          else if (evType === 'ponto_volei') { kind = 'score'; badge = ' Ponto'; badgeClass = 'chip-done'; }
 
           unifiedFeed.push({
             sortKey: `${sortBase}:${String(idx).padStart(3, '0')}`,
@@ -153,7 +153,7 @@
             sortKey: `${sortBase}:990`,
             timeLabel: `${getDayLabel(m.day)} • ${m.time}`,
             kind: 'final',
-            badge: '⚖️ W.O.',
+            badge: ' W.O.',
             badgeClass: 'chip-susp',
             matchId: m.id,
             modality: m.modality,
@@ -166,13 +166,13 @@
             sortKey: `${sortBase}:995`,
             timeLabel: `${getDayLabel(m.day)} • ${m.time}`,
             kind: 'final',
-            badge: '🏁 Finalizada',
+            badge: ' Finalizada',
             badgeClass: 'chip-sport',
             matchId: m.id,
             modality: m.modality,
             venue: m.venue,
             title: `${formatTeamLabel(state, m.teamA, { short: true })} ${m.scoreA} × ${m.scoreB} ${formatTeamLabel(state, m.teamB, { short: true })}`,
-            detail: `${m.phase}${m.mvp && m.mvp.athleteName ? ` • ⭐ MVP: ${m.mvp.athleteName} (${m.mvp.team})` : ''}`
+            detail: `${m.phase}${m.mvp && m.mvp.athleteName ? ` • MVP: ${m.mvp.athleteName} (${m.mvp.team})` : ''}`
           });
         } else if (m.status === 'ao_vivo') {
           unifiedFeed.push({
@@ -202,7 +202,7 @@
             sortKey: String(l.timestamp || ''),
             timeLabel: ts,
             kind: 'system',
-            badge: `🛡️ ${l.action || 'LOG'}`,
+            badge: ` ${l.action || 'LOG'}`,
             badgeClass: 'chip',
             matchId: 'Sistema',
             modality: l.role || 'sistema',
@@ -314,12 +314,12 @@
         <div class="kpi-card ${snap.totalCards > 0 || snap.woMatches.length > 0 ? 'crimson' : 'navy'}">
           <div class="kpi-label">Termômetro Disciplinar</div>
           <div class="kpi-value">${snap.totalCards} Cartões</div>
-          <div class="kpi-foot">🟨 ${snap.yellow} • 🟦 ${snap.blue} • 🟥 ${snap.red + snap.avJuntos + snap.avSep} • ⚖️ ${snap.woMatches.length} W.O. • 🚫 ${snap.activeSusp} susp.</div>
+          <div class="kpi-foot">${window.JIPIcons?JIPIcons.svg('card_yellow',15):''} ${snap.yellow} • ${window.JIPIcons?JIPIcons.svg('card_blue',15):''} ${snap.blue} • ${window.JIPIcons?JIPIcons.svg('card_red',15):''} ${snap.red + snap.avJuntos + snap.avSep} • ${window.JIPIcons?JIPIcons.svg('gincana',15):''} ${snap.woMatches.length} W.O. • ${window.JIPIcons?JIPIcons.svg('ban',15):''} ${snap.activeSusp} susp.</div>
         </div>
         <div class="kpi-card ${snap.noRefOpen.length > 0 ? 'crimson' : 'navy'}">
           <div class="kpi-label">Cobertura de Arbitragem</div>
           <div class="kpi-value">${snap.refCoveragePct}%</div>
-          <div class="kpi-foot">${snap.noRefOpen.length > 0 ? `⚠️ <strong>${snap.noRefOpen.length}</strong> jogo(s) aberto(s) sem árbitro!` : '✅ Todos os jogos abertos com árbitro escalado'}</div>
+          <div class="kpi-foot">${snap.noRefOpen.length > 0 ? ` <strong>${snap.noRefOpen.length}</strong> jogo(s) aberto(s) sem árbitro!` : ' Todos os jogos abertos com árbitro escalado'}</div>
         </div>
         <div class="kpi-card navy">
           <div class="kpi-label">Destaques &amp; Base</div>
@@ -374,12 +374,12 @@
 
       // 4. Raio-X Disciplinar
       const discItems = [
-        { label: '🟨 Cartão Amarelo', count: snap.yellow, color: '#F59E0B' },
-        { label: '🟦 Cartão Azul (Handebol 2m)', count: snap.blue, color: '#2563EB' },
-        { label: '🟥 Cartão Vermelho', count: snap.red, color: '#DC2626' },
-        { label: '🟨|🟥 Vôlei A+V (Juntos/Sep.)', count: snap.avJuntos + snap.avSep, color: '#EA580C' },
-        { label: '🚫 Suspensões Manuais (Art. 33º)', count: snap.activeSusp, color: '#7C3AED' },
-        { label: '⚖️ Partidas Encerradas por W.O.', count: snap.woMatches.length, color: '#991B1B' }
+        { label: ' Cartão Amarelo', count: snap.yellow, color: '#F59E0B' },
+        { label: ' Cartão Azul (Handebol 2m)', count: snap.blue, color: '#2563EB' },
+        { label: ' Cartão Vermelho', count: snap.red, color: '#DC2626' },
+        { label: '| Vôlei A+V (Juntos/Sep.)', count: snap.avJuntos + snap.avSep, color: '#EA580C' },
+        { label: ' Suspensões Manuais (Art. 33º)', count: snap.activeSusp, color: '#7C3AED' },
+        { label: ' Partidas Encerradas por W.O.', count: snap.woMatches.length, color: '#991B1B' }
       ];
       const maxDisc = Math.max(1, ...discItems.map((x) => x.count));
       document.getElementById('anChartDiscipline').innerHTML = discItems.map((item) => {
@@ -454,27 +454,27 @@
       const topMvp = computeMatchMvpRanking(state, {})[0];
 
       const lines = [
-        `📊 *RELATÓRIO ANALYTICS — JIP 2027*`,
-        `📅 *Período:* ${dayTitle}${filters.venue !== 'all' ? ` • 📍 ${filters.venue}` : ''}${filters.modality !== 'all' ? ` • 🏅 ${filters.modality}` : ''}`,
-        `🕒 *Emitido em:* ${new Date().toLocaleString('pt-BR')}`,
+        ` *RELATÓRIO ANALYTICS — JIP 2027*`,
+        ` *Período:* ${dayTitle}${filters.venue !== 'all' ? ` • ${filters.venue}` : ''}${filters.modality !== 'all' ? ` • ${filters.modality}` : ''}`,
+        ` *Emitido em:* ${new Date().toLocaleString('pt-BR')}`,
         ``,
-        `✅ *Progresso:* ${snap.done.length}/${snap.matches.length} partidas finalizadas (${snap.progressPct}%)`,
-        `🔴 *Ao Vivo agora:* ${snap.live.length} | 🕒 *Agendadas:* ${snap.sched.length}`,
-        `⚽ *Gols/Pontos registrados:* ${snap.totalPoints} (${snap.totalGoalsSports} gols em Society/Handebol)`,
-        `🟨🟥 *Disciplina:* ${snap.totalCards} cartões (🟨${snap.yellow} | 🟦${snap.blue} | 🟥${snap.red + snap.avJuntos + snap.avSep}) • ⚖️ ${snap.woMatches.length} W.O.`,
-        `📣 *Arbitragem:* ${snap.refCoveragePct}% escalada${snap.noRefOpen.length ? ` (⚠️ ${snap.noRefOpen.length} sem árbitro)` : ' (100% coberta)'}`,
+        ` *Progresso:* ${snap.done.length}/${snap.matches.length} partidas finalizadas (${snap.progressPct}%)`,
+        ` *Ao Vivo agora:* ${snap.live.length} | *Agendadas:* ${snap.sched.length}`,
+        ` *Gols/Pontos registrados:* ${snap.totalPoints} (${snap.totalGoalsSports} gols em Society/Handebol)`,
+        ` *Disciplina:* ${snap.totalCards} cartões (${snap.yellow} | ${snap.blue} | ${snap.red + snap.avJuntos + snap.avSep}) • ${snap.woMatches.length} W.O.`,
+        ` *Arbitragem:* ${snap.refCoveragePct}% escalada${snap.noRefOpen.length ? ` ( ${snap.noRefOpen.length} sem árbitro)` : ' (100% coberta)'}`,
         ``
       ];
 
       if (snap.live.length) {
-        lines.push(`🔴 *EM QUADRA AGORA:*`);
+        lines.push(` *EM QUADRA AGORA:*`);
         snap.live.forEach((m) => {
           lines.push(`• ${m.id} (${m.modality} • ${m.venue}): ${m.teamA} ${m.scoreA}×${m.scoreB} ${m.teamB}`);
         });
         lines.push(``);
       }
 
-      lines.push(`🏆 *DESTAQUES ATUAIS:*`);
+      lines.push(` *DESTAQUES ATUAIS:*`);
       if (topSoc) lines.push(`• Artilharia Society: ${topSoc.fullName} (${topSoc.team}) — ${topSoc.points} gols`);
       if (topBsk) lines.push(`• Cestinha Basquete: ${topBsk.fullName} (${topBsk.team}) — ${topBsk.points} pts`);
       if (topMvp) lines.push(`• Líder MVP: ${topMvp.fullName} (${topMvp.team}) — ${topMvp.votes}x Destaque`);
@@ -549,21 +549,78 @@
       const state = window.JIPDB.getState();
       const filters = getFilters();
       const snap = computeAnalyticsSnapshot(state, filters);
-      const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const header = 'ID;Dia;Horario;Modalidade;Fase;Arena;Time A;Placar A;Placar B;Time B;Status;WO;Cartoes;MVP;Arbitro';
-      const rows = snap.matches.map((m) => {
+      const slug = filters.day === 'all' ? 'completo' : filters.day;
+      const nowStr = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+      const matchRows = snap.matches.map((m) => {
         const cardsCount = (m.events || []).filter((e) => String(e.type || '').startsWith('cartao_')).length;
         return [
           m.id, m.day, m.time, m.modality, m.phase, m.venue,
-          m.teamA, m.scoreA, m.scoreB, m.teamB, m.status,
-          m.woWinner || '', cardsCount,
-          (m.mvp && m.mvp.athleteName) || '', m.referee || ''
-        ].map(escCsv).join(';');
+          m.teamA, Number(m.scoreA || 0), Number(m.scoreB || 0), m.teamB,
+          m.status, m.woWinner || '—', cardsCount,
+          (m.mvp && m.mvp.athleteName) || '—', m.referee || 'A definir'
+        ];
       });
-      const csv = '\uFEFF' + [header, ...rows].join('\r\n') + '\r\n';
-      const slug = filters.day === 'all' ? 'completo' : filters.day;
-      downloadFile(`analytics-jip2027-${slug}.csv`, csv, 'text/csv;charset=utf-8');
-      toast(`Planilha Analytics (${snap.matches.length} partidas) exportada!`, 'success');
+
+      const feedRows = (snap.unifiedFeed || []).slice(0, 250).map((ev) => [
+        ev.timeLabel || '—',
+        ev.badge || 'Evento',
+        ev.matchId || '—',
+        ev.meta || '—',
+        ev.title || '',
+        ev.detail || ''
+      ]);
+
+      const xmlContent = buildExcelWorkbookXml([
+        {
+          name: 'Partidas e Resultados',
+          title: 'JIP 2027 — RELATÓRIO ANALYTICS: PARTIDAS & RESULTADOS (COLÉGIO POLIEDRO)',
+          subtitle: `Emitido em ${nowStr} • Filtro: ${filters.day === 'all' ? 'Todos os dias' : filters.day} • ${matchRows.length} partida(s) • Use os filtros na linha 4.`,
+          blocks: [
+            { title: 'BLOCO 1 — IDENTIFICAÇÃO & AGENDA', span: 6, style: 'blue' },
+            { title: 'BLOCO 2 — PLACAR, DISCIPLINA & ARBITRAGEM', span: 9, style: 'green' }
+          ],
+          columns: [
+            { header: 'Código', width: 72, align: 'center' },
+            { header: 'Dia', width: 82, align: 'center' },
+            { header: 'Horário', width: 64, align: 'center' },
+            { header: 'Modalidade', width: 120, align: 'left' },
+            { header: 'Fase', width: 105, align: 'center' },
+            { header: 'Arena / Local', width: 145, align: 'left' },
+            { header: 'Equipe A', width: 95, align: 'center' },
+            { header: 'Placar A', width: 64, type: 'Number', align: 'center', bold: true },
+            { header: 'Placar B', width: 64, type: 'Number', align: 'center', bold: true },
+            { header: 'Equipe B', width: 95, align: 'center' },
+            { header: 'Status', width: 82, align: 'center' },
+            { header: 'W.O.', width: 78, align: 'center' },
+            { header: 'Cartões', width: 64, type: 'Number', align: 'center' },
+            { header: 'MVP', width: 135, align: 'left' },
+            { header: 'Árbitro', width: 140, align: 'left' }
+          ],
+          rows: matchRows
+        },
+        {
+          name: 'Acontecimentos do Dia',
+          title: 'JIP 2027 — RELATÓRIO DE ACONTECIMENTOS & OCORRÊNCIAS',
+          subtitle: `Emitido em ${nowStr} • ${feedRows.length} acontecimento(s) recente(s) • Use os filtros na linha 4.`,
+          blocks: [
+            { title: 'BLOCO 1 — CONTEXTO DO EVENTO', span: 4, style: 'blue' },
+            { title: 'BLOCO 2 — DESCRIÇÃO DO ACONTECIMENTO', span: 2, style: 'green' }
+          ],
+          columns: [
+            { header: 'Horário', width: 105, align: 'center' },
+            { header: 'Tipo', width: 105, align: 'center' },
+            { header: 'Jogo', width: 75, align: 'center' },
+            { header: 'Modalidade / Arena', width: 165, align: 'left' },
+            { header: 'Título', width: 195, align: 'left' },
+            { header: 'Detalhes', width: 250, align: 'left' }
+          ],
+          rows: feedRows
+        }
+      ]);
+
+      downloadFile(`relatorio-analytics-jip2027-${slug}.xls`, xmlContent, 'application/vnd.ms-excel;charset=utf-8');
+      toast(`Relatório em blocos (.XLS) com ${snap.matches.length} partida(s) exportado!`, 'success');
     }
 
     // Bind listeners

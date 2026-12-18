@@ -110,7 +110,7 @@
 
     tbody.innerHTML = filtered.map((m) => {
       const stBadge = m.status === 'finalizada'
-        ? '<span class="chip chip-done">✓ Finalizada</span>'
+        ? '<span class="chip chip-done"> Finalizada</span>'
         : m.status === 'ao_vivo'
           ? '<span class="chip chip-live">● Ao Vivo</span>'
           : '<span class="chip chip-sched">Agendada</span>';
@@ -126,7 +126,7 @@
           <td>${escapeHtml(m.venue)}</td>
           <td>${stBadge}</td>
           <td style="text-align:right;">
-            <button type="button" class="btn btn-sm btn-primary" data-open-sumula="${escapeHtml(m.id)}">📄 Abrir 7 Abas</button>
+            <button type="button" class="btn btn-sm btn-primary" data-open-sumula="${escapeHtml(m.id)}">${window.JIPIcons?JIPIcons.svg('file',15):''} Abrir 7 Abas</button>
           </td>
         </tr>
       `;
@@ -185,8 +185,8 @@
         <div class="grid-2">
           <div class="card">
             <div class="kpi-label">Vencedor Oficial</div>
-            <div style="font-size:1.15rem;font-weight:900;color:var(--emerald-600);margin-top:0.25rem;">🏆 ${escapeHtml(getWinnerLabel(m))}</div>
-            ${m.mvp && m.mvp.athleteName ? `<div style="margin-top:0.45rem;padding:0.35rem 0.6rem;background:#FFFBEB;border:1px solid #F59E0B;border-radius:8px;font-size:0.84rem;color:#92400E;"><strong>⭐ Destaque da Partida (MVP):</strong> ${escapeHtml(m.mvp.athleteName)} (${escapeHtml(m.mvp.team || '')})</div>` : ''}
+            <div style="font-size:1.15rem;font-weight:900;color:var(--emerald-600);margin-top:0.25rem;">${window.JIPIcons?JIPIcons.svg('trophy',15):''} ${escapeHtml(getWinnerLabel(m))}</div>
+            ${m.mvp && m.mvp.athleteName ? `<div style="margin-top:0.45rem;padding:0.35rem 0.6rem;background:#FFFBEB;border:1px solid #F59E0B;border-radius:8px;font-size:0.84rem;color:#92400E;"><strong> Destaque da Partida (MVP):</strong> ${escapeHtml(m.mvp.athleteName)} (${escapeHtml(m.mvp.team || '')})</div>` : ''}
             <div class="text-muted mt-1" style="font-size:0.84rem;">Status: <strong>${escapeHtml(m.status.toUpperCase())}</strong> ${m.finalizedAt ? `• Encerrada em ${new Date(m.finalizedAt).toLocaleString('pt-BR')}` : ''}</div>
           </div>
           <div class="card">
@@ -249,20 +249,20 @@
             <tbody>
               ${cards.map((c) => {
                 const icon = c.type === 'cartao_amarelo'
-                  ? '🟨 Amarelo'
+                  ? ' Amarelo'
                   : c.type === 'cartao_vermelho'
-                    ? '🟥 Vermelho'
+                    ? ' Vermelho'
                     : c.type === 'cartao_av_juntos'
-                      ? '🟨🟥 A+V Juntos (Partida)'
+                      ? ' A+V Juntos (Partida)'
                       : c.type === 'cartao_av_separados'
-                        ? '🟨|🟥 A+V Separados (+1 jogo)'
-                        : '🟦 Azul (2 min)';
+                        ? '| A+V Separados (+1 jogo)'
+                        : ' Azul (2 min)';
                 return `<tr><td class="text-mono">${escapeHtml(c.minute)}</td><td><strong>${icon}</strong></td><td>${escapeHtml(c.team)}</td><td>${escapeHtml(c.athleteName || '—')}</td><td>${escapeHtml(c.note || 'Infração disciplinar')}</td></tr>`;
               }).join('')}
             </tbody>
           </table>
         </div>
-      ` : `<div class="alert alert-success">✓ Fair Play! Nenhum cartão ou penalidade disciplinar registrada nesta partida.</div>`;
+      ` : `<div class="alert alert-success">${window.JIPIcons?JIPIcons.svg('check',15):''} Fair Play! Nenhum cartão ou penalidade disciplinar registrada nesta partida.</div>`;
     } else if (currentTab === 'periodos') {
       const ps = m.periodScores && m.periodScores.length ? m.periodScores : [{ period: 1, scoreA: m.scoreA, scoreB: m.scoreB }];
       const stopMap = m.stoppageByPeriod || {};
@@ -403,7 +403,7 @@
           <strong>Observações da Arbitragem (${escapeHtml(m.referee)} / Mesa: ${escapeHtml(m.scorer)}):</strong>
           <div style="border:1px solid #CBD5E1;padding:6px;font-size:9pt;margin-top:4px;">
             ${escapeHtml(m.observations || 'Partida transcorreu dentro da normalidade esportiva.')}
-            ${m.mvp && m.mvp.athleteName ? `<br><strong>⭐ Destaque da Partida (MVP):</strong> ${escapeHtml(m.mvp.athleteName)} (${escapeHtml(m.mvp.team || '')})` : ''}
+            ${m.mvp && m.mvp.athleteName ? `<br><strong>${window.JIPIcons?JIPIcons.svg('sparkles',15):''} Destaque da Partida (MVP):</strong> ${escapeHtml(m.mvp.athleteName)} (${escapeHtml(m.mvp.team || '')})` : ''}
           </div>
         </div>
 
@@ -502,7 +502,7 @@
     const m = state.matches.find((x) => x.id === currentMatchId);
     if (!m || !rectifyModal) return;
 
-    document.getElementById('rectifyModalTitle').textContent = `🛠️ Retificar Súmula — ${m.id}`;
+    document.getElementById('rectifyModalTitle').textContent = ` Retificar Súmula — ${m.id}`;
     document.getElementById('rectifyModalSub').textContent = `${m.modality} (${m.phase}) • Placar atual: ${m.teamA} ${m.scoreA} × ${m.scoreB} ${m.teamB}`;
     document.getElementById('rectLabelA').textContent = `Placar ${formatTeamLabel(state, m.teamA, { short: true })}`;
     document.getElementById('rectLabelB').textContent = `Placar ${formatTeamLabel(state, m.teamB, { short: true })}`;

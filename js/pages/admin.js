@@ -22,7 +22,7 @@
   if (!isFullAdmin) {
     const titleEl = document.getElementById('adminPageTitle');
     const subEl = document.getElementById('adminPageSubtitle');
-    if (titleEl) titleEl.textContent = '📊 Analytics & Monitoramento em Tempo Real';
+    if (titleEl) titleEl.textContent = ' Analytics & Monitoramento em Tempo Real';
     if (subEl) subEl.textContent = 'Acompanhamento executivo de partidas, arenas, disciplina, acontecimentos e relatório do dia (Coordenação / Gestão)';
 
     ['tabBtnOperacao', 'tabBtnAuditoria', 'tabBtnManutencao'].forEach((id) => {
@@ -121,7 +121,7 @@
         <label style="display:flex;align-items:flex-start;gap:0.65rem;padding:0.7rem 0.85rem;border:1px solid ${isChecked ? 'var(--cyan-500)' : 'var(--border)'};background:${isChecked ? '#F0F9FF' : 'var(--surface)'};border-radius:12px;cursor:${isLocked ? 'not-allowed' : 'pointer'};">
           <input type="checkbox" value="${escapeHtml(cat.id)}" ${isChecked ? 'checked' : ''} ${isLocked ? 'disabled' : ''} style="margin-top:0.2rem;width:18px;height:18px;accent-color:var(--navy-900);">
           <div>
-            <div style="font-weight:800;font-size:0.86rem;color:var(--navy-900);">${cat.icon} ${escapeHtml(cat.label)}</div>
+            <div style="font-weight:800;font-size:0.86rem;color:var(--navy-900);">${window.JIPIcons ? JIPIcons.svg(cat.icon, 15) : ''} ${escapeHtml(cat.label)}</div>
             <div style="font-size:0.74rem;color:var(--text-muted);line-height:1.35;">${escapeHtml(cat.desc)}</div>
           </div>
         </label>
@@ -349,7 +349,7 @@
       if (!query) {
         assignRefHint.innerHTML = `Exibindo <strong>${visible.length}</strong> operador(es) cadastrado(s). Clique em um nome para designar imediatamente (sem risco de erro de digitação).`;
       } else if (fallbackSimilar) {
-        assignRefHint.innerHTML = `<span style="color:#B45309;font-weight:700;">⚠️ Nenhum nome exato para "${escapeHtml(query)}" — exibindo operadores mais similares:</span>`;
+        assignRefHint.innerHTML = `<span style="color:#B45309;font-weight:700;">${window.JIPIcons?JIPIcons.svg('alert',15):''} Nenhum nome exato para "${escapeHtml(query)}" — exibindo operadores mais similares:</span>`;
       } else {
         const hasApprox = visible.some((v) => v.similarOnly);
         assignRefHint.innerHTML = `<strong>${visible.length}</strong> resultado(s) encontrado(s) para "<strong>${escapeHtml(query)}</strong>"${hasApprox ? ' (incluindo nomes similares)' : ''}:`;
@@ -366,13 +366,13 @@
             <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
               <strong style="font-size:0.9rem;color:var(--navy-900);">${escapeHtml(u.name)}</strong>
               <span class="role-badge role-${escapeHtml(u.role)}" style="font-size:0.66rem;">${escapeHtml(u.roleLabel || u.role)}</span>
-              ${isCurrent ? '<span class="chip chip-done" style="font-size:0.66rem;">✓ Atual</span>' : ''}
+              ${isCurrent ? '<span class="chip chip-done" style="font-size:0.66rem;"> Atual</span>' : ''}
               ${similarOnly && query ? '<span class="chip chip-sched" style="font-size:0.64rem;">≈ Similar</span>' : ''}
             </div>
             <div style="font-size:0.74rem;color:var(--text-muted);margin-top:0.18rem;">
               <span class="text-mono">${escapeHtml(u.email)}</span> • ${count} partida(s) na escala
             </div>
-            ${conflict ? `<div style="font-size:0.72rem;color:#B45309;font-weight:700;margin-top:0.2rem;">⚠️ Atenção: já escalado às ${escapeHtml(m.time)} em ${escapeHtml(conflict)}</div>` : ''}
+            ${conflict ? `<div style="font-size:0.72rem;color:#B45309;font-weight:700;margin-top:0.2rem;">${window.JIPIcons?JIPIcons.svg('alert',15):''} Atenção: já escalado às ${escapeHtml(m.time)} em ${escapeHtml(conflict)}</div>` : ''}
           </div>
           <span class="btn btn-xs ${isCurrent ? 'btn-cyan' : 'btn-primary'}" style="pointer-events:none;flex-shrink:0;">
             ${isCurrent ? 'Manter' : 'Selecionar'}
@@ -398,7 +398,7 @@
           `Alterou árbitro de ${m.id} (${m.modality}: ${m.teamA} × ${m.teamB}): ${prevRef} → ${chosen.name}.`
         );
         closeAssignRefModal();
-        toast(`✅ Árbitro de ${m.id} atualizado para ${chosen.name}!`, 'success');
+        toast(` Árbitro de ${m.id} atualizado para ${chosen.name}!`, 'success');
         render();
       });
     });
@@ -409,7 +409,7 @@
     const m = (state.matches || []).find((x) => x.id === matchId);
     if (!m || !assignRefModal) return;
     assigningMatchId = matchId;
-    document.getElementById('assignRefModalTitle').textContent = `👤 Designar / Trocar Árbitro — ${m.id}`;
+    document.getElementById('assignRefModalTitle').textContent = ` Designar / Trocar Árbitro — ${m.id}`;
     document.getElementById('assignRefModalSub').textContent =
       `${m.modality} • ${m.teamA} × ${m.teamB} • ${m.venue} (${m.day.slice(5)} ${m.time}) • Atual: ${m.referee || 'Sem árbitro'}`;
     if (assignRefSearch) assignRefSearch.value = '';
@@ -517,7 +517,7 @@
     if (suspSelectedBanner) {
       if (ath) {
         suspSelectedBanner.style.display = 'block';
-        suspSelectedBanner.innerHTML = `⛔ <strong>Aluno selecionado:</strong> #${escapeHtml(ath.number)} <strong>${escapeHtml(ath.fullName)}</strong> (${escapeHtml(ath.className)} • ${ath.gender === 'Feminino' ? 'Fem.' : 'Masc.'})`;
+        suspSelectedBanner.innerHTML = `${window.JIPIcons?JIPIcons.svg('ban',15):''} <strong>Aluno selecionado:</strong> #${escapeHtml(ath.number)} <strong>${escapeHtml(ath.fullName)}</strong> (${escapeHtml(ath.className)} • ${ath.gender === 'Feminino' ? 'Fem.' : 'Masc.'})`;
       } else {
         suspSelectedBanner.style.display = 'none';
         suspSelectedBanner.innerHTML = '';
@@ -525,7 +525,7 @@
     }
     if (btnConfirmAddSusp) {
       btnConfirmAddSusp.disabled = !ath;
-      btnConfirmAddSusp.textContent = ath ? `⛔ Suspender #${ath.number} ${ath.fullName.split(' ')[0]}` : '⛔ Confirmar Suspensão';
+      btnConfirmAddSusp.textContent = ath ? ` Suspender #${ath.number} ${ath.fullName.split(' ')[0]}` : ' Confirmar Suspensão';
     }
   }
 
@@ -566,7 +566,7 @@
       if (!query) {
         suspSearchHint.innerHTML = `Exibindo <strong>${shown.length}</strong> de <strong>${totalFound}</strong> aluno(s)${classVal !== 'all' ? ` da turma <strong>${escapeHtml(classVal)}</strong>` : ''}. Digite o nome ou filtre a turma para encontrar rapidamente.`;
       } else if (fallbackSimilar) {
-        suspSearchHint.innerHTML = `<span style="color:#B45309;font-weight:700;">⚠️ Nenhum nome exato para "${escapeHtml(query)}" — exibindo alunos com nomes mais similares:</span>`;
+        suspSearchHint.innerHTML = `<span style="color:#B45309;font-weight:700;">${window.JIPIcons?JIPIcons.svg('alert',15):''} Nenhum nome exato para "${escapeHtml(query)}" — exibindo alunos com nomes mais similares:</span>`;
       } else {
         const hasApprox = shown.some((x) => x.similarOnly);
         suspSearchHint.innerHTML = `<strong>${totalFound}</strong> aluno(s) encontrado(s) para "<strong>${escapeHtml(query)}</strong>"${hasApprox ? ' (incluindo nomes similares)' : ''}${totalFound > shown.length ? ` — mostrando os ${shown.length} mais relevantes` : ''}:`;
@@ -584,14 +584,14 @@
               <strong style="font-size:0.88rem;color:var(--navy-900);">#${escapeHtml(ath.number)} ${escapeHtml(ath.fullName)}</strong>
               <span class="chip chip-sport" style="font-size:0.66rem;">${escapeHtml(ath.className)}</span>
               <span style="font-size:0.7rem;color:var(--text-muted);font-weight:700;">${ath.gender === 'Feminino' ? 'Fem.' : 'Masc.'}</span>
-              ${isSelected ? '<span class="chip chip-susp" style="font-size:0.65rem;">✓ Selecionado</span>' : ''}
+              ${isSelected ? '<span class="chip chip-susp" style="font-size:0.65rem;"> Selecionado</span>' : ''}
               ${similarOnly && query ? '<span class="chip chip-sched" style="font-size:0.64rem;">≈ Similar</span>' : ''}
-              ${alreadySuspended ? `<span class="chip chip-susp" style="font-size:0.64rem;" title="${escapeHtml(suspReason || '')}">⛔ Já suspenso</span>` : ''}
+              ${alreadySuspended ? `<span class="chip chip-susp" style="font-size:0.64rem;" title="${escapeHtml(suspReason || '')}"> Já suspenso</span>` : ''}
             </div>
             ${modsTxt ? `<div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(modsTxt)}</div>` : ''}
           </div>
           <span class="btn btn-xs ${alreadySuspended ? 'btn-outline' : isSelected ? 'btn-danger' : 'btn-outline'}" style="pointer-events:none;flex-shrink:0;">
-            ${alreadySuspended ? 'Suspenso' : isSelected ? '✓ Escolhido' : 'Escolher'}
+            ${alreadySuspended ? 'Suspenso' : isSelected ? ' Escolhido' : 'Escolher'}
           </span>
         </button>
       `;
@@ -666,7 +666,7 @@
           `Suspendeu manualmente #${found.number} ${found.fullName} (${found.className}): ${reason}`
         );
         closeAddSuspModal();
-        toast(`⛔ ${found.fullName} (${found.className}) bloqueado automaticamente no checklist pré-jogo!`, 'warn');
+        toast(` ${found.fullName} (${found.className}) bloqueado automaticamente no checklist pré-jogo!`, 'warn');
         render();
       });
     }
@@ -754,24 +754,24 @@
     const loginUrl = buildLoginUrl();
     const b = (txt) => (format === 'teams' ? `**${txt}**` : `*${txt}*`);
     const passLine = provisionalPassword
-      ? `🔑 ${b('Senha provisória:')} ${provisionalPassword}`
-      : `🔑 ${b('Senha:')} utilize sua senha provisória atual (ou solicite uma nova ao Admin Master)`;
+      ? ` ${b('Senha provisória:')} ${provisionalPassword}`
+      : ` ${b('Senha:')} utilize sua senha provisória atual (ou solicite uma nova ao Admin Master)`;
 
     const intro = isReset
       ? `Sua senha provisória no ${b('Sistema JIP 2027 (Colégio Poliedro)')} foi redefinida.`
       : `Seu acesso ao ${b('Sistema JIP 2027 (Colégio Poliedro)')} foi liberado.`;
 
     return [
-      `Olá, ${name}! 👋`,
+      `Olá, ${name}! `,
       '',
       intro,
       '',
-      `🔗 ${b('Link de acesso:')} ${loginUrl}`,
-      `👤 ${b('Perfil:')} ${roleLabel || 'Operador'}`,
-      `📧 ${b('E-mail:')} ${email}`,
+      ` ${b('Link de acesso:')} ${loginUrl}`,
+      ` ${b('Perfil:')} ${roleLabel || 'Operador'}`,
+      ` ${b('E-mail:')} ${email}`,
       passLine,
       '',
-      `📌 ${b('Como fazer seu acesso com segurança:')}`,
+      ` ${b('Como fazer seu acesso com segurança:')}`,
       '1. Abra o link acima e entre com seu e-mail e a senha provisória.',
       `2. No 1º acesso, o sistema vai pedir para você criar uma ${b('nova senha pessoal')} (ela é criptografada e ninguém mais consegue visualizá-la).`,
       `3. ${b('Dica de senha segura:')} use de 6 a 8+ caracteres combinando letras, números e símbolos, sem repetir a senha provisória.`
@@ -929,10 +929,10 @@
     if (chip) {
       if (totalPendingCategories === 0) {
         chip.className = 'chip chip-done';
-        chip.textContent = '✅ Tudo pronto para o evento';
+        chip.textContent = ' Tudo pronto para o evento';
       } else {
         chip.className = 'chip chip-sched';
-        chip.textContent = `⚠️ ${totalPendingCategories} ponto(s) de atenção`;
+        chip.textContent = ` ${totalPendingCategories} ponto(s) de atenção`;
       }
     }
 
@@ -941,7 +941,7 @@
         <div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:0.3rem;">
             <span style="font-size:0.74rem;font-weight:800;color:var(--navy-900);">${icon} ${title}</span>
-            <span style="font-size:0.7rem;font-weight:900;color:${ok ? '#15803D' : '#B45309'};">${ok ? '✓ OK' : '⚠️ Atenção'}</span>
+            <span style="font-size:0.7rem;font-weight:900;color:${ok ? '#15803D' : '#B45309'};">${ok ? ' OK' : ' Atenção'}</span>
           </div>
           <div style="font-size:1.12rem;font-weight:900;color:${ok ? '#166534' : '#92400E'};margin-top:0.2rem;">${valueHtml}</div>
           <div style="font-size:0.72rem;color:var(--text-muted);line-height:1.3;margin-top:0.12rem;">${subHtml}</div>
@@ -953,7 +953,7 @@
     grid.innerHTML =
       cardBox(
         unassigned.length === 0,
-        '📣',
+        '',
         'Arbitragem Escalada',
         unassigned.length === 0 ? '100% escalado' : `${unassigned.length} jogo(s) sem árbitro`,
         `${openDefined.length - unassigned.length}/${openDefined.length} partidas abertas com árbitro definido.`,
@@ -961,7 +961,7 @@
       ) +
       cardBox(
         quorumIssues.length === 0,
-        '👥',
+        '',
         'Quórum (5 Coletivas)',
         quorumIssues.length === 0 ? `${(TURMAS || []).length} turmas completas` : `${quorumIssues.length} alerta(s) de quórum`,
         quorumIssues.length === 0
@@ -971,7 +971,7 @@
       ) +
       cardBox(
         pendingPwdUsers.length === 0,
-        '🔐',
+        '',
         'Usuários & Senhas',
         pendingPwdUsers.length === 0 ? `${users.length} contas ativas` : `${pendingPwdUsers.length} senha(s) provisória(s)`,
         pendingPwdUsers.length === 0
@@ -981,7 +981,7 @@
       ) +
       cardBox(
         true,
-        '📅',
+        '',
         'Calendário & Grade',
         `${allMatches.length} partidas`,
         `${daysRange} • ${liveCount} ao vivo • ${finalizedCount} finalizadas (ajuste datas quando oficializadas).`,
@@ -992,19 +992,19 @@
       if (quorumIssues.length || unassigned.length) {
         detailsWrap.innerHTML = `
           <details style="font-size:0.76rem;color:var(--text-muted);border-top:1px dashed var(--border);padding-top:0.45rem;">
-            <summary style="cursor:pointer;font-weight:800;color:var(--navy-900);">🔎 Ver lista detalhada de pendências (${unassigned.length} sem árbitro • ${quorumIssues.length} quórum)</summary>
+            <summary style="cursor:pointer;font-weight:800;color:var(--navy-900);">${window.JIPIcons?JIPIcons.svg('search',15):''} Ver lista detalhada de pendências (${unassigned.length} sem árbitro • ${quorumIssues.length} quórum)</summary>
             <div class="grid-2" style="margin-top:0.45rem;gap:0.65rem;">
               <div>
                 <strong style="color:var(--navy-900);">Partidas abertas sem árbitro (${unassigned.length}):</strong>
                 ${unassigned.length
                   ? `<ul style="margin:0.25rem 0 0 1rem;padding:0;">${unassigned.slice(0, 12).map((m) => `<li><strong class="text-mono">${escapeHtml(m.id)}</strong> • ${escapeHtml(m.modality)}: ${escapeHtml(m.teamA)} × ${escapeHtml(m.teamB)} (${escapeHtml(m.venue)} ${escapeHtml(m.time)})</li>`).join('')}${unassigned.length > 12 ? `<li>… e mais ${unassigned.length - 12} partida(s)</li>` : ''}</ul>`
-                  : '<div style="color:#15803D;">✓ Nenhuma pendência.</div>'}
+                  : '<div style="color:#15803D;"> Nenhuma pendência.</div>'}
               </div>
               <div>
                 <strong style="color:var(--navy-900);">Alertas de quórum mínimo (${quorumIssues.length}):</strong>
                 ${quorumIssues.length
                   ? `<ul style="margin:0.25rem 0 0 1rem;padding:0;">${quorumIssues.slice(0, 12).map((q) => `<li><strong>${escapeHtml(q.turma)}</strong> (${escapeHtml(q.modality)}): ${escapeHtml(q.reason)}</li>`).join('')}${quorumIssues.length > 12 ? `<li>… e mais ${quorumIssues.length - 12} alerta(s)</li>` : ''}</ul>`
-                  : '<div style="color:#15803D;">✓ Todas as turmas cumprem o Art. 12º.</div>'}
+                  : '<div style="color:#15803D;"> Todas as turmas cumprem o Art. 12º.</div>'}
               </div>
             </div>
           </details>
@@ -1042,7 +1042,7 @@
             <td style="text-align:right;white-space:nowrap;">
               ${r.isManual
                 ? `<button type="button" class="btn btn-xs btn-outline" data-revoke-susp="${escapeHtml(r.ath.id)}">Revogar</button>`
-                : `<button type="button" class="btn btn-xs btn-success" data-serve-susp="${escapeHtml(r.ath.id)}" title="Marcar 1 jogo de suspensão como cumprido">✓ Cumprida</button>`}
+                : `<button type="button" class="btn btn-xs btn-success" data-serve-susp="${escapeHtml(r.ath.id)}" title="Marcar 1 jogo de suspensão como cumprido"> Cumprida</button>`}
             </td>
           </tr>
         `).join('')
@@ -1085,8 +1085,8 @@
       const isCustom = !isPresetExact(u.role, cats);
       const catNames = ACCESS_CATEGORIES.filter((c) => cats.includes(c.id)).map((c) => c.label).join(', ');
       const pwdStatusHtml = u.mustChangePassword
-        ? '<span class="chip chip-sched" style="font-size:0.66rem;" title="Troca obrigatória de senha provisória no próximo login">⏳ 1º Acesso</span>'
-        : '<span class="chip chip-done" style="font-size:0.66rem;" title="Senha pessoal criptografada definida pelo próprio usuário">✓ Senha Pessoal</span>';
+        ? '<span class="chip chip-sched" style="font-size:0.66rem;" title="Troca obrigatória de senha provisória no próximo login"> 1º Acesso</span>'
+        : '<span class="chip chip-done" style="font-size:0.66rem;" title="Senha pessoal criptografada definida pelo próprio usuário"> Senha Pessoal</span>';
       return `
         <tr>
           <td>
@@ -1101,12 +1101,12 @@
             </div>
           </td>
           <td style="text-align:right;white-space:nowrap;">
-            <button type="button" class="btn btn-xs btn-outline" data-invite-user="${escapeHtml(u.id)}" title="Enviar orientações de acesso (WhatsApp / Teams / Cópia)">📨</button>
-            <button type="button" class="btn btn-xs btn-outline" data-edit-user="${escapeHtml(u.id)}" title="Editar acessos">✏️ Acessos</button>
-            <button type="button" class="btn btn-xs btn-warning" data-reset-pass="${escapeHtml(u.id)}" title="Gerar nova senha provisória (troca obrigatória no 1º login)">🔑 Senha</button>
+            <button type="button" class="btn btn-xs btn-outline" data-invite-user="${escapeHtml(u.id)}" title="Enviar orientações de acesso (WhatsApp / Teams / Cópia)">${window.JIPIcons?JIPIcons.svg('megaphone',14):'Enviar'}</button>
+            <button type="button" class="btn btn-xs btn-outline" data-edit-user="${escapeHtml(u.id)}" title="Editar acessos">${window.JIPIcons?JIPIcons.svg('edit',14):''} Acessos</button>
+            <button type="button" class="btn btn-xs btn-warning" data-reset-pass="${escapeHtml(u.id)}" title="Gerar nova senha provisória (troca obrigatória no 1º login)">${window.JIPIcons?JIPIcons.svg('key',14):''} Senha</button>
             ${!isSoleMaster && u.id !== 'usr_master'
-              ? `<button type="button" class="btn btn-xs btn-danger" data-del-user="${escapeHtml(u.id)}" title="Remover operador">🗑️</button>`
-              : '<span class="text-muted" style="font-size:0.7rem;margin-left:0.2rem;" title="Conta protegida">🔒</span>'}
+              ? `<button type="button" class="btn btn-xs btn-danger" data-del-user="${escapeHtml(u.id)}" title="Remover operador">${window.JIPIcons?JIPIcons.svg('trash',14):'Remover'}</button>`
+              : `<span class="text-muted" style="font-size:0.7rem;margin-left:0.2rem;" title="Conta protegida">${window.JIPIcons?JIPIcons.svg('lock',13):''}</span>`}
           </td>
         </tr>
       `;
@@ -1202,9 +1202,9 @@
         <td>${escapeHtml(m.referee || '—')}</td>
         <td><span class="chip ${m.status === 'finalizada' ? 'chip-done' : m.status === 'ao_vivo' ? 'chip-live' : 'chip-sched'}">${escapeHtml(m.status)}</span></td>
         <td style="text-align:right;white-space:nowrap;">
-          ${m.status === 'finalizada' ? `<button type="button" class="btn btn-xs btn-warning" data-reopen="${escapeHtml(m.id)}" title="Reabrir súmula">🔓</button>` : ''}
-          <button type="button" class="btn btn-xs btn-outline" data-assign-ref="${escapeHtml(m.id)}">👤 Árbitro</button>
-          <button type="button" class="btn btn-xs btn-danger" data-del-match="${escapeHtml(m.id)}" title="Excluir partida">🗑️</button>
+          ${m.status === 'finalizada' ? `<button type="button" class="btn btn-xs btn-warning" data-reopen="${escapeHtml(m.id)}" title="Reabrir súmula">${window.JIPIcons?JIPIcons.svg('unlock',14):'Reabrir'}</button>` : ''}
+          <button type="button" class="btn btn-xs btn-outline" data-assign-ref="${escapeHtml(m.id)}">${window.JIPIcons?JIPIcons.svg('user',15):''} Árbitro</button>
+          <button type="button" class="btn btn-xs btn-danger" data-del-match="${escapeHtml(m.id)}" title="Excluir partida">${window.JIPIcons?JIPIcons.svg('trash',14):'Excluir'}</button>
         </td>
       </tr>
     `).join('');
@@ -1335,24 +1335,24 @@
 
     kpiBox.innerHTML = `
       <div class="kpi-card">
-        <div class="kpi-label">💾 Tamanho da Base</div>
+        <div class="kpi-label">${window.JIPIcons?JIPIcons.svg('save',15):''} Tamanho da Base</div>
         <div class="kpi-value">${stats.sizeKb} KB</div>
         <div class="kpi-sub">${stats.customJerseysCount} camisa(s) com foto • ${stats.logsCount} logs</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">⚽ Dados Esportivos</div>
+        <div class="kpi-label">${window.JIPIcons?JIPIcons.svg('futebol',15):''} Dados Esportivos</div>
         <div class="kpi-value">${stats.matchesCount} jogos</div>
         <div class="kpi-sub">${stats.athletesCount} atletas • ${stats.classesCount} turmas • ${stats.sportsCount} esportes • ${stats.venuesCount} locais</div>
       </div>
       <div class="kpi-card" style="${age.warn ? 'border-color:#F59E0B;background:#FFFBEB;' : 'border-color:#86EFAC;background:#F0FDF4;'}">
-        <div class="kpi-label">${age.warn ? '⚠️' : '✅'} Último Backup JSON</div>
+        <div class="kpi-label">${age.warn ? '' : ''} Último Backup JSON</div>
         <div class="kpi-value" style="font-size:1.35rem;color:${age.warn ? '#B45309' : '#15803D'};">${escapeHtml(age.text)}</div>
         <div class="kpi-sub">${escapeHtml(age.sub)}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">📸 Pontos de Restauração</div>
+        <div class="kpi-label">${window.JIPIcons?JIPIcons.svg('camera',15):''} Pontos de Restauração</div>
         <div class="kpi-value">${snaps.length}/12</div>
-        <div class="kpi-sub">${stats.pendingSyncCount > 0 ? `⏳ ${stats.pendingSyncCount} na fila offline` : (stats.serverOnline ? '🟢 Servidor sincronizado' : '📱 Modo Local IndexedDB')}</div>
+        <div class="kpi-sub">${stats.pendingSyncCount > 0 ? ` ${stats.pendingSyncCount} na fila offline` : (stats.serverOnline ? ' Servidor sincronizado' : ' Modo Local IndexedDB')}</div>
       </div>
     `;
 
@@ -1362,12 +1362,12 @@
     if (snapChip) snapChip.textContent = `${snaps.length} de 12 snapshots`;
     if (snapBody) {
       if (!snaps.length) {
-        snapBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted" style="padding:1rem;">Nenhum ponto de restauração salvo ainda. Clique em <strong>📸 Criar Ponto de Restauração</strong> para gravar o estado atual.</td></tr>';
+        snapBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted" style="padding:1rem;">Nenhum ponto de restauração salvo ainda. Clique em <strong> Criar Ponto de Restauração</strong> para gravar o estado atual.</td></tr>';
       } else {
         snapBody.innerHTML = snaps.map((s) => {
           const badge = s.kind === 'auto'
-            ? '<span class="chip" style="background:#FEF3C7;color:#92400E;">🤖 Auto</span>'
-            : '<span class="chip chip-sport">📌 Manual</span>';
+            ? '<span class="chip" style="background:#FEF3C7;color:#92400E;"> Auto</span>'
+            : '<span class="chip chip-sport"> Manual</span>';
           return `
             <tr>
               <td class="text-mono" style="font-size:0.74rem;">${escapeHtml(formatShortDateTime(s.createdAt))}</td>
@@ -1377,9 +1377,9 @@
               <td class="text-mono" style="font-size:0.75rem;">${s.sizeKb} KB</td>
               <td>
                 <div class="flex-row" style="gap:0.3rem;">
-                  <button type="button" class="btn btn-sm btn-cyan" data-snap-restore="${escapeHtml(s.id)}">♻️ Restaurar</button>
-                  <button type="button" class="btn btn-sm btn-outline" data-snap-download="${escapeHtml(s.id)}" title="Baixar este ponto como JSON">⬇️</button>
-                  <button type="button" class="btn btn-sm btn-outline" data-snap-delete="${escapeHtml(s.id)}" style="color:var(--danger);border-color:#FECACA;" title="Excluir snapshot">🗑️</button>
+                  <button type="button" class="btn btn-sm btn-cyan" data-snap-restore="${escapeHtml(s.id)}">${window.JIPIcons?JIPIcons.svg('refresh',15):''} Restaurar</button>
+                  <button type="button" class="btn btn-sm btn-outline" data-snap-download="${escapeHtml(s.id)}" title="Baixar este ponto como JSON">${window.JIPIcons?JIPIcons.svg('download',14):'Baixar'}</button>
+                  <button type="button" class="btn btn-sm btn-outline" data-snap-delete="${escapeHtml(s.id)}" style="color:var(--danger);border-color:#FECACA;" title="Excluir snapshot">${window.JIPIcons?JIPIcons.svg('trash',14):'Excluir'}</button>
                 </div>
               </td>
             </tr>
@@ -1446,7 +1446,7 @@
     if (!statusChip || !tbody) return;
 
     if (isStaticDemoSession()) {
-      statusChip.textContent = '🌐 Modo Estático / Offline';
+      statusChip.textContent = ' Modo Estático / Offline';
       if (btnSave) btnSave.disabled = true;
       if (noticeEl) {
         noticeEl.style.display = 'block';
@@ -1461,13 +1461,13 @@
       if (!res.ok) throw new Error('Servidor indisponível');
       const data = res.data || {};
       const list = Array.isArray(data.backups) ? data.backups : [];
-      statusChip.textContent = `🟢 ${list.length} arquivo(s) em disco`;
+      statusChip.textContent = ` ${list.length} arquivo(s) em disco`;
       if (btnSave) btnSave.disabled = false;
       if (noticeEl) noticeEl.style.display = 'none';
       if (tableWrap) tableWrap.style.display = 'block';
 
       if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted" style="padding:1rem;">Nenhum backup salvo na pasta <code>data/backups/</code> ainda. Clique em <strong>💾 Salvar no Servidor</strong>.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted" style="padding:1rem;">Nenhum backup salvo na pasta <code>data/backups/</code> ainda. Clique em <strong> Salvar no Servidor</strong>.</td></tr>';
       } else {
         tbody.innerHTML = list.map((b) => `
           <tr>
@@ -1481,8 +1481,8 @@
             <td class="text-mono" style="font-size:0.75rem;">${b.sizeKb || 1} KB</td>
             <td>
               <div class="flex-row" style="gap:0.3rem;">
-                <button type="button" class="btn btn-sm btn-cyan" data-srv-restore="${escapeHtml(b.filename)}">♻️ Restaurar</button>
-                <button type="button" class="btn btn-sm btn-outline" data-srv-delete="${escapeHtml(b.filename)}" style="color:var(--danger);border-color:#FECACA;" title="Excluir do disco">🗑️</button>
+                <button type="button" class="btn btn-sm btn-cyan" data-srv-restore="${escapeHtml(b.filename)}">${window.JIPIcons?JIPIcons.svg('refresh',15):''} Restaurar</button>
+                <button type="button" class="btn btn-sm btn-outline" data-srv-delete="${escapeHtml(b.filename)}" style="color:var(--danger);border-color:#FECACA;" title="Excluir do disco">${window.JIPIcons?JIPIcons.svg('trash',14):'Excluir'}</button>
               </div>
             </td>
           </tr>
@@ -1526,11 +1526,11 @@
       }
       if (showToast) toast(`Lista de backups do servidor atualizada (${list.length}).`, 'info');
     } catch (_) {
-      statusChip.textContent = '⚠️ Servidor offline';
+      statusChip.textContent = ' Servidor offline';
       if (btnSave) btnSave.disabled = true;
       if (noticeEl) {
         noticeEl.style.display = 'block';
-        noticeEl.innerHTML = '⚠️ <strong>Servidor local não respondeu:</strong> não foi possível acessar <code>/api/backups/list</code>. Os backups locais (IndexedDB e download .JSON) continuam disponíveis.';
+        noticeEl.innerHTML = ' <strong>Servidor local não respondeu:</strong> não foi possível acessar <code>/api/backups/list</code>. Os backups locais (IndexedDB e download .JSON) continuam disponíveis.';
       }
       if (tableWrap) tableWrap.style.display = 'none';
     }
@@ -1638,14 +1638,14 @@
     // Verifica selo de integridade (checksum)
     const meta = parsed.backupMeta || null;
     loadedBackupChecksumMismatch = false;
-    let integrityHtml = '<span class="chip" style="background:#FEF3C7;color:#92400E;">⚠️ Backup legado (sem checksum)</span>';
+    let integrityHtml = '<span class="chip" style="background:#FEF3C7;color:#92400E;"> Backup legado (sem checksum)</span>';
     if (meta && meta.checksum) {
       const expected = window.JIPDB.computeStateChecksum(parsed);
       if (expected === meta.checksum) {
-        integrityHtml = '<span class="chip" style="background:#DCFCE7;color:#166534;">✅ Checksum válido</span>';
+        integrityHtml = '<span class="chip" style="background:#DCFCE7;color:#166534;"> Checksum válido</span>';
       } else {
         loadedBackupChecksumMismatch = true;
-        integrityHtml = '<span class="chip" style="background:#FEE2E2;color:#991B1B;">❌ Checksum divergente (arquivo alterado)</span>';
+        integrityHtml = '<span class="chip" style="background:#FEE2E2;color:#991B1B;"> Checksum divergente (arquivo alterado)</span>';
       }
     }
 
@@ -1668,7 +1668,7 @@
     box.style.display = 'block';
     box.innerHTML = `
       <div class="flex-between mb-1" style="gap:0.4rem;flex-wrap:wrap;">
-        <strong style="color:var(--navy-900);">📄 ${escapeHtml(file.name)}</strong>
+        <strong style="color:var(--navy-900);">${window.JIPIcons?JIPIcons.svg('file',15):''} ${escapeHtml(file.name)}</strong>
         ${integrityHtml}
       </div>
       ${meta && meta.exportedAt ? `<div class="text-muted mb-1" style="font-size:0.71rem;">Exportado em ${escapeHtml(formatShortDateTime(meta.exportedAt))}${meta.exportedBy ? ` por ${escapeHtml(meta.exportedBy)}` : ''}</div>` : ''}
@@ -1730,7 +1730,7 @@
       rosters_only: 'Somente Turmas, Atletas & Camisas'
     };
     const warnMismatch = loadedBackupChecksumMismatch
-      ? '\n\n⚠️ ALERTA DE INTEGRIDADE: o checksum deste arquivo NÃO confere — ele pode ter sido editado manualmente ou corrompido!'
+      ? '\n\n ALERTA DE INTEGRIDADE: o checksum deste arquivo NÃO confere — ele pode ter sido editado manualmente ou corrompido!'
       : '';
     if (!confirm(`Confirmar restauração no modo "${modeLabels[mode] || mode}"?\n\n• Um snapshot automático de segurança será salvo antes de aplicar.\n• Senhas oficiais no servidor permanecem protegidas.${warnMismatch}`)) return;
 
@@ -1753,7 +1753,7 @@
 
   // Reset de Resultados mantendo Turmas e Alunos (com trava digitada ZERAR + auto-snapshot)
   document.getElementById('btnResetResults').addEventListener('click', async () => {
-    const typed = prompt('⚠️ TRAVA DE SEGURANÇA\n\nIsso zerará todos os placares, cartões, acréscimos, pênaltis, súmulas e pódios (mantendo as 19 turmas, atletas e camisas intactos).\nUm snapshot automático será salvo antes.\n\nPara confirmar, digite exatamente: ZERAR');
+    const typed = prompt(' TRAVA DE SEGURANÇA\n\nIsso zerará todos os placares, cartões, acréscimos, pênaltis, súmulas e pódios (mantendo as 19 turmas, atletas e camisas intactos).\nUm snapshot automático será salvo antes.\n\nPara confirmar, digite exatamente: ZERAR');
     if (typed === null) return;
     if (typed.trim().toUpperCase() !== 'ZERAR') {
       return toast('Confirmação cancelada: você precisa digitar ZERAR.', 'warn');
@@ -1768,7 +1768,7 @@
 
   // Restaurar Base Completa de Simulação JIP 2027 (com trava digitada SIMULACAO + auto-snapshot)
   document.getElementById('btnReloadSimulation').addEventListener('click', async () => {
-    const typed = prompt('⚠️ TRAVA DE SEGURANÇA\n\nRestaurar a base completa de simulação do JIP 2027 (19 Seleções Olímpicas, 380 atletas, 6 locais, 9 contas RBAC, 124 partidas, cartões, suspensões e pódios)?\nUm snapshot automático do estado atual será salvo antes.\n\nPara confirmar, digite exatamente: SIMULACAO');
+    const typed = prompt(' TRAVA DE SEGURANÇA\n\nRestaurar a base completa de simulação do JIP 2027 (19 Seleções Olímpicas, 380 atletas, 6 locais, 9 contas RBAC, 124 partidas, cartões, suspensões e pódios)?\nUm snapshot automático do estado atual será salvo antes.\n\nPara confirmar, digite exatamente: SIMULACAO');
     if (typed === null) return;
     const norm = typed.trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     if (norm !== 'SIMULACAO') {
@@ -1786,7 +1786,7 @@
   // Reset Completo do Sistema (Apagar Tudo: alunos, turmas/times, camisas, esportes, locais, jogos, pódios, Gincana)
   document.getElementById('btnFactoryResetAll').addEventListener('click', async () => {
     const typed = prompt(
-      '💣 RESET COMPLETO DO SISTEMA (BASE 100% ZERADA)\n\n' +
+      ' RESET COMPLETO DO SISTEMA (BASE 100% ZERADA)\n\n' +
       'Isso APAGARÁ TODAS as informações do banco de dados:\n' +
       '• Todos os alunos e convocações\n' +
       '• Todas as turmas, times e camisas\n' +
@@ -1854,10 +1854,10 @@
           modeSel.value = srv.enabled && srv.hasKey ? 'hybrid' : 'offline';
           modelSel.value = srv.model || 'gemini-4-hydrogen';
           keyInp.value = '';
-          keyInp.placeholder = srv.hasKey ? '🔒 Chave salva no servidor (deixe vazio p/ manter)' : 'AIza... (será salva em data/jip2027-ai.json)';
+          keyInp.placeholder = srv.hasKey ? ' Chave salva no servidor (deixe vazio p/ manter)' : 'AIza... (será salva em data/jip2027-ai.json)';
           if (keyLabel) keyLabel.textContent = 'Chave Gemini API (Servidor — toda a equipe)';
           if (chip) {
-            chip.textContent = srv.enabled && srv.hasKey ? `✨ Gemini Servidor (${srv.model})` : '⚡ Modo Local Offline';
+            chip.textContent = srv.enabled && srv.hasKey ? ` Gemini Servidor (${srv.model})` : ' Modo Local Offline';
           }
           return;
         }
@@ -1875,7 +1875,7 @@
     keyInp.placeholder = 'AIza... (salva apenas nesta sessão)';
     if (keyLabel) keyLabel.textContent = 'Chave Gemini API (sessão atual)';
     if (chip) {
-      chip.textContent = cfg.enabled && cfg.apiKey ? `✨ Gemini (${cfg.model})` : '⚡ Modo Local Offline';
+      chip.textContent = cfg.enabled && cfg.apiKey ? ` Gemini (${cfg.model})` : ' Modo Local Offline';
     }
   }
   loadAiConfigForm();
@@ -1902,7 +1902,7 @@
             await window.JIPAssistant.refreshServerAiStatus();
           }
           await loadAiConfigForm();
-          toast(d.enabled ? `✅ Poli conectada ao Gemini (${d.model}) no servidor para toda a equipe!` : 'Poli configurada em Modo Local 100% Offline!', 'success');
+          toast(d.enabled ? ` Poli conectada ao Gemini (${d.model}) no servidor para toda a equipe!` : 'Poli configurada em Modo Local 100% Offline!', 'success');
         } catch (err) {
           toast('Erro ao salvar no servidor: ' + err.message, 'error');
         }
@@ -1923,7 +1923,7 @@
         } catch (_) {}
       }
       await loadAiConfigForm();
-      toast(saved.enabled ? `✅ Poli conectada ao Gemini (${model}) neste navegador!` : 'Poli configurada em Modo Local 100% Offline!', 'success');
+      toast(saved.enabled ? ` Poli conectada ao Gemini (${model}) neste navegador!` : 'Poli configurada em Modo Local 100% Offline!', 'success');
     });
   }
 
@@ -1936,7 +1936,7 @@
         return toast('Informe a chave Gemini API (AIza...) para testar a conexão.', 'warn');
       }
       btnTestAi.disabled = true;
-      btnTestAi.textContent = '⏳ Testando...';
+      btnTestAi.textContent = ' Testando...';
       try {
         let reply = '';
         if (serverAiAvailable) {
@@ -1957,12 +1957,12 @@
           }
           reply = await window.JIPAssistant.testGeminiConnection(apiKey, model);
         }
-        toast(`✅ Gemini conectado: ${reply.slice(0, 100)}`, 'success');
+        toast(` Gemini conectado: ${reply.slice(0, 100)}`, 'success');
       } catch (err) {
         toast(`Falha na conexão Gemini: ${err.message}`, 'error');
       } finally {
         btnTestAi.disabled = false;
-        btnTestAi.textContent = '🔌 Testar Conexão Gemini';
+        btnTestAi.textContent = ' Testar Conexão Gemini';
       }
     });
   }

@@ -78,7 +78,7 @@
         code: 'Extra',
         title: `${sp.name} (Cadastrado na Sala de Vidro)`,
         shortLabel: sp.name,
-        icon: '⭐',
+        icon: '',
         group: sp.type || 'Coletiva',
         modalityId: sp.id,
         isCustom: true,
@@ -123,8 +123,8 @@
     });
 
     let optionsHtml = `
-      <option value="all">📚 Regulamento Completo (Todos os 158 Artigos)</option>
-      <option value="geral">📋 Apenas Normas Gerais, Disciplina &amp; Pontuação</option>
+      <option value="all"> Regulamento Completo (Todos os 158 Artigos)</option>
+      <option value="geral"> Apenas Normas Gerais, Disciplina &amp; Pontuação</option>
     `;
 
     Object.keys(grouped).forEach((g) => {
@@ -139,8 +139,8 @@
 
     // Pills rápidas
     const pillItems = [
-      { id: 'all', label: '📚 Tudo' },
-      { id: 'geral', label: '📋 Normas Gerais' },
+      { id: 'all', label: ' Tudo' },
+      { id: 'geral', label: ' Normas Gerais' },
       ...sections.filter((s) => s.group !== 'geral').map((s) => ({
         id: s.id,
         label: `${s.icon} ${s.shortLabel}`
@@ -215,7 +215,7 @@
           </div>
           <div class="reg-quick-item">
             <small>Empate / Cartão Azul</small>
-            <strong>${cfg.allowDraw ? 'Permite empate' : 'Sem empate'}${cfg.hasBlueCard ? ' • 🟦 Azul 2m' : ''}</strong>
+            <strong>${cfg.allowDraw ? 'Permite empate' : 'Sem empate'}${cfg.hasBlueCard ? ' • Azul 2m' : ''}</strong>
           </div>
           <div class="reg-quick-item">
             <small>Local Padrão</small>
@@ -346,7 +346,7 @@
     if (!renderedBlocks.length) {
       host.innerHTML = `
         <div class="card" style="text-align:center;padding:2.2rem;">
-          <div style="font-size:2rem;margin-bottom:0.4rem;">🔎</div>
+          <div style="font-size:2rem;margin-bottom:0.4rem;">${window.JIPIcons?JIPIcons.svg('search',15):''}</div>
           <h3 style="margin:0 0 0.4rem;color:var(--navy-900);">Nenhum artigo encontrado</h3>
           <p class="text-muted" style="margin:0 0 1rem;font-size:0.86rem;">
             Não encontramos ocorrências de <strong>"${escapeHtml(qRaw)}"</strong> no filtro atual.

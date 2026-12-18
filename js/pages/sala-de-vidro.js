@@ -34,9 +34,9 @@
   };
 
   const VENUE_STATUS_META = {
-    disponivel: { label: 'Disponível', icon: '✅', chipClass: 'chip-done' },
-    atencao: { label: 'Atenção / Chuva', icon: '🌧️', chipClass: 'chip-sched' },
-    interditado: { label: 'Interditado', icon: '🚫', chipClass: 'chip-susp' }
+    disponivel: { label: 'Disponível', icon: '', chipClass: 'chip-done' },
+    atencao: { label: 'Atenção / Chuva', icon: '', chipClass: 'chip-sched' },
+    interditado: { label: 'Interditado', icon: '', chipClass: 'chip-susp' }
   };
 
   function getCatalog(state) {
@@ -419,11 +419,11 @@
 
     if (!plan.valid) {
       summaryEl.className = 'alert alert-warn';
-      summaryEl.innerHTML = `⚠️ ${escapeHtml(plan.reason)}`;
+      summaryEl.innerHTML = ` ${escapeHtml(plan.reason)}`;
       tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:0.9rem;">Selecione origem e destino distintos para visualizar a prévia.</td></tr>`;
       if (selectAllChk) { selectAllChk.checked = false; selectAllChk.indeterminate = false; selectAllChk.disabled = true; }
       execBtn.disabled = true;
-      execBtn.textContent = '🔄 Confirmar Remanejamento';
+      execBtn.textContent = ' Confirmar Remanejamento';
       return;
     }
 
@@ -446,8 +446,8 @@
         summaryEl.className = 'alert alert-warn';
         summaryEl.innerHTML = `
           <div class="flex-between" style="flex-wrap:wrap;gap:0.5rem;">
-            <span>⚠️ Nenhum jogo <strong>agendado</strong> encontrado em <strong>${escapeHtml(plan.fromVenue)}</strong>, mas há <strong>${liveMatchesHere.length} jogo(s) Ao Vivo</strong> ativo(s) aqui.</span>
-            <button type="button" class="btn btn-xs btn-warning" id="btnRelIncludeLive">🔴 Incluir Jogos Ao Vivo</button>
+            <span>${window.JIPIcons?JIPIcons.svg('alert',15):''} Nenhum jogo <strong>agendado</strong> encontrado em <strong>${escapeHtml(plan.fromVenue)}</strong>, mas há <strong>${liveMatchesHere.length} jogo(s) Ao Vivo</strong> ativo(s) aqui.</span>
+            <button type="button" class="btn btn-xs btn-warning" id="btnRelIncludeLive">${window.JIPIcons?JIPIcons.svg('dot_live',15):''} Incluir Jogos Ao Vivo</button>
           </div>
         `;
         const incBtn = document.getElementById('btnRelIncludeLive');
@@ -462,7 +462,7 @@
         summaryEl.innerHTML = `
           <div class="flex-between" style="flex-wrap:wrap;gap:0.5rem;">
             <span>Nenhum jogo neste dia/horário em <strong>${escapeHtml(plan.fromVenue)}</strong> (há <strong>${sameVenueActive.length} jogo(s) ativo(s)</strong> em outros horários).</span>
-            <button type="button" class="btn btn-xs btn-outline" id="btnRelClearDayTime">✖️ Mostrar todos os dias/horários</button>
+            <button type="button" class="btn btn-xs btn-outline" id="btnRelClearDayTime">${window.JIPIcons?JIPIcons.svg('close',15):''} Mostrar todos os dias/horários</button>
           </div>
         `;
         const clrBtn = document.getElementById('btnRelClearDayTime');
@@ -480,7 +480,7 @@
       tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:0.9rem;">Nenhuma partida afetada com os filtros atuais.</td></tr>`;
       if (selectAllChk) { selectAllChk.checked = false; selectAllChk.indeterminate = false; selectAllChk.disabled = true; }
       execBtn.disabled = true;
-      execBtn.textContent = '🔄 Confirmar Remanejamento';
+      execBtn.textContent = ' Confirmar Remanejamento';
       return;
     }
 
@@ -496,33 +496,33 @@
 
     if (plan.selectedCount === 0) {
       execBtn.disabled = true;
-      execBtn.textContent = '🔄 Confirmar Remanejamento (0 jogos)';
+      execBtn.textContent = ' Confirmar Remanejamento (0 jogos)';
       summaryEl.className = 'alert alert-warn';
-      summaryEl.innerHTML = `⏸️ Todos os <strong>${plan.items.length} jogo(s)</strong> estão desmarcados como exceção. Marque pelo menos 1 jogo na lista abaixo para transferir.`;
+      summaryEl.innerHTML = `${window.JIPIcons?JIPIcons.svg('info',15):''} Todos os <strong>${plan.items.length} jogo(s)</strong> estão desmarcados como exceção. Marque pelo menos 1 jogo na lista abaixo para transferir.`;
     } else {
       execBtn.disabled = false;
-      execBtn.textContent = `🔄 Confirmar Remanejamento (${plan.selectedCount} ${plan.selectedCount === 1 ? 'jogo' : 'jogos'})`;
+      execBtn.textContent = ` Confirmar Remanejamento (${plan.selectedCount} ${plan.selectedCount === 1 ? 'jogo' : 'jogos'})`;
       if (plan.conflicts > 0) {
         summaryEl.className = 'alert alert-warn';
-        summaryEl.innerHTML = `⚠️ <strong>${plan.selectedCount} jogo(s)</strong> serão remanejados — <strong>${plan.conflicts} conflito(s) de horário</strong> no destino${plan.shifted > 0 ? ` e ${plan.shifted} realocado(s) para horário livre` : ''}.${excNote}`;
+        summaryEl.innerHTML = `${window.JIPIcons?JIPIcons.svg('alert',15):''} <strong>${plan.selectedCount} jogo(s)</strong> serão remanejados — <strong>${plan.conflicts} conflito(s) de horário</strong> no destino${plan.shifted > 0 ? ` e ${plan.shifted} realocado(s) para horário livre` : ''}.${excNote}`;
       } else if (plan.shifted > 0) {
         summaryEl.className = 'alert alert-info';
         summaryEl.innerHTML = `↪️ <strong>${plan.selectedCount} jogo(s)</strong> serão remanejados sem sobreposição (<strong>${plan.shifted}</strong> ajustado(s) automaticamente para o próximo horário livre no destino).${excNote}`;
       } else {
         summaryEl.className = 'alert alert-success';
-        summaryEl.innerHTML = `✅ <strong>${plan.selectedCount} jogo(s)</strong> prontos para remanejamento sem conflitos de horário no destino!${excNote}`;
+        summaryEl.innerHTML = `${window.JIPIcons?JIPIcons.svg('check',15):''} <strong>${plan.selectedCount} jogo(s)</strong> prontos para remanejamento sem conflitos de horário no destino!${excNote}`;
       }
     }
 
     tbody.innerHTML = plan.items.map((item) => {
       const m = item.match;
       const badge = item.excluded
-        ? '<span class="chip" style="background:#E2E8F0;color:#475569;">⏸️ Exceção</span>'
+        ? '<span class="chip" style="background:#E2E8F0;color:#475569;"> Exceção</span>'
         : item.statusTag === 'conflito'
-          ? '<span class="chip chip-susp">⚠️ Conflito</span>'
+          ? '<span class="chip chip-susp"> Conflito</span>'
           : item.statusTag === 'realocado'
             ? '<span class="chip chip-sched">↪️ Próximo livre</span>'
-            : '<span class="chip chip-done">✓ Livre</span>';
+            : '<span class="chip chip-done"> Livre</span>';
 
       const timeChanged = !item.excluded && (item.prevDay !== item.newDay || item.prevTime !== item.newTime);
       return `
@@ -664,9 +664,9 @@
               </div>
             </div>
             <select class="select" data-venue-quick-status="${escapeHtml(v.id)}" ${isInactive ? 'disabled' : ''} style="min-height:30px;padding:0.2rem 0.45rem;font-size:0.74rem;width:auto;" title="Alterar status operacional na Sala de Vidro">
-              <option value="disponivel" ${v.status === 'disponivel' ? 'selected' : ''}>✅ Disponível</option>
-              <option value="atencao" ${v.status === 'atencao' ? 'selected' : ''}>🌧️ Atenção / Chuva</option>
-              <option value="interditado" ${v.status === 'interditado' ? 'selected' : ''}>🚫 Interditado</option>
+              <option value="disponivel" ${v.status === 'disponivel' ? 'selected' : ''}> Disponível</option>
+              <option value="atencao" ${v.status === 'atencao' ? 'selected' : ''}> Atenção / Chuva</option>
+              <option value="interditado" ${v.status === 'interditado' ? 'selected' : ''}> Interditado</option>
             </select>
           </div>
 
@@ -680,13 +680,13 @@
 
           <div class="flex-between" style="margin-top:auto;padding-top:0.25rem;">
             <button type="button" class="btn btn-xs btn-warning" data-venue-relocate="${escapeHtml(v.name)}" ${(liveN + schedN) === 0 ? 'disabled' : ''}>
-              🔄 Remanejar (${liveN + schedN})
+               Remanejar (${liveN + schedN})
             </button>
             <div class="flex-row" style="gap:0.35rem;">
-              <button type="button" class="btn btn-xs btn-outline" data-venue-edit="${escapeHtml(v.id)}">✏️ Editar</button>
+              <button type="button" class="btn btn-xs btn-outline" data-venue-edit="${escapeHtml(v.id)}">${window.JIPIcons?JIPIcons.svg('edit',15):''} Editar</button>
               <button type="button" class="btn btn-xs btn-outline" data-venue-toggle="${escapeHtml(v.id)}">${isInactive ? 'Reativar' : 'Desativar'}</button>
               ${!v.isDefault && vMatches.length === 0
-                ? `<button type="button" class="btn btn-xs btn-danger" data-venue-del="${escapeHtml(v.id)}" title="Remover local">🗑️</button>`
+                ? `<button type="button" class="btn btn-xs btn-danger" data-venue-del="${escapeHtml(v.id)}" title="Remover local">${window.JIPIcons?JIPIcons.svg('trash',14):'Excluir'}</button>`
                 : ''}
             </div>
           </div>
@@ -778,14 +778,14 @@
               <td>
                 ${s.periods || 1}× ${mins} min • Mín. ${s.minPlayers || 1} atleta(s)
                 <div class="text-muted" style="font-size:0.7rem;">
-                  ${s.allowDraw ? 'Permite empate' : 'Sem empate'}${s.hasBlueCard ? ' • 🟦 Cartão Azul' : ''}
+                  ${s.allowDraw ? 'Permite empate' : 'Sem empate'}${s.hasBlueCard ? ' • Cartão Azul' : ''}
                 </div>
               </td>
               <td class="text-mono" style="font-size:0.72rem;">${escapeHtml(scoreLbl)}</td>
               <td>${escapeHtml(s.defaultVenue || '—')}</td>
               <td style="text-align:right;white-space:nowrap;">
-                <button type="button" class="btn btn-xs btn-outline" data-sport-edit="${escapeHtml(s.id)}">✏️ Editar</button>
-                <button type="button" class="btn btn-xs btn-danger" data-sport-del="${escapeHtml(s.id)}" title="${linkedMatches ? `${linkedMatches} partida(s) vinculadas` : 'Excluir esporte'}">🗑️</button>
+                <button type="button" class="btn btn-xs btn-outline" data-sport-edit="${escapeHtml(s.id)}">${window.JIPIcons?JIPIcons.svg('edit',15):''} Editar</button>
+                <button type="button" class="btn btn-xs btn-danger" data-sport-del="${escapeHtml(s.id)}" title="${linkedMatches ? `${linkedMatches} partida(s) vinculadas` : 'Excluir esporte'}">${window.JIPIcons?JIPIcons.svg('trash',14):'Excluir'}</button>
               </td>
             </tr>
           `;
@@ -836,8 +836,8 @@
               <td><span class="chip">${escapeHtml(c.gender || 'Misto')}</span></td>
               <td class="text-mono">${countM}</td>
               <td style="text-align:right;white-space:nowrap;">
-                <button type="button" class="btn btn-xs btn-outline" data-comp-edit="${escapeHtml(c.id)}">✏️ Editar</button>
-                <button type="button" class="btn btn-xs btn-danger" data-comp-del="${escapeHtml(c.id)}" title="Remover modalidade">🗑️</button>
+                <button type="button" class="btn btn-xs btn-outline" data-comp-edit="${escapeHtml(c.id)}">${window.JIPIcons?JIPIcons.svg('edit',15):''} Editar</button>
+                <button type="button" class="btn btn-xs btn-danger" data-comp-del="${escapeHtml(c.id)}" title="Remover modalidade">${window.JIPIcons?JIPIcons.svg('trash',14):'Excluir'}</button>
               </td>
             </tr>
           `;
@@ -893,10 +893,10 @@
         <article class="venue-card ${conflictsN > 0 ? 'status-atencao' : ''}" style="cursor:pointer;${isSelectedCard ? 'outline:2.5px solid var(--cyan-500);box-shadow:0 0 0 4px rgba(14,165,233,0.16);' : ''}" data-arb-card-filter="${escapeHtml(u.id)}" title="Clique para filtrar os jogos de ${escapeHtml(u.name)}">
           <div class="flex-between">
             <div>
-              <h3 style="margin:0;font-size:0.96rem;color:var(--navy-900);">⚽ ${escapeHtml(u.name)}</h3>
+              <h3 style="margin:0;font-size:0.96rem;color:var(--navy-900);">${window.JIPIcons?JIPIcons.svg('futebol',15):''} ${escapeHtml(u.name)}</h3>
               <div class="text-mono text-muted" style="font-size:0.7rem;">${escapeHtml(u.email)}</div>
             </div>
-            <span class="role-badge role-${escapeHtml(u.role)}">${isSelectedCard ? '✓ Filtrando' : escapeHtml(u.role)}</span>
+            <span class="role-badge role-${escapeHtml(u.role)}">${isSelectedCard ? ' Filtrando' : escapeHtml(u.role)}</span>
           </div>
           <div class="venue-stats">
             <div><strong>${liveN}</strong><small>Ao Vivo</small></div>
@@ -904,18 +904,18 @@
             <div><strong style="color:${conflictsN > 0 ? '#B91C1C' : 'var(--emerald-600)'};">${conflictsN}</strong><small>Choques</small></div>
           </div>
           <div style="font-size:0.74rem;color:${conflictsN > 0 ? '#B45309' : 'var(--text-muted)'};font-weight:600;">
-            ${conflictsN > 0 ? '⚠️ Há partidas simultâneas para este árbitro!' : 'Clique no cartão para filtrar a escala deste árbitro'}
+            ${conflictsN > 0 ? ' Há partidas simultâneas para este árbitro!' : 'Clique no cartão para filtrar a escala deste árbitro'}
           </div>
         </article>
       `;
     }).join('') + (unassignedOpen > 0 ? `
       <article class="venue-card status-interditado" style="cursor:pointer;${(activeRefFilter === '__none__' || activeStFilter === 'unassigned') ? 'outline:2.5px solid #DC2626;box-shadow:0 0 0 4px rgba(220,38,38,0.16);' : ''}" data-arb-card-filter="__none__" title="Clique para listar somente as partidas sem árbitro designado">
         <div class="flex-between">
-          <h3 style="margin:0;font-size:0.96rem;color:#B91C1C;">⚠️ Sem Árbitro Designado</h3>
+          <h3 style="margin:0;font-size:0.96rem;color:#B91C1C;">${window.JIPIcons?JIPIcons.svg('alert',15):''} Sem Árbitro Designado</h3>
           <span class="chip chip-susp">${unassignedOpen}</span>
         </div>
         <p class="text-muted" style="margin:0;font-size:0.78rem;">Partidas abertas sem árbitro vinculado ficam ocultas no Painel do Árbitro até serem convocadas.</p>
-        <div style="font-size:0.74rem;font-weight:700;color:#B91C1C;">${(activeRefFilter === '__none__' || activeStFilter === 'unassigned') ? '✓ Exibindo pendências abaixo' : 'Clique para listar apenas as pendentes ↓'}</div>
+        <div style="font-size:0.74rem;font-weight:700;color:#B91C1C;">${(activeRefFilter === '__none__' || activeStFilter === 'unassigned') ? ' Exibindo pendências abaixo' : 'Clique para listar apenas as pendentes ↓'}</div>
       </article>
     ` : '');
 
@@ -943,10 +943,10 @@
           setTimeout(() => { targetSec.style.boxShadow = ''; }, 1400);
         }
         if (val === '__none__') {
-          toast(`⚠️ Listando ${unassNow} partida(s) aberta(s) sem árbitro designado.`, 'warn');
+          toast(` Listando ${unassNow} partida(s) aberta(s) sem árbitro designado.`, 'warn');
         } else {
           const pickedU = refsNow.find((u) => u.id === val);
-          toast(`📋 Filtrando escala de ${pickedU ? pickedU.name : 'árbitro selecionado'}.`, 'info');
+          toast(` Filtrando escala de ${pickedU ? pickedU.name : 'árbitro selecionado'}.`, 'info');
         }
       });
     });
@@ -995,7 +995,7 @@
       const stBadge = m.status === 'ao_vivo'
         ? '<span class="chip chip-live">● Ao Vivo</span>'
         : m.status === 'finalizada'
-          ? '<span class="chip chip-done">✓ Fim</span>'
+          ? '<span class="chip chip-done"> Fim</span>'
           : '<span class="chip chip-sched">Agendada</span>';
 
       const opts = `<option value="">— Sem árbitro (oculta p/ árbitros) —</option>` +
@@ -1016,7 +1016,7 @@
             <select class="select" data-arb-select="${escapeHtml(m.id)}" ${m.status === 'finalizada' ? 'disabled' : ''} style="min-height:30px;padding:0.2rem 0.4rem;font-size:0.76rem;">
               ${opts}
             </select>
-            ${conflict ? `<div style="font-size:0.68rem;color:#B91C1C;font-weight:700;margin-top:0.18rem;">⚠️ Choque com ${escapeHtml(conflict.id)} (${escapeHtml(conflict.venue)})</div>` : ''}
+            ${conflict ? `<div style="font-size:0.68rem;color:#B91C1C;font-weight:700;margin-top:0.18rem;">${window.JIPIcons?JIPIcons.svg('alert',15):''} Choque com ${escapeHtml(conflict.id)} (${escapeHtml(conflict.venue)})</div>` : ''}
           </td>
           <td style="text-align:right;">
             <button type="button" class="btn btn-xs btn-primary" data-arb-save="${escapeHtml(m.id)}" ${m.status === 'finalizada' ? 'disabled' : ''}>Designar</button>
@@ -1610,10 +1610,10 @@
     if (clashChip) {
       if (totalClashes > 0) {
         clashChip.className = 'chip chip-susp';
-        clashChip.textContent = `⚠️ ${totalClashes} conflito(s) de arena`;
+        clashChip.textContent = ` ${totalClashes} conflito(s) de arena`;
       } else {
         clashChip.className = 'chip chip-done';
-        clashChip.textContent = '✅ 0 conflitos';
+        clashChip.textContent = ' 0 conflitos';
       }
     }
 
@@ -1641,7 +1641,7 @@
         const cellMatches = filtered.filter((m) => m.day === day.key && normalizeTimeString(m.time, m.time) === slot);
         const cardsHtml = cellMatches.map((m) => {
           const stClass = m.status === 'ao_vivo' ? 'live' : m.status === 'finalizada' ? 'finalizada' : '';
-          const statusLbl = m.status === 'ao_vivo' ? '● AO VIVO' : m.status === 'finalizada' ? `✓ ${m.scoreA}×${m.scoreB}` : 'Agendado';
+          const statusLbl = m.status === 'ao_vivo' ? '● AO VIVO' : m.status === 'finalizada' ? ` ${m.scoreA}×${m.scoreB}` : 'Agendado';
           const lblA = formatTeamLabel(state, m.teamA, { short: true });
           const lblB = formatTeamLabel(state, m.teamB, { short: true });
           const slotKey = `${m.day}|${normalizeTimeString(m.time, m.time)}|${m.venue}`;
@@ -1650,8 +1650,8 @@
             <div class="cal-event ${stClass}" draggable="true" data-sv-match-id="${escapeHtml(m.id)}" style="${hasClash ? 'border-left-color:#DC2626;background:#FEF2F2;' : ''}">
               <div class="cal-event-title">${escapeHtml(lblA)} × ${escapeHtml(lblB)}</div>
               <div class="cal-event-meta"><strong>${escapeHtml(m.modality)}</strong> • ${escapeHtml(m.venue)}</div>
-              <div class="cal-event-meta">🕒 ${escapeHtml(m.time)} • ${escapeHtml(m.phase)} • <strong>${statusLbl}</strong></div>
-              ${hasClash ? '<div style="font-size:0.68rem;font-weight:800;color:#B91C1C;margin-top:0.15rem;">⚠️ Conflito de arena neste horário</div>' : ''}
+              <div class="cal-event-meta">${window.JIPIcons?JIPIcons.svg('clock',15):''} ${escapeHtml(m.time)} • ${escapeHtml(m.phase)} • <strong>${statusLbl}</strong></div>
+              ${hasClash ? '<div style="font-size:0.68rem;font-weight:800;color:#B91C1C;margin-top:0.15rem;"> Conflito de arena neste horário</div>' : ''}
             </div>
           `;
         }).join('');
@@ -1700,7 +1700,7 @@
         const venueClash = (stNow.matches || []).find(
           (x) => x.id !== match.id && x.status !== 'finalizada' && x.day === newDay && normalizeTimeString(x.time, x.time) === newTime && x.venue === targetVenue
         );
-        if (venueClash && !confirm(`⚠️ Conflito de Arena: ${venueClash.id} (${venueClash.teamA} × ${venueClash.teamB}) já está em ${targetVenue} às ${newTime}. Mover mesmo assim?`)) {
+        if (venueClash && !confirm(` Conflito de Arena: ${venueClash.id} (${venueClash.teamA} × ${venueClash.teamB}) já está em ${targetVenue} às ${newTime}. Mover mesmo assim?`)) {
           return;
         }
 
@@ -1708,7 +1708,7 @@
         const refs = getRefereeUsers(stNow);
         const assignedRef = getAssignedRefUser(match, refs);
         const refClash = assignedRef ? findRefConflict(stNow.matches, assignedRef, newDay, newTime, match.id) : null;
-        if (refClash && !confirm(`⚠️ Conflito de Árbitro: ${assignedRef.name} já está escalado em ${refClash.id} (${refClash.venue}) às ${newTime}. Mover mesmo assim?`)) {
+        if (refClash && !confirm(` Conflito de Árbitro: ${assignedRef.name} já está escalado em ${refClash.id} (${refClash.venue}) às ${newTime}. Mover mesmo assim?`)) {
           return;
         }
 
@@ -1832,7 +1832,7 @@
     const venueClash = (state.matches || []).find(
       (x) => x.id !== id && x.status !== 'finalizada' && x.day === newDay && normalizeTimeString(x.time, x.time) === newTime && x.venue === newVenue
     );
-    if (venueClash && !confirm(`⚠️ Conflito de Arena: ${venueClash.id} (${venueClash.teamA} × ${venueClash.teamB}) já está em ${newVenue} às ${newTime}. Salvar mesmo assim?`)) {
+    if (venueClash && !confirm(` Conflito de Arena: ${venueClash.id} (${venueClash.teamA} × ${venueClash.teamB}) já está em ${newVenue} às ${newTime}. Salvar mesmo assim?`)) {
       return;
     }
 
@@ -1967,10 +1967,10 @@
         <td><span class="chip chip-sport">${escapeHtml(m.modality)}</span></td>
         <td>${escapeHtml(m.venue)}</td>
         <td><strong>${escapeHtml(formatTeamLabel(state, m.teamA, { short: true }))}</strong> × <strong>${escapeHtml(formatTeamLabel(state, m.teamB, { short: true }))}</strong></td>
-        <td><span class="chip ${m.status === 'ao_vivo' ? 'chip-live' : 'chip-sched'}">${m.status === 'ao_vivo' ? '● AO VIVO' : '🕒 Agendada'}</span></td>
+        <td><span class="chip ${m.status === 'ao_vivo' ? 'chip-live' : 'chip-sched'}">${m.status === 'ao_vivo' ? '● AO VIVO' : ' Agendada'}</span></td>
         <td style="text-align:right;white-space:nowrap;">
-          <button type="button" class="btn btn-xs btn-danger" data-wo-row="${escapeHtml(m.id)}|${escapeHtml(m.teamA)}" style="margin-right:0.3rem;">⚖️ W.O. ${escapeHtml(m.teamA)}</button>
-          <button type="button" class="btn btn-xs btn-danger" data-wo-row="${escapeHtml(m.id)}|${escapeHtml(m.teamB)}">⚖️ W.O. ${escapeHtml(m.teamB)}</button>
+          <button type="button" class="btn btn-xs btn-danger" data-wo-row="${escapeHtml(m.id)}|${escapeHtml(m.teamA)}" style="margin-right:0.3rem;">${window.JIPIcons?JIPIcons.svg('gincana',15):''} W.O. ${escapeHtml(m.teamA)}</button>
+          <button type="button" class="btn btn-xs btn-danger" data-wo-row="${escapeHtml(m.id)}|${escapeHtml(m.teamB)}">${window.JIPIcons?JIPIcons.svg('gincana',15):''} W.O. ${escapeHtml(m.teamB)}</button>
         </td>
       </tr>
     `).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:1rem;">Nenhuma partida ativa/agendada encontrada para este filtro.</td></tr>';
@@ -1993,7 +1993,7 @@
           <td class="text-mono"><strong>${escapeHtml(m.id)}</strong></td>
           <td><span class="chip chip-sport">${escapeHtml(m.modality)}</span></td>
           <td>${escapeHtml(m.teamA)} × ${escapeHtml(m.teamB)}</td>
-          <td><strong style="color:var(--emerald-600);">🏆 ${escapeHtml(formatTeamLabel(state, m.woWinner, { short: true }))}</strong></td>
+          <td><strong style="color:var(--emerald-600);">${window.JIPIcons?JIPIcons.svg('trophy',15):''} ${escapeHtml(formatTeamLabel(state, m.woWinner, { short: true }))}</strong></td>
           <td><strong style="color:#DC2626;">${escapeHtml(formatTeamLabel(state, loser, { short: true }))} (-3 pts)</strong></td>
           <td class="text-muted" style="font-size:0.78rem;">${escapeHtml(m.observations || 'W.O. oficial (Art. 17º/20º)')}</td>
         </tr>
@@ -2091,8 +2091,8 @@
     const arenasCount = new Set(list.map((m) => m.venue)).size;
     const noRefCount = list.filter((m) => m.status !== 'finalizada' && (!m.referee || !String(m.referee).trim())).length;
     printSchedPreview.innerHTML = list.length
-      ? `📋 <strong>${list.length} partida(s)</strong> em <strong>${arenasCount} arena(s)</strong> pronta(s) para impressão (1 folha/seção por arena).${noRefCount ? ` <span style="color:#B45309;font-weight:700;">⚠️ ${noRefCount} sem árbitro.</span>` : ''}`
-      : '⚠️ Nenhuma partida encontrada para este filtro.';
+      ? `${window.JIPIcons?JIPIcons.svg('file',15):''} <strong>${list.length} partida(s)</strong> em <strong>${arenasCount} arena(s)</strong> pronta(s) para impressão (1 folha/seção por arena).${noRefCount ? ` <span style="color:#B45309;font-weight:700;">${window.JIPIcons?JIPIcons.svg('alert',15):''} ${noRefCount} sem árbitro.</span>` : ''}`
+      : ' Nenhuma partida encontrada para este filtro.';
   }
 
   function buildCourtSchedulePrintHtml(state) {
@@ -2139,7 +2139,7 @@
         dayBlocks.push(`
           <div style="margin-top:10px;">
             <div style="font-weight:800;font-size:10pt;background:#E2E8F0;padding:4px 8px;border-left:4px solid #0B2545;">
-              📅 ${escapeHtml(getDayLabel(dayKey))} (${escapeHtml(dayKey)}) — ${dayMatches.length} jogo(s)
+               ${escapeHtml(getDayLabel(dayKey))} (${escapeHtml(dayKey)}) — ${dayMatches.length} jogo(s)
             </div>
             <table class="court-sheet-table">
               <thead>
@@ -2163,7 +2163,7 @@
           <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0B2545;padding-bottom:6px;">
             <div>
               <div style="font-size:13pt;font-weight:900;color:#0B2545;">COLÉGIO POLIEDRO — JIP 2027 (EFAF 6º AO 9º ANO)</div>
-              <div style="font-size:10.5pt;font-weight:800;color:#1D4ED8;margin-top:2px;">🏟️ ESCALA OFICIAL DE QUADRA: ${escapeHtml(venueName.toUpperCase())}</div>
+              <div style="font-size:10.5pt;font-weight:800;color:#1D4ED8;margin-top:2px;">${window.JIPIcons?JIPIcons.svg('arena',15):''} ESCALA OFICIAL DE QUADRA: ${escapeHtml(venueName.toUpperCase())}</div>
             </div>
             <div style="text-align:right;font-size:8pt;color:#475569;">
               <div><strong>Prancheta de Backup Físico</strong></div>

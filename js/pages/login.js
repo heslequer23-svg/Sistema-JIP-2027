@@ -25,7 +25,7 @@
       window.location.replace(targetUrl);
       return;
     } catch (_) {
-      lpError.innerHTML = '⚠️ <strong>Arquivo aberto diretamente da pasta (<code>file://</code>).</strong><br>Para autenticação segura no servidor local, execute <strong>iniciar.bat</strong> na pasta do sistema e acesse <a href="http://localhost:8086/index.html" style="font-weight:800;text-decoration:underline;color:#991B1B;">http://localhost:8086/index.html</a>.';
+      lpError.innerHTML = ' <strong>Arquivo aberto diretamente da pasta (<code>file://</code>).</strong><br>Para autenticação segura no servidor local, execute <strong>iniciar.bat</strong> na pasta do sistema e acesse <a href="http://localhost:8086/index.html" style="font-weight:800;text-decoration:underline;color:#991B1B;">http://localhost:8086/index.html</a>.';
       lpError.style.display = 'block';
     }
   }
@@ -59,7 +59,7 @@
     if (!pw) return { pct: 0, color: '#CBD5E1', label: 'Força da senha: —' };
     if (score <= 2) return { pct: 33, color: '#EF4444', label: 'Força da senha: Fraca (use letras e números, 8+ caracteres)' };
     if (score === 3) return { pct: 66, color: '#F59E0B', label: 'Força da senha: Média (boa, mas símbolos deixam ainda mais forte)' };
-    return { pct: 100, color: '#10B981', label: 'Força da senha: Forte ✓' };
+    return { pct: 100, color: '#10B981', label: 'Força da senha: Forte ' };
   }
 
   // Toggle visibilidade de senha
@@ -69,7 +69,7 @@
       if (!inp) return;
       const isPass = inp.type === 'password';
       inp.type = isPass ? 'text' : 'password';
-      btn.textContent = isPass ? '🙈' : '👁️';
+      btn.textContent = isPass ? '' : '';
     });
   });
 
@@ -103,11 +103,11 @@
     const pass = document.getElementById('lpPass').value;
 
     btn.disabled = true;
-    btn.textContent = '⏳ Verificando credenciais...';
+    btn.textContent = ' Verificando credenciais...';
 
     const res = await loginWithPassword(email, pass);
     btn.disabled = false;
-    btn.textContent = '🔐 Entrar no Sistema';
+    btn.textContent = ' Entrar no Sistema';
 
     if (!res.ok) {
       lpError.textContent = res.error || 'E-mail ou senha inválidos.';
@@ -145,11 +145,11 @@
 
     const btn = document.getElementById('btnFpSubmit');
     btn.disabled = true;
-    btn.textContent = '⏳ Criptografando e salvando...';
+    btn.textContent = ' Criptografando e salvando...';
 
     const res = await changeMyPassword('', newPass);
     btn.disabled = false;
-    btn.textContent = '🔒 Salvar Minha Senha Pessoal e Entrar';
+    btn.textContent = ' Salvar Minha Senha Pessoal e Entrar';
 
     if (!res.ok) {
       fpError.textContent = res.error || 'Não foi possível salvar a nova senha.';

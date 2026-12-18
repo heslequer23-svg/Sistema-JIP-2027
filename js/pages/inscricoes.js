@@ -182,7 +182,7 @@
   function isMarkedCell(val) {
     const norm = normalizeText(val);
     if (!norm) return false;
-    return ['x', 'sim', 's', '1', 'ok', 'marcado', 'true', '✓', '✔'].includes(norm) || /^x\b/.test(norm);
+    return ['x', 'sim', 's', '1', 'ok', 'marcado', 'true', '', ''].includes(norm) || /^x\b/.test(norm);
   }
 
   function parseSpreadsheetXmlRows(xmlText) {
@@ -349,7 +349,7 @@
 
     if (!items.length) {
       summaryEl.className = 'alert alert-warn';
-      summaryEl.innerHTML = '⚠️ Nenhuma linha de aluno encontrada. Verifique se há dados abaixo do cabeçalho.';
+      summaryEl.innerHTML = ' Nenhuma linha de aluno encontrada. Verifique se há dados abaixo do cabeçalho.';
       tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:0.75rem;">Nenhum aluno reconhecido.</td></tr>';
       importBtn.disabled = true;
       return;
@@ -361,15 +361,15 @@
 
     if (blockedCount > 0) {
       summaryEl.className = 'alert alert-danger';
-      summaryEl.innerHTML = `⛔ <strong>${blockedCount} de ${items.length} aluno(s)</strong> estão com campos obrigatórios do <strong>Bloco 1</strong> faltando ou inválidos (${delimLabel}). Corrija antes de importar.`;
+      summaryEl.innerHTML = `${window.JIPIcons?JIPIcons.svg('ban',15):''} <strong>${blockedCount} de ${items.length} aluno(s)</strong> estão com campos obrigatórios do <strong>Bloco 1</strong> faltando ou inválidos (${delimLabel}). Corrija antes de importar.`;
       importBtn.disabled = true;
     } else if (warnCount > 0) {
       summaryEl.className = 'alert alert-warn';
-      summaryEl.innerHTML = `⚠️ <strong>${items.length} aluno(s)</strong> lido(s) (${delimLabel}) — <strong>${warnCount}</strong> com alerta(s) para revisar antes de importar.`;
+      summaryEl.innerHTML = `${window.JIPIcons?JIPIcons.svg('alert',15):''} <strong>${items.length} aluno(s)</strong> lido(s) (${delimLabel}) — <strong>${warnCount}</strong> com alerta(s) para revisar antes de importar.`;
       importBtn.disabled = false;
     } else {
       summaryEl.className = 'alert alert-success';
-      summaryEl.innerHTML = `✅ <strong>${items.length} aluno(s)</strong> com Bloco 1 completo e prontos para importar (${delimLabel}).`;
+      summaryEl.innerHTML = `${window.JIPIcons?JIPIcons.svg('check',15):''} <strong>${items.length} aluno(s)</strong> com Bloco 1 completo e prontos para importar (${delimLabel}).`;
       importBtn.disabled = false;
     }
 
@@ -385,8 +385,8 @@
         <td>${it.modalities.length ? it.modalities.map((m) => `<span class="chip chip-sport">${escapeHtml(m)}</span>`).join('') : '<span class="chip">A definir em Times</span>'}</td>
         <td>
           ${it.warnings.length
-            ? `<span class="chip chip-sched" title="${escapeHtml(it.warnings.join(' • '))}">⚠️ Revisar</span>`
-            : '<span class="chip chip-done">✓ OK</span>'}
+            ? `<span class="chip chip-sched" title="${escapeHtml(it.warnings.join(' • '))}"> Revisar</span>`
+            : '<span class="chip chip-done"> OK</span>'}
         </td>
       </tr>
     `).join('') + (items.length > 50 ? `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);">... e mais ${items.length - 50} aluno(s).</td></tr>` : '');

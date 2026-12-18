@@ -20,14 +20,14 @@
   } = window.JIPRules;
 
   const SPORT_ICONS = {
-    'Basquetebol': '🏀',
-    'Futebol Society': '⚽',
-    'Handebol': '🤾',
-    'Voleibol': '🏐',
-    'Queimada': '🔥',
-    'FIFA': '🎮',
-    'Xadrez': '♟️',
-    'Tênis de Mesa': '🏓'
+    'Basquetebol': '',
+    'Futebol Society': '',
+    'Handebol': '',
+    'Voleibol': '',
+    'Queimada': '',
+    'FIFA': '',
+    'Xadrez': '',
+    'Tênis de Mesa': ''
   };
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -102,10 +102,10 @@
       `<option value="${escapeHtml(m.id)}">${prefix} ${escapeHtml(m.id)} • ${escapeHtml(m.modality)}: ${escapeHtml(formatTeamLabel(state, m.teamA, { short: true }))} × ${escapeHtml(formatTeamLabel(state, m.teamB, { short: true }))} (${escapeHtml(m.venue)})</option>`;
 
     sel.innerHTML =
-      `<option value="slides">🎞️ Modo Slides Automático (${SLIDE_DURATION_SEC}s — Todos os Jogos)</option>` +
-      (live.length ? `<optgroup label="🔴 Modo Quadra — Jogos Ao Vivo">${live.map((m) => optRow(m, '🔴')).join('')}</optgroup>` : '') +
-      (sched.length ? `<optgroup label="🕒 Modo Quadra — Próximos Jogos">${sched.map((m) => optRow(m, '🕒')).join('')}</optgroup>` : '') +
-      (done.length ? `<optgroup label="✓ Modo Quadra — Últimos Finalizados">${done.map((m) => optRow(m, '✓')).join('')}</optgroup>` : '');
+      `<option value="slides"> Modo Slides Automático (${SLIDE_DURATION_SEC}s — Todos os Jogos)</option>` +
+      (live.length ? `<optgroup label=" Modo Quadra — Jogos Ao Vivo">${live.map((m) => optRow(m, '')).join('')}</optgroup>` : '') +
+      (sched.length ? `<optgroup label=" Modo Quadra — Próximos Jogos">${sched.map((m) => optRow(m, '')).join('')}</optgroup>` : '') +
+      (done.length ? `<optgroup label=" Modo Quadra — Últimos Finalizados">${done.map((m) => optRow(m, '')).join('')}</optgroup>` : '');
 
     sel.value = manualMatchId && all.some((m) => m.id === manualMatchId) ? manualMatchId : 'slides';
   }
@@ -170,7 +170,7 @@
     const activeArenas = (window.JIPRules.VENUES || []).length;
 
     const nextText =
-      `🏆 JIP 2027 — COLÉGIO POLIEDRO (EFAF 6º AO 9º ANO)  •  🥇 LÍDER GERAL: ${leader ? `${leader.className} (${leader.totalPts} PTS)` : '—'}  •  🤝 GINCANA SOLIDÁRIA: ${totalKg.toFixed(1)} KG ARRECADADOS (LÍDER: ${gincana[0] ? gincana[0].className : '—'})  •  📊 ÚLTIMOS RESULTADOS: ${resultsText || `Jogos em andamento nas ${activeArenas} arenas!`}  •  FAIR PLAY E RESPEITO EM QUADRA!`;
+      ` JIP 2027 — COLÉGIO POLIEDRO (EFAF 6º AO 9º ANO) • LÍDER GERAL: ${leader ? `${leader.className} (${leader.totalPts} PTS)` : '—'} • GINCANA SOLIDÁRIA: ${totalKg.toFixed(1)} KG ARRECADADOS (LÍDER: ${gincana[0] ? gincana[0].className : '—'}) • ÚLTIMOS RESULTADOS: ${resultsText || `Jogos em andamento nas ${activeArenas} arenas!`} • FAIR PLAY E RESPEITO EM QUADRA!`;
     if (nextText !== lastTickerText) {
       lastTickerText = nextText;
       document.getElementById('telaoTicker').textContent = nextText;
@@ -182,7 +182,7 @@
     const track = document.getElementById('telaoSlideProgressTrack');
     const fill = document.getElementById('telaoSlideProgressFill');
     if (manualMatchId) {
-      const manualLbl = `🏟️ MODO QUADRA • ${manualMatchId}`;
+      const manualLbl = ` MODO QUADRA • ${manualMatchId}`;
       if (chip && lastRenderedSlideChip !== manualLbl) {
         lastRenderedSlideChip = manualLbl;
         chip.textContent = manualLbl;
@@ -195,7 +195,7 @@
     const currentNum = Math.min(total, slideIndex + 1);
     const remMs = Math.max(0, slideEndTs - Date.now());
     slideRemainingSec = Math.ceil(remMs / 1000);
-    const chipTxt = `🎞️ SLIDE ${currentNum}/${total} • ${slideRemainingSec}s`;
+    const chipTxt = ` SLIDE ${currentNum}/${total} • ${slideRemainingSec}s`;
     if (chip && lastRenderedSlideChip !== chipTxt) {
       lastRenderedSlideChip = chipTxt;
       chip.textContent = chipTxt;
@@ -298,13 +298,13 @@
     host.innerHTML =
       blues.map((bt) => `
         <div class="blue-card-banner" style="max-width:680px;margin:0.5rem auto;">
-          <span>🟦 EXCLUSÃO 2 MIN — ${escapeHtml(bt.team)} • ${escapeHtml(bt.athleteName)}</span>
+          <span>${window.JIPIcons?JIPIcons.svg('card_blue',15):''} EXCLUSÃO 2 MIN — ${escapeHtml(bt.team)} • ${escapeHtml(bt.athleteName)}</span>
           <span class="text-mono" style="font-size:1.5rem;">${formatClock(bt.remaining)}</span>
         </div>
       `).join('') +
       reds.map((rt) => `
         <div class="blue-card-banner" style="max-width:680px;margin:0.5rem auto;background:linear-gradient(90deg,#991B1B,#DC2626);border-color:#FCA5A5;">
-          <span>🟥 RECOMPOSIÇÃO 3 MIN — ${escapeHtml(rt.team)} • ${escapeHtml(rt.athleteName)}</span>
+          <span>${window.JIPIcons?JIPIcons.svg('card_red',15):''} RECOMPOSIÇÃO 3 MIN — ${escapeHtml(rt.team)} • ${escapeHtml(rt.athleteName)}</span>
           <span class="text-mono" style="font-size:1.5rem;">${formatClock(rt.remaining)}</span>
         </div>
       `).join('');
@@ -322,7 +322,7 @@
     }
 
     applyTheme(live.modality, live.venue);
-    const icon = SPORT_ICONS[live.modality] || '🏆';
+    const icon = SPORT_ICONS[live.modality] || '';
     const isVolley = live.modality === 'Voleibol';
     const isSetBased = isVolley || live.modality === 'Tênis de Mesa';
     const isFinal = live.status === 'finalizada';
@@ -339,10 +339,10 @@
     const statusTag = isLive
       ? '● AO VIVO'
       : live.woWinner
-        ? '⚖️ ENCERRADA POR W.O.'
+        ? ' ENCERRADA POR W.O.'
         : isFinal
-          ? '✓ PLACAR FINAL'
-          : '🕒 PRÓXIMO JOGO';
+          ? ' PLACAR FINAL'
+          : ' PRÓXIMO JOGO';
 
     document.getElementById('telaoArenaMeta').textContent =
       `${live.venue.toUpperCase()} • ${live.phase.toUpperCase()} • ${live.matchId}${live.day ? ` • ${getDayShort(live.day).toUpperCase()} ${live.time || ''}` : ''}`;
@@ -423,19 +423,19 @@
       const stopMin = Math.round(curStopSec / 60);
       if (stopMin > 0 && !isSched) {
         stopBadge.style.display = 'block';
-        stopBadge.innerHTML = `<span class="ref-stoppage-badge">⏱️ +${stopMin} MIN ACRÉSCIMO</span>`;
+        stopBadge.innerHTML = `<span class="ref-stoppage-badge">${window.JIPIcons?JIPIcons.svg('clock',15):''} +${stopMin} MIN ACRÉSCIMO</span>`;
       } else {
         stopBadge.style.display = 'none';
         stopBadge.innerHTML = '';
       }
     }
 
-    // Banner ⭐ Destaque da Partida (MVP) quando finalizada
+    // Banner Destaque da Partida (MVP) quando finalizada
     const mvpBanner = document.getElementById('telaoMvpBanner');
     if (mvpBanner) {
       if (isFinal && live.mvp && live.mvp.athleteName) {
         mvpBanner.style.display = 'block';
-        mvpBanner.innerHTML = `<span class="telao-mvp-pill">⭐ DESTAQUE DA PARTIDA (MVP): ${escapeHtml(live.mvp.athleteName)} • ${escapeHtml(formatTeamLabel(state, live.mvp.team || '', { short: true }))}</span>`;
+        mvpBanner.innerHTML = `<span class="telao-mvp-pill"> DESTAQUE DA PARTIDA (MVP): ${escapeHtml(live.mvp.athleteName)} • ${escapeHtml(formatTeamLabel(state, live.mvp.team || '', { short: true }))}</span>`;
       } else {
         mvpBanner.style.display = 'none';
         mvpBanner.innerHTML = '';
@@ -452,7 +452,7 @@
           let out = '';
           for (let i = 0; i < total; i++) {
             const k = kicks[i];
-            if (k) out += `<span class="penalty-dot ${k.scored ? 'goal' : 'miss'}">${k.scored ? '✓' : '✕'}</span>`;
+            if (k) out += `<span class="penalty-dot ${k.scored ? 'goal' : 'miss'}">${k.scored ? '' : ''}</span>`;
             else out += `<span class="penalty-dot">${i + 1}</span>`;
           }
           return out;
@@ -510,7 +510,7 @@
     const rank = computeGeneralStandings(state);
     document.getElementById('telaoTopRank').innerHTML = rank.slice(0, 3).map((r, i) => `
       <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.06);padding:0.4rem 0.65rem;border-radius:8px;">
-        <span>${i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'} <strong>${escapeHtml(r.className)}</strong></span>
+        <span>${i === 0 ? '' : i === 1 ? '' : ''} <strong>${escapeHtml(r.className)}</strong></span>
         <strong class="text-mono" style="color:#34D399;">${r.totalPts} pts</strong>
       </div>
     `).join('');
@@ -535,11 +535,11 @@
     const renderCatList = (list) => list.length ? list.map((r, i) => `
       <div class="telao-rank-row ${i === 0 ? 'is-first' : ''}">
         <div class="flex-row" style="gap:0.65rem;align-items:center;">
-          <span style="font-size:1.2rem;min-width:30px;text-align:center;font-weight:900;">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}º`}</span>
+          <span style="font-size:1.2rem;min-width:30px;text-align:center;font-weight:900;">${i === 0 ? '' : i === 1 ? '' : i === 2 ? '' : `${i + 1}º`}</span>
           <div>${renderTeamInlineHtml(state, r.className, { size: 'sm', dark: true })}</div>
         </div>
         <div class="flex-row" style="gap:0.75rem;align-items:center;font-size:0.86rem;color:#CBD5E1;">
-          <span>🥇${r.gold} 🥈${r.silver} 🥉${r.bronze}</span>
+          <span>${window.JIPIcons?JIPIcons.svg('medal_gold',15):''}${r.gold} ${window.JIPIcons?JIPIcons.svg('medal_silver',15):''}${r.silver} ${window.JIPIcons?JIPIcons.svg('medal_bronze',15):''}${r.bronze}</span>
           <strong class="text-mono" style="font-size:1.3rem;color:#34D399;min-width:74px;text-align:right;">${r.totalPts} pts</strong>
         </div>
       </div>
@@ -547,7 +547,7 @@
 
     summaryStage.innerHTML = `
       <div class="telao-summary-head">
-        <span class="telao-summary-badge">🏆 Quadro Geral JIP 2027</span>
+        <span class="telao-summary-badge">${window.JIPIcons?JIPIcons.svg('trophy',15):''} Quadro Geral JIP 2027</span>
         <h2 class="telao-summary-title">Classificação Geral por Categoria</h2>
       </div>
       <div class="telao-summary-grid-2">
@@ -583,7 +583,7 @@
     const scorerRows = (list) => list.length ? list.map((r, i) => `
       <div class="telao-rank-row ${i === 0 ? 'is-first' : ''}">
         <div>
-          <strong style="font-size:0.96rem;color:#fff;">${i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'} #${escapeHtml(r.number)} ${escapeHtml(r.fullName)}</strong>
+          <strong style="font-size:0.96rem;color:#fff;">${i === 0 ? '' : i === 1 ? '' : ''} #${escapeHtml(r.number)} ${escapeHtml(r.fullName)}</strong>
           <div style="font-size:0.78rem;color:#CBD5E1;">${escapeHtml(formatTeamLabel(state, r.team, { short: true }))}</div>
         </div>
         <strong class="text-mono" style="font-size:1.25rem;color:#FDE047;">${r.points} ${escapeHtml(r.unitLabel)}</strong>
@@ -593,7 +593,7 @@
     const fpCard = (catLabel, leader) => `
       <div class="telao-rank-row is-first" style="padding:0.8rem 1rem;">
         <div>
-          <div style="font-size:0.74rem;font-weight:800;color:#FDE047;letter-spacing:0.06em;text-transform:uppercase;">🤝 Troféu Fair Play • ${catLabel}</div>
+          <div style="font-size:0.74rem;font-weight:800;color:#FDE047;letter-spacing:0.06em;text-transform:uppercase;">${window.JIPIcons?JIPIcons.svg('gincana',15):''} Troféu Fair Play • ${catLabel}</div>
           <div style="margin-top:0.25rem;">${leader ? renderTeamInlineHtml(state, leader.className, { size: 'sm', dark: true }) : '<span style="color:#94A3B8;">Aguardando jogos</span>'}</div>
         </div>
         ${leader ? `<div style="text-align:right;"><strong class="text-mono" style="font-size:1.2rem;color:#34D399;">${leader.totalCards} cartões</strong><div style="font-size:0.74rem;color:#CBD5E1;">${leader.matchesPlayed} jogos • Índice ${leader.fairPlayIndex.toFixed(2)}</div></div>` : ''}
@@ -602,12 +602,12 @@
 
     summaryStage.innerHTML = `
       <div class="telao-summary-head">
-        <span class="telao-summary-badge">⭐ Score &amp; Disciplina JIP 2027</span>
+        <span class="telao-summary-badge">${window.JIPIcons?JIPIcons.svg('sparkles',15):''} Score &amp; Disciplina JIP 2027</span>
         <h2 class="telao-summary-title">Artilheiros, Cestinhas, MVPs &amp; Troféu Fair Play</h2>
       </div>
       <div class="telao-summary-grid-2">
         <div class="telao-summary-panel">
-          <h3><span>⚽ Artilharia Society &amp; 🏀 Cestinhas</span></h3>
+          <h3><span>${window.JIPIcons?JIPIcons.svg('futebol',15):''} Artilharia Society &amp; ${window.JIPIcons?JIPIcons.svg('basquete',15):''} Cestinhas</span></h3>
           <div style="font-size:0.76rem;color:#93C5FD;font-weight:800;margin-bottom:0.35rem;text-transform:uppercase;">Futebol Society</div>
           <div class="telao-rank-list" style="margin-bottom:0.75rem;">${scorerRows(topSoc)}</div>
           <div style="font-size:0.76rem;color:#FDE047;font-weight:800;margin-bottom:0.35rem;text-transform:uppercase;">Basquetebol</div>
@@ -615,17 +615,17 @@
         </div>
 
         <div class="telao-summary-panel">
-          <h3><span>🤝 Troféu Fair Play &amp; ⭐ Líderes MVP</span></h3>
+          <h3><span>${window.JIPIcons?JIPIcons.svg('gincana',15):''} Troféu Fair Play &amp; Líderes MVP</span></h3>
           <div class="telao-rank-list" style="margin-bottom:0.85rem;">
             ${fpCard('6º/7º Ano', fp.best67)}
             ${fpCard('8º/9º Ano', fp.best89)}
           </div>
-          <div style="font-size:0.76rem;color:#FDE047;font-weight:800;margin-bottom:0.35rem;text-transform:uppercase;">⭐ Mais Votados — Destaque da Partida (MVP)</div>
+          <div style="font-size:0.76rem;color:#FDE047;font-weight:800;margin-bottom:0.35rem;text-transform:uppercase;">${window.JIPIcons?JIPIcons.svg('sparkles',15):''} Mais Votados — Destaque da Partida (MVP)</div>
           <div class="telao-rank-list">
             ${topMvp.length ? topMvp.map((m, i) => `
               <div class="telao-rank-row ${i === 0 ? 'is-first' : ''}">
                 <span><strong>${i + 1}º</strong> #${escapeHtml(m.number)} ${escapeHtml(m.fullName)} <small style="color:#CBD5E1;">(${escapeHtml(m.team)})</small></span>
-                <strong class="text-mono" style="color:#FDE047;">⭐ ${m.votes}x</strong>
+                <strong class="text-mono" style="color:#FDE047;">${window.JIPIcons?JIPIcons.svg('sparkles',15):''} ${m.votes}x</strong>
               </div>
             `).join('') : '<div style="color:#94A3B8;font-size:0.86rem;">Sem votos de MVP ainda.</div>'}
           </div>
@@ -763,7 +763,7 @@
       window.JIPAudio.unlock();
       window.JIPAudio.point();
     }
-    document.getElementById('btnEnableSound').textContent = soundEnabled ? '🔊 Som Ativo' : '🔇 Som Mudo';
+    document.getElementById('btnEnableSound').textContent = soundEnabled ? ' Som Ativo' : ' Som Mudo';
   });
 
   document.getElementById('btnFullscreen').addEventListener('click', () => {

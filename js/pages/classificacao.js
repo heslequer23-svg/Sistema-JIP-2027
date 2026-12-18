@@ -7,12 +7,11 @@
   const boot = await window.JIPAuth.bootPage({ pageFile: 'classificacao.html', requiredPerm: 'view_classificacao' });
   if (!boot.allowed) return;
 
-  const { escapeHtml, can, toast } = window.JIPAuth;
+  const { escapeHtml, can, toast, downloadFile, buildExcelWorkbookXml } = window.JIPAuth;
   const { TURMAS, COMPETICOES_16, getModalityConfig, computeGeneralStandings, computeGincanaRanking, formatTeamLabel, renderTeamInlineHtml } = window.JIPRules;
 
   const canEditGincana = can('edit_gincana');
   if (!canEditGincana) {
-    document.getElementById('btnSaveGincana').style.display = 'none';
     document.getElementById('btnRegisterPodium').style.display = 'none';
   }
 
@@ -70,7 +69,7 @@
     `;
 
     document.getElementById('generalRankingBody').innerHTML = filtered.map((r, i) => {
-      const medalIcon = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}º`;
+      const medalIcon = i === 0 ? '' : i === 1 ? '' : i === 2 ? '' : `${i + 1}º`;
       return `
         <tr>
           <td><strong>${medalIcon}</strong></td>
@@ -88,43 +87,7 @@
         </tr>
       `;
     }).join('');
-
-    const gincanaFiltered = catFilter === 'all' ? gincanaRows : gincanaRows.filter((g) => g.category === catFilter);
-    document.getElementById('gincanaBody').innerHTML = gincanaFiltered.map((g) => {
-      const readonlyAttr = canEditGincana ? '' : 'disabled';
-      return `
-        <tr data-gincana-class="${escapeHtml(g.className)}">
-          <td><strong>${g.catRank}º</strong></td>
-          <td>${renderTeamInlineHtml(state, g.className, { size: 'xs' })}</td>
-          <td><span class="chip">${escapeHtml(g.category)}</span></td>
-          <td><input type="number" step="0.5" min="0" class="input" style="max-width:110px;min-height:36px;" data-food="arroz" value="${g.arroz}" ${readonlyAttr}></td>
-          <td><input type="number" step="0.5" min="0" class="input" style="max-width:110px;min-height:36px;" data-food="feijao" value="${g.feijao}" ${readonlyAttr}></td>
-          <td><input type="number" step="0.5" min="0" class="input" style="max-width:110px;min-height:36px;" data-food="macarrao" value="${g.macarrao}" ${readonlyAttr}></td>
-          <td class="text-mono"><strong>${g.totalKg.toFixed(1)} kg</strong></td>
-          <td>${g.points > 0 ? `<span class="chip chip-gold">+${g.points} pts (${g.catRank}º ${escapeHtml(g.category)})</span>` : '<span class="text-muted">0 pts</span>'}</td>
-        </tr>
-      `;
-    }).join('');
   }
-
-  document.getElementById('btnSaveGincana').addEventListener('click', async () => {
-    if (!canEditGincana) return;
-    const state = window.JIPDB.getState();
-    state.gincana = state.gincana || {};
-
-    document.querySelectorAll('#gincanaBody tr[data-gincana-class]').forEach((tr) => {
-      const cls = tr.getAttribute('data-gincana-class');
-      const arroz = Math.max(0, Number(tr.querySelector('[data-food="arroz"]').value || 0));
-      const feijao = Math.max(0, Number(tr.querySelector('[data-food="feijao"]').value || 0));
-      const macarrao = Math.max(0, Number(tr.querySelector('[data-food="macarrao"]').value || 0));
-      state.gincana[cls] = { arroz, feijao, macarrao };
-    });
-
-    const sess = window.JIPAuth.getSession();
-    await window.JIPDB.addAuditLog(sess.name, sess.role, 'UPDATE_GINCANA', 'Atualizou pesagens da Gincana Solidária (Arroz/Feijão/Macarrão).');
-    toast('Pesagens da Gincana salvas e pontuação geral recalculada!', 'success');
-    render();
-  });
 
   // Modal Pódio Individual/Cultural
   const podModal = document.getElementById('podiumModal');
@@ -167,5 +130,60 @@
     refreshPodiumSelect();
     render();
   });
+  const btnExportClassif = document.getElementById('btnExportClassifXls');
+  if (btnExportClassif) {
+    btnExportClassif.addEventListener('click', () => {
+      const state = window.JIPDB.getState();
+      const catFilter = document.getElementById('rankCategory').value;
+      const allStandings = computeGeneralStandings(state);
+      const filtered = catFilter === 'all' ? allStandings : allStandings.filter((s) => s.category === catFilter);
+      const nowStr = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const rows = filtered.map((r, idx) => [
+        idx + 1,
+        r.className,
+        r.category,
+        Number(r.jogos || 0),
+        Number(r.vitorias || 0),
+        Number(r.ouros || 0),
+        Number(r.pratas || 0),
+        Number(r.bronzes || 0),
+        Number(r.quartos || 0),
+        Number(r.ptsGincana || 0),
+        Number(r.kgGincana || 0),
+        Number(r.ptsInscricao || 0),
+        Number(r.totalPts || 0)
+      ]);
+      const xml = buildExcelWorkbookXml([
+        {
+          name: 'Classificacao Geral',
+          title: 'JIP 2027 — CLASSIFICAÇÃO GERAL & QUADRO DE MEDALHAS (COLÉGIO POLIEDRO)',
+          subtitle: `Emitido em ${nowStr} • Filtro: ${catFilter === 'all' ? 'Todas as categorias' : catFilter} • Use os filtros na linha 4 para conferir.`,
+          blocks: [
+            { title: 'BLOCO 1 — IDENTIFICAÇÃO & DESEMPENHO', span: 5, style: 'blue' },
+            { title: 'BLOCO 2 — MEDALHAS, BÔNUS & PONTUAÇÃO FINAL', span: 8, style: 'green' }
+          ],
+          columns: [
+            { header: 'Pos', width: 52, type: 'Number', align: 'center', bold: true },
+            { header: 'Turma', width: 95, align: 'left' },
+            { header: 'Categoria', width: 78, align: 'center' },
+            { header: 'Jogos', width: 62, type: 'Number', align: 'center' },
+            { header: 'Vitórias', width: 66, type: 'Number', align: 'center' },
+            { header: 'Ouro (5)', width: 70, type: 'Number', align: 'center' },
+            { header: 'Prata (3)', width: 70, type: 'Number', align: 'center' },
+            { header: 'Bronze (2)', width: 74, type: 'Number', align: 'center' },
+            { header: '4º (1)', width: 64, type: 'Number', align: 'center' },
+            { header: 'Gincana (pts)', width: 88, type: 'Number', align: 'right' },
+            { header: 'Gincana (kg)', width: 86, type: 'Number', align: 'right' },
+            { header: 'Inscrições (pts)', width: 95, type: 'Number', align: 'right' },
+            { header: 'Total PTS', width: 82, type: 'Number', align: 'right', bold: true }
+          ],
+          rows
+        }
+      ]);
+      downloadFile(`classificacao-jip2027-${new Date().toISOString().slice(0, 10)}.xls`, xml, 'application/vnd.ms-excel;charset=utf-8');
+      toast(`Classificação em blocos (.XLS) com ${rows.length} turma(s) exportada!`, 'success');
+    });
+  }
+
   render();
 })();

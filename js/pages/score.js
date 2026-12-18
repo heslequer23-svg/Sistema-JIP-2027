@@ -1,6 +1,6 @@
 /**
  * Tela Score: Artilheiros & Cestinhas, Troféu Fair Play (Cartões),
- * Ranking ⭐ Destaque da Partida (MVP), Defesa Menos Vazada e Premiações Individuais.
+ * Ranking Destaque da Partida (MVP), Defesa Menos Vazada e Premiações Individuais.
  */
 (async function () {
   'use strict';
@@ -8,7 +8,7 @@
   const boot = await window.JIPAuth.bootPage({ pageFile: 'score.html', requiredPerm: 'view_hub' });
   if (!boot.allowed) return;
 
-  const { escapeHtml, toast, can } = window.JIPAuth;
+  const { escapeHtml, toast, can, downloadFile, buildExcelWorkbookXml } = window.JIPAuth;
   const {
     TURMAS, MODALIDADES, FAIR_PLAY_WEIGHTS, AWARD_PRESETS,
     computeTopScorers, computeFairPlayRanking, computeBestDefense, computeMatchMvpRanking,
@@ -93,22 +93,22 @@
 
     document.getElementById('scoreKpis').innerHTML = `
       <div class="kpi-card gold">
-        <div class="kpi-label">⚽ Líder Artilharia / Pontuação</div>
+        <div class="kpi-label">${window.JIPIcons?JIPIcons.svg('futebol',15):''} Líder Artilharia / Pontuação</div>
         <div class="kpi-value" style="font-size:1.3rem;">${topScorer ? escapeHtml(topScorer.fullName) : '—'}</div>
         <div class="kpi-foot">${topScorer ? `<strong>${topScorer.points} ${escapeHtml(topScorer.unitLabel)}</strong> • ${escapeHtml(formatTeamLabel(state, topScorer.team, { short: true }))} • ${escapeHtml(topScorer.modality)}` : 'Sem gols/pontos registrados no filtro'}</div>
       </div>
       <div class="kpi-card emerald">
-        <div class="kpi-label">🤝 Líder Troféu Fair Play</div>
+        <div class="kpi-label">${window.JIPIcons?JIPIcons.svg('gincana',15):''} Líder Troféu Fair Play</div>
         <div class="kpi-value" style="font-size:1.3rem;">${topFp ? escapeHtml(formatTeamLabel(state, topFp.className, { short: true })) : '—'}</div>
         <div class="kpi-foot">${topFp ? `<strong>${topFp.totalCards} cartões</strong> em ${topFp.matchesPlayed} jogos • Índice ${topFp.fairPlayIndex.toFixed(2)}` : 'Aguardando jogos finalizados'}</div>
       </div>
       <div class="kpi-card navy">
-        <div class="kpi-label">⭐ Líder Destaque (MVP)</div>
+        <div class="kpi-label">${window.JIPIcons?JIPIcons.svg('sparkles',15):''} Líder Destaque (MVP)</div>
         <div class="kpi-value" style="font-size:1.3rem;">${topMvp ? escapeHtml(topMvp.fullName) : '—'}</div>
         <div class="kpi-foot">${topMvp ? `<strong>${topMvp.votes}x Destaque</strong> • ${escapeHtml(formatTeamLabel(state, topMvp.team, { short: true }))}` : 'Indique o destaque ao fechar súmulas'}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">🏆 Premiações Oficiais</div>
+        <div class="kpi-label">${window.JIPIcons?JIPIcons.svg('trophy',15):''} Premiações Oficiais</div>
         <div class="kpi-value">${awards.length}</div>
         <div class="kpi-foot">${canManageAwards ? 'Prontas para o cerimonial A4' : 'Oficializadas pela Coordenação'}</div>
       </div>
@@ -123,9 +123,9 @@
 
     const top3 = list.slice(0, 3);
     const medals = [
-      { cls: 'gold', icon: '🥇', title: '1º Lugar' },
-      { cls: 'silver', icon: '🥈', title: '2º Lugar' },
-      { cls: 'bronze', icon: '🥉', title: '3º Lugar' }
+      { cls: 'gold', icon: '', title: '1º Lugar' },
+      { cls: 'silver', icon: '', title: '2º Lugar' },
+      { cls: 'bronze', icon: '', title: '3º Lugar' }
     ];
 
     const podiumHtml = top3.length ? `
@@ -160,10 +160,10 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">⚽ Ranking Completo de Artilheiros, Cestinhas e Pontuadores (${list.length})</h2>
+            <h2 class="card-title">${window.JIPIcons?JIPIcons.svg('futebol',15):''} Ranking Completo de Artilheiros, Cestinhas e Pontuadores (${list.length})</h2>
             <div class="text-muted" style="font-size:0.8rem;">Alimentado automaticamente pelos gols, cestas (+1/+2/+3), pontos e queimados lançados no Painel do Árbitro.</div>
           </div>
-          ${canManageAwards && top3[0] ? `<button type="button" class="btn btn-sm btn-outline" data-quick-award-scorer="${escapeHtml(top3[0].athleteId)}" data-quick-mod="${escapeHtml(top3[0].modality)}">🏅 Oficializar Líder</button>` : ''}
+          ${canManageAwards && top3[0] ? `<button type="button" class="btn btn-sm btn-outline" data-quick-award-scorer="${escapeHtml(top3[0].athleteId)}" data-quick-mod="${escapeHtml(top3[0].modality)}">${window.JIPIcons?JIPIcons.svg('medal',15):''} Oficializar Líder</button>` : ''}
         </div>
         ${list.length ? `
           <div class="table-wrap">
@@ -184,7 +184,7 @@
               <tbody>
                 ${list.slice(0, 60).map((r, i) => `
                   <tr>
-                    <td class="text-mono"><strong>${i === 0 ? '🥇 1º' : i === 1 ? '🥈 2º' : i === 2 ? '🥉 3º' : `${i + 1}º`}</strong></td>
+                    <td class="text-mono"><strong>${i === 0 ? ' 1º' : i === 1 ? ' 2º' : i === 2 ? ' 3º' : `${i + 1}º`}</strong></td>
                     <td><strong>#${escapeHtml(r.number)} ${escapeHtml(r.fullName)}</strong></td>
                     <td>${escapeHtml(r.gender === 'Feminino' ? 'Fem.' : r.gender === 'Masculino' ? 'Masc.' : '—')}</td>
                     <td>${renderTeamInlineHtml(state, r.team, { size: 'xs' })}</td>
@@ -212,7 +212,7 @@
     const renderTrophySpot = (catTitle, leader) => `
       <div class="fp-trophy-card">
         <div class="flex-between mb-1">
-          <span class="fp-badge">🤝 Troféu Fair Play • ${catTitle}</span>
+          <span class="fp-badge">${window.JIPIcons?JIPIcons.svg('gincana',15):''} Troféu Fair Play • ${catTitle}</span>
           <span style="font-size:0.78rem;color:#CBD5E1;">Menor Índice de Cartões</span>
         </div>
         ${leader ? `
@@ -220,11 +220,11 @@
             ${renderTeamInlineHtml(state, leader.className, { size: 'md', dark: true })}
           </div>
           <div class="flex-row" style="gap:0.85rem;font-size:0.82rem;color:#E2E8F0;flex-wrap:wrap;">
-            <span>🎮 <strong>${leader.matchesPlayed}</strong> jogos</span>
-            <span>🟨 <strong>${leader.yellow}</strong></span>
-            <span>🟦 <strong>${leader.blue}</strong></span>
-            <span>🟥 <strong>${leader.red + leader.avSep}</strong></span>
-            <span>📊 Índice: <strong style="color:#FDE047;">${leader.fairPlayIndex.toFixed(2)} pts/jogo</strong></span>
+            <span>${window.JIPIcons?JIPIcons.svg('esports',15):''} <strong>${leader.matchesPlayed}</strong> jogos</span>
+            <span>${window.JIPIcons?JIPIcons.svg('card_yellow',15):''} <strong>${leader.yellow}</strong></span>
+            <span>${window.JIPIcons?JIPIcons.svg('card_blue',15):''} <strong>${leader.blue}</strong></span>
+            <span>${window.JIPIcons?JIPIcons.svg('card_red',15):''} <strong>${leader.red + leader.avSep}</strong></span>
+            <span>${window.JIPIcons?JIPIcons.svg('chart',15):''} Índice: <strong style="color:#FDE047;">${leader.fairPlayIndex.toFixed(2)} pts/jogo</strong></span>
           </div>
         ` : `<div style="color:#CBD5E1;font-size:0.88rem;margin-top:0.5rem;">Nenhuma partida finalizada nesta categoria ainda.</div>`}
       </div>
@@ -238,10 +238,10 @@
 
       <div class="alert alert-info mb-2" style="font-size:0.82rem;">
         <strong>Critério Oficial do Troféu Fair Play (Baseado apenas em Cartões, Suspensões e W.O.):</strong>
-        🟨 Amarelo = <strong>${FAIR_PLAY_WEIGHTS.yellow} pt</strong> •
-        🟦 Azul (Handebol 2 min) = <strong>${FAIR_PLAY_WEIGHTS.blue} pts</strong> •
-        🟥 Vermelho / A+V Juntos = <strong>${FAIR_PLAY_WEIGHTS.red} pts</strong> •
-        🟨|🟥 A+V Separados ou Suspensão Manual (Art. 33º) = <strong>${FAIR_PLAY_WEIGHTS.avSep} pts</strong> •
+        ${window.JIPIcons?JIPIcons.svg('card_yellow',15):''} Amarelo = <strong>${FAIR_PLAY_WEIGHTS.yellow} pt</strong> •
+        ${window.JIPIcons?JIPIcons.svg('card_blue',15):''} Azul (Handebol 2 min) = <strong>${FAIR_PLAY_WEIGHTS.blue} pts</strong> •
+        ${window.JIPIcons?JIPIcons.svg('card_red',15):''} Vermelho / A+V Juntos = <strong>${FAIR_PLAY_WEIGHTS.red} pts</strong> •
+        ${window.JIPIcons?JIPIcons.svg('card_yellow',15):''}|${window.JIPIcons?JIPIcons.svg('card_red',15):''} A+V Separados ou Suspensão Manual (Art. 33º) = <strong>${FAIR_PLAY_WEIGHTS.avSep} pts</strong> •
         W.O. = <strong>${FAIR_PLAY_WEIGHTS.wo} pts</strong>.
         Vence a equipe com o <strong>menor Índice (Pontos ÷ Jogos)</strong>; em empate, vence quem disputou mais jogos com menor número de cartões.
       </div>
@@ -262,10 +262,10 @@
                   <th>Turma / Seleção</th>
                   <th>Cat.</th>
                   <th>Jogos</th>
-                  <th>🟨 Amar.</th>
-                  <th>🟦 Azul</th>
-                  <th>🟥 Verm.</th>
-                  <th>🚫 Susp. Art. 33º</th>
+                  <th>${window.JIPIcons?JIPIcons.svg('card_yellow',15):''} Amar.</th>
+                  <th>${window.JIPIcons?JIPIcons.svg('card_blue',15):''} Azul</th>
+                  <th>${window.JIPIcons?JIPIcons.svg('card_red',15):''} Verm.</th>
+                  <th>${window.JIPIcons?JIPIcons.svg('ban',15):''} Susp. Art. 33º</th>
                   <th>W.O.</th>
                   <th>Total Cartões</th>
                   <th>Penal. (Pts)</th>
@@ -316,7 +316,7 @@
       <div class="card mb-2">
         <div class="card-header">
           <div>
-            <h2 class="card-title">⭐ Ranking de Destaques da Partida — Candidatos a MVP (${mvps.length})</h2>
+            <h2 class="card-title">${window.JIPIcons?JIPIcons.svg('sparkles',15):''} Ranking de Destaques da Partida — Candidatos a MVP (${mvps.length})</h2>
             <div class="text-muted" style="font-size:0.8rem;">Cada voto é registrado opcionalmente pelo árbitro no encerramento da súmula (Painel do Árbitro → Encerrar).</div>
           </div>
         </div>
@@ -331,33 +331,33 @@
                   <th>Turma / Seleção</th>
                   <th>Cat.</th>
                   <th>Modalidades</th>
-                  <th>Votos ⭐</th>
+                  <th>Votos ${window.JIPIcons?JIPIcons.svg('sparkles',15):''}</th>
                   ${canManageAwards ? '<th>Ação</th>' : ''}
                 </tr>
               </thead>
               <tbody>
                 ${mvps.slice(0, 40).map((r, i) => `
                   <tr>
-                    <td class="text-mono"><strong>${i === 0 ? '🥇 1º' : i === 1 ? '🥈 2º' : i === 2 ? '🥉 3º' : `${i + 1}º`}</strong></td>
+                    <td class="text-mono"><strong>${i === 0 ? ' 1º' : i === 1 ? ' 2º' : i === 2 ? ' 3º' : `${i + 1}º`}</strong></td>
                     <td><strong>#${escapeHtml(r.number)} ${escapeHtml(r.fullName)}</strong></td>
                     <td>${escapeHtml(r.gender === 'Feminino' ? 'Fem.' : r.gender === 'Masculino' ? 'Masc.' : '—')}</td>
                     <td>${renderTeamInlineHtml(state, r.team, { size: 'xs' })}</td>
                     <td><span class="chip">${escapeHtml(r.category)}</span></td>
                     <td>${r.modalities.map((md) => `<span class="chip chip-sport" style="margin-right:0.2rem;">${escapeHtml(md)}</span>`).join('')}</td>
-                    <td class="text-mono" style="font-size:1rem;"><strong>⭐ ${r.votes}</strong></td>
-                    ${canManageAwards ? `<td><button type="button" class="btn btn-sm btn-outline" data-promote-mvp="${escapeHtml(r.athleteId)}" data-promote-mod="${escapeHtml(r.modalities[0] || 'Geral')}">🏅 Oficializar MVP</button></td>` : ''}
+                    <td class="text-mono" style="font-size:1rem;"><strong>${window.JIPIcons?JIPIcons.svg('sparkles',15):''} ${r.votes}</strong></td>
+                    ${canManageAwards ? `<td><button type="button" class="btn btn-sm btn-outline" data-promote-mvp="${escapeHtml(r.athleteId)}" data-promote-mod="${escapeHtml(r.modalities[0] || 'Geral')}"> Oficializar MVP</button></td>` : ''}
                   </tr>
                 `).join('')}
               </tbody>
             </table>
           </div>
-        ` : '<div class="alert alert-info">Nenhum ⭐ Destaque da Partida registrado ainda. Os árbitros podem indicar o destaque na aba de Encerramento da Súmula.</div>'}
+        ` : '<div class="alert alert-info">Nenhum Destaque da Partida registrado ainda. Os árbitros podem indicar o destaque na aba de Encerramento da Súmula.</div>'}
       </div>
 
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">🧤 Defesa Menos Vazada (${filters.modality === 'all' ? 'Futebol Society & Handebol' : escapeHtml(filters.modality)})</h2>
+            <h2 class="card-title"> Defesa Menos Vazada (${filters.modality === 'all' ? 'Futebol Society & Handebol' : escapeHtml(filters.modality)})</h2>
             <div class="text-muted" style="font-size:0.8rem;">Base objetiva para o prêmio de <strong>Melhor Goleiro(a) / Defesa Destaque</strong> — ordenada pela menor média de gols/pontos sofridos por partida.</div>
           </div>
         </div>
@@ -379,7 +379,7 @@
               <tbody>
                 ${defenses.slice(0, 30).map((r, i) => `
                   <tr>
-                    <td class="text-mono"><strong>${i === 0 ? '🧤 1º' : `${i + 1}º`}</strong></td>
+                    <td class="text-mono"><strong>${i === 0 ? ' 1º' : `${i + 1}º`}</strong></td>
                     <td>${renderTeamInlineHtml(state, r.className, { size: 'xs' })}</td>
                     <td><span class="chip">${escapeHtml(r.category)}</span></td>
                     <td><span class="chip chip-sport">${escapeHtml(r.modality)}</span></td>
@@ -407,19 +407,19 @@
 
     const presetIcon = (presetId) => {
       const p = AWARD_PRESETS.find((x) => x.id === presetId);
-      return p ? p.icon : '🏅';
+      return p ? p.icon : '';
     };
 
     return `
       <div class="card mb-2">
         <div class="card-header">
           <div>
-            <h2 class="card-title">🏆 Mural Oficial de Premiações Individuais &amp; Especiais (${list.length})</h2>
+            <h2 class="card-title">${window.JIPIcons?JIPIcons.svg('trophy',15):''} Mural Oficial de Premiações Individuais &amp; Especiais (${list.length})</h2>
             <div class="text-muted" style="font-size:0.8rem;">Registre os vencedores oficiais (Artilheiro, Cestinha, MVP, Melhor Goleiro, Revelação, Fair Play Individual, Melhor Torcida ou personalizados) para o cerimonial de encerramento.</div>
           </div>
           ${canManageAwards ? `
             <div class="flex-row">
-              <button type="button" class="btn btn-sm btn-outline" id="btnAutoImportLeaders">✨ Sugerir Líderes Automáticos</button>
+              <button type="button" class="btn btn-sm btn-outline" id="btnAutoImportLeaders">${window.JIPIcons?JIPIcons.svg('sparkles',15):''} Sugerir Líderes Automáticos</button>
             </div>
           ` : ''}
         </div>
@@ -445,15 +445,15 @@
                   <span>Por ${escapeHtml(a.createdBy || 'Coordenação')}</span>
                   ${canManageAwards ? `
                     <div class="flex-row" style="gap:0.35rem;">
-                      <button type="button" class="btn btn-sm btn-outline" data-edit-award="${escapeHtml(a.id)}">✏️ Editar</button>
-                      <button type="button" class="btn btn-sm btn-danger" data-del-award="${escapeHtml(a.id)}">🗑️</button>
+                      <button type="button" class="btn btn-sm btn-outline" data-edit-award="${escapeHtml(a.id)}">${window.JIPIcons?JIPIcons.svg('edit',15):''} Editar</button>
+                      <button type="button" class="btn btn-sm btn-danger" data-del-award="${escapeHtml(a.id)}">${window.JIPIcons?JIPIcons.svg('trash',15):''}</button>
                     </div>
                   ` : ''}
                 </div>
               </div>
             `).join('')}
           </div>
-        ` : '<div class="alert alert-info">Nenhuma premiação individual registrada para este filtro. Use <strong>+ Registrar Premiação</strong> ou <strong>✨ Sugerir Líderes Automáticos</strong>.</div>'}
+        ` : '<div class="alert alert-info">Nenhuma premiação individual registrada para este filtro. Use <strong>+ Registrar Premiação</strong> ou <strong> Sugerir Líderes Automáticos</strong>.</div>'}
       </div>
     `;
   }
@@ -465,8 +465,8 @@
     const editId = prefill && prefill.id ? prefill.id : '';
     document.getElementById('awardEditId').value = editId;
     document.getElementById('awardModalTitle').textContent = editId
-      ? '✏️ Editar Premiação Oficial'
-      : '🏅 Registrar Premiação Individual / Especial';
+      ? ' Editar Premiação Oficial'
+      : ' Registrar Premiação Individual / Especial';
 
     const presetId = (prefill && prefill.presetId) || 'artilheiro';
     const presetObj = AWARD_PRESETS.find((p) => p.id === presetId) || AWARD_PRESETS[0];
@@ -556,7 +556,7 @@
           athleteId: topMvp.athleteId,
           recipientName: `#${topMvp.number} ${topMvp.fullName}`,
           team: topMvp.team,
-          note: `Eleito(a) ⭐ Destaque da Partida ${topMvp.votes} vez(es) pela arbitragem.`
+          note: `Eleito(a) Destaque da Partida ${topMvp.votes} vez(es) pela arbitragem.`
         });
       }
     });
@@ -593,7 +593,7 @@
           <div style="font-size:8.5pt;text-align:right;color:#475569;">Emitido em<br><strong>${new Date().toLocaleString('pt-BR')}</strong></div>
         </div>
 
-        <h3 style="margin:0 0 6px;font-size:11pt;color:#0B2545;">🤝 Troféu Fair Play (Equipes com Menos Cartões)</h3>
+        <h3 style="margin:0 0 6px;font-size:11pt;color:#0B2545;">${window.JIPIcons?JIPIcons.svg('gincana',15):''} Troféu Fair Play (Equipes com Menos Cartões)</h3>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
           <div style="border:1px solid #CBD5E1;border-radius:8px;padding:8px;">
             <div style="font-size:8.5pt;color:#475569;font-weight:700;">CATEGORIA 6º/7º ANO</div>
@@ -607,7 +607,7 @@
           </div>
         </div>
 
-        <h3 style="margin:0 0 6px;font-size:11pt;color:#0B2545;">🏆 Premiações Individuais &amp; Especiais Oficiais (${awards.length})</h3>
+        <h3 style="margin:0 0 6px;font-size:11pt;color:#0B2545;">${window.JIPIcons?JIPIcons.svg('trophy',15):''} Premiações Individuais &amp; Especiais Oficiais (${awards.length})</h3>
         <table style="width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:12px;">
           <thead><tr style="background:#F1F5F9;"><th style="border:1px solid #CBD5E1;padding:4px;text-align:left;">Premiação</th><th style="border:1px solid #CBD5E1;padding:4px;text-align:left;">Cat. / Mod.</th><th style="border:1px solid #CBD5E1;padding:4px;text-align:left;">Premiado(a)</th><th style="border:1px solid #CBD5E1;padding:4px;text-align:left;">Turma</th></tr></thead>
           <tbody>
@@ -624,14 +624,14 @@
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
           <div>
-            <h4 style="margin:0 0 4px;font-size:10pt;color:#0B2545;">⚽ Top 5 Artilheiros — Futebol Society</h4>
+            <h4 style="margin:0 0 4px;font-size:10pt;color:#0B2545;">${window.JIPIcons?JIPIcons.svg('futebol',15):''} Top 5 Artilheiros — Futebol Society</h4>
             <table style="width:100%;border-collapse:collapse;font-size:8.5pt;">
               <thead><tr style="background:#F1F5F9;"><th>#</th><th>Atleta</th><th>Turma</th><th>Cat.</th><th>Gols</th></tr></thead>
               <tbody>${renderMiniRows(topSoc)}</tbody>
             </table>
           </div>
           <div>
-            <h4 style="margin:0 0 4px;font-size:10pt;color:#0B2545;">🏀 Top 5 Cestinhas — Basquetebol</h4>
+            <h4 style="margin:0 0 4px;font-size:10pt;color:#0B2545;">${window.JIPIcons?JIPIcons.svg('basquete',15):''} Top 5 Cestinhas — Basquetebol</h4>
             <table style="width:100%;border-collapse:collapse;font-size:8.5pt;">
               <thead><tr style="background:#F1F5F9;"><th>#</th><th>Atleta</th><th>Turma</th><th>Cat.</th><th>Pts</th></tr></thead>
               <tbody>${renderMiniRows(topBsk)}</tbody>
@@ -641,18 +641,18 @@
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
           <div>
-            <h4 style="margin:0 0 4px;font-size:10pt;color:#0B2545;">🤾 Top 5 Artilheiros — Handebol</h4>
+            <h4 style="margin:0 0 4px;font-size:10pt;color:#0B2545;">${window.JIPIcons?JIPIcons.svg('zap',15):''} Top 5 Artilheiros — Handebol</h4>
             <table style="width:100%;border-collapse:collapse;font-size:8.5pt;">
               <thead><tr style="background:#F1F5F9;"><th>#</th><th>Atleta</th><th>Turma</th><th>Cat.</th><th>Gols</th></tr></thead>
               <tbody>${renderMiniRows(topHand)}</tbody>
             </table>
           </div>
           <div>
-            <h4 style="margin:0 0 4px;font-size:10pt;color:#0B2545;">⭐ Top Destaques da Partida (MVP)</h4>
+            <h4 style="margin:0 0 4px;font-size:10pt;color:#0B2545;">${window.JIPIcons?JIPIcons.svg('sparkles',15):''} Top Destaques da Partida (MVP)</h4>
             <table style="width:100%;border-collapse:collapse;font-size:8.5pt;">
               <thead><tr style="background:#F1F5F9;"><th>#</th><th>Atleta</th><th>Turma</th><th>Cat.</th><th>Votos</th></tr></thead>
               <tbody>
-                ${topMvp.length ? topMvp.map((r, i) => `<tr><td>${i + 1}º</td><td>#${escapeHtml(r.number)} ${escapeHtml(r.fullName)}</td><td>${escapeHtml(formatTeamLabel(state, r.team, { short: true }))}</td><td>${escapeHtml(r.category)}</td><td><strong>⭐ ${r.votes}</strong></td></tr>`).join('') : '<tr><td colspan="5">Sem votos registrados</td></tr>'}
+                ${topMvp.length ? topMvp.map((r, i) => `<tr><td>${i + 1}º</td><td>#${escapeHtml(r.number)} ${escapeHtml(r.fullName)}</td><td>${escapeHtml(formatTeamLabel(state, r.team, { short: true }))}</td><td>${escapeHtml(r.category)}</td><td><strong> ${r.votes}</strong></td></tr>`).join('') : '<tr><td colspan="5">Sem votos registrados</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -706,7 +706,7 @@
           recipientType: 'athlete',
           team: ath.className,
           athleteId: ath.id,
-          note: 'Oficializado a partir do ranking de ⭐ Destaque da Partida.'
+          note: 'Oficializado a partir do ranking de Destaque da Partida.'
         });
       });
     });
@@ -852,6 +852,104 @@
       renderAll();
     }
   });
+
+  const btnExportScoreXls = document.getElementById('btnExportScoreXls');
+  if (btnExportScoreXls) {
+    btnExportScoreXls.addEventListener('click', () => {
+      const state = window.JIPDB.getState();
+      const catFilter = document.getElementById('scoreCategory').value;
+      const modFilter = document.getElementById('scoreModality').value;
+      const genderFilter = document.getElementById('scoreGender').value;
+      const nowStr = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+      const scorers = computeTopScorers(state, { category: catFilter, modality: modFilter, gender: genderFilter });
+      const fairPlay = computeFairPlayRanking(state, { category: catFilter, modality: modFilter });
+      const mvps = computeMatchMvpRanking(state, { category: catFilter, modality: modFilter, gender: genderFilter });
+
+      const xml = buildExcelWorkbookXml([
+        {
+          name: 'Artilheiros e Cestinhas',
+          title: 'JIP 2027 — ARTILHEIROS & CESTINHAS (COLÉGIO POLIEDRO)',
+          subtitle: `Emitido em ${nowStr} • ${scorers.length} atleta(s) pontuador(es) • Use os filtros na linha 4.`,
+          blocks: [
+            { title: 'BLOCO 1 — IDENTIFICAÇÃO DO ATLETA', span: 4, style: 'blue' },
+            { title: 'BLOCO 2 — PRODUÇÃO OFENSIVA', span: 3, style: 'green' }
+          ],
+          columns: [
+            { header: 'Pos', width: 52, type: 'Number', align: 'center', bold: true },
+            { header: 'Atleta', width: 175, align: 'left' },
+            { header: 'Camisa', width: 65, align: 'center' },
+            { header: 'Turma', width: 85, align: 'center' },
+            { header: 'Modalidade', width: 135, align: 'left' },
+            { header: 'Jogos', width: 64, type: 'Number', align: 'center' },
+            { header: 'Gols / Pontos', width: 92, type: 'Number', align: 'right', bold: true }
+          ],
+          rows: scorers.map((s, idx) => [
+            idx + 1,
+            s.athleteName || s.name || '—',
+            s.number || '—',
+            s.team || s.className || '—',
+            (s.modalities && s.modalities.join(', ')) || s.modality || '—',
+            Number(s.matchesCount || 0),
+            Number(s.totalPoints != null ? s.totalPoints : (s.goals || 0))
+          ])
+        },
+        {
+          name: 'Trofeu Fair Play',
+          title: 'JIP 2027 — TROFÉU FAIR PLAY (MENOS CARTÕES)',
+          subtitle: `Emitido em ${nowStr} • ${fairPlay.length} equipe(s) • Pesos: Amarelo=${FAIR_PLAY_WEIGHTS.yellow}, Azul=${FAIR_PLAY_WEIGHTS.blue}, Vermelho=${FAIR_PLAY_WEIGHTS.red}.`,
+          blocks: [
+            { title: 'BLOCO 1 — IDENTIFICAÇÃO DA EQUIPE', span: 4, style: 'blue' },
+            { title: 'BLOCO 2 — DISCIPLINA & PONTUAÇÃO', span: 4, style: 'green' }
+          ],
+          columns: [
+            { header: 'Pos', width: 52, type: 'Number', align: 'center', bold: true },
+            { header: 'Turma', width: 95, align: 'left' },
+            { header: 'Categoria', width: 82, align: 'center' },
+            { header: 'Jogos', width: 64, type: 'Number', align: 'center' },
+            { header: 'Amarelos', width: 75, type: 'Number', align: 'center' },
+            { header: 'Azuis', width: 68, type: 'Number', align: 'center' },
+            { header: 'Vermelhos', width: 78, type: 'Number', align: 'center' },
+            { header: 'Pontos Penalidade', width: 108, type: 'Number', align: 'right', bold: true }
+          ],
+          rows: fairPlay.map((f, idx) => [
+            idx + 1,
+            f.team || f.className || '—',
+            f.category || '—',
+            Number(f.games || 0),
+            Number(f.yellow || 0),
+            Number(f.blue || 0),
+            Number(f.red || 0),
+            Number(f.penaltyPoints || 0)
+          ])
+        },
+        {
+          name: 'Destaques MVP',
+          title: 'JIP 2027 — RANKING DESTAQUE DA PARTIDA (MVP)',
+          subtitle: `Emitido em ${nowStr} • ${mvps.length} atleta(s) eleito(s) MVP.`,
+          blocks: [
+            { title: 'BLOCO 1 — IDENTIFICAÇÃO', span: 3, style: 'blue' },
+            { title: 'BLOCO 2 — PREMIAÇÕES MVP', span: 1, style: 'green' }
+          ],
+          columns: [
+            { header: 'Pos', width: 52, type: 'Number', align: 'center', bold: true },
+            { header: 'Atleta', width: 185, align: 'left' },
+            { header: 'Turma', width: 95, align: 'center' },
+            { header: 'Vezes MVP', width: 92, type: 'Number', align: 'center', bold: true }
+          ],
+          rows: mvps.map((m, idx) => [
+            idx + 1,
+            m.athleteName || m.name || '—',
+            m.team || m.className || '—',
+            Number(m.count || m.mvpCount || 0)
+          ])
+        }
+      ]);
+
+      downloadFile(`score-jip2027-${new Date().toISOString().slice(0, 10)}.xls`, xml, 'application/vnd.ms-excel;charset=utf-8');
+      toast('Relatório Score em blocos (.XLS) com 3 abas exportado!', 'success');
+    });
+  }
 
   populateFilterModality();
   renderAll();

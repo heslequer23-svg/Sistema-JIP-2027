@@ -109,7 +109,7 @@
   function refreshModalitySelects() {
     const prev = fMod.value || 'all';
     fMod.innerHTML = `<option value="all">Todas as ${MODALIDADES.length} Modalidades</option>` +
-      '<option value="__none__">⏳ Sem modalidade definida</option>' +
+      '<option value="__none__"> Sem modalidade definida</option>' +
       MODALIDADES.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)} (${escapeHtml(m.type)})</option>`).join('');
     fMod.value = (prev === 'all' || prev === '__none__' || MODALIDADES.some((m) => m.id === prev)) ? prev : 'all';
 
@@ -171,10 +171,10 @@
       const susp = getAthleteSuspensionStatus(a, state.matches, state.suspensions);
       const chips = (a.modalities || []).map((m) => `<span class="chip chip-sport">${escapeHtml(m)}</span>`).join('');
       const discHtml = susp.suspended
-        ? `<span class="chip chip-susp" title="${escapeHtml(susp.reason)}">⛔ Suspenso</span>`
+        ? `<span class="chip chip-susp" title="${escapeHtml(susp.reason)}"> Suspenso</span>`
         : susp.yellowCount > 0
-          ? `<span class="chip chip-sched">🟨 ${susp.yellowCount} Amarelo</span>`
-          : `<span class="chip chip-done">✓ Regular</span>`;
+          ? `<span class="chip chip-sched">${window.JIPIcons?JIPIcons.svg('card_yellow',15):''} ${susp.yellowCount} Amarelo</span>`
+          : `<span class="chip chip-done">${window.JIPIcons?JIPIcons.svg('check',15):''} Regular</span>`;
 
       return `
         <tr>
@@ -186,8 +186,8 @@
           <td>${chips || '<span class="text-muted">—</span>'}</td>
           <td>${discHtml}</td>
           <td style="text-align:right;white-space:nowrap;">
-            ${canEdit ? `<button type="button" class="btn btn-sm btn-outline" data-edit="${escapeHtml(a.id)}">✏️ Editar</button>` : ''}
-            ${canDel ? `<button type="button" class="btn btn-sm btn-danger" data-del="${escapeHtml(a.id)}">🗑️</button>` : ''}
+            ${canEdit ? `<button type="button" class="btn btn-sm btn-outline" data-edit="${escapeHtml(a.id)}">${window.JIPIcons?JIPIcons.svg('edit',15):''} Editar</button>` : ''}
+            ${canDel ? `<button type="button" class="btn btn-sm btn-danger" data-del="${escapeHtml(a.id)}">${window.JIPIcons?JIPIcons.svg('trash',15):''}</button>` : ''}
           </td>
         </tr>
       `;
@@ -490,7 +490,7 @@
       </div>
       <div class="conv-stat">
         <small>Equilíbrio da Turma (Art. 3º)</small>
-        <strong style="color:${zeroModCount > 0 ? '#B45309' : 'var(--emerald-600)'};">${zeroModCount === 0 ? '✓ 100% engajada' : `${zeroModCount} sem esporte`}</strong>
+        <strong style="color:${zeroModCount > 0 ? '#B45309' : 'var(--emerald-600)'};">${zeroModCount === 0 ? ' 100% engajada' : `${zeroModCount} sem esporte`}</strong>
       </div>
     `;
 
@@ -498,13 +498,13 @@
     if (evalRes.ok) {
       alertsHost.innerHTML = `
         <div class="alert alert-success" style="margin-bottom:0;font-size:0.82rem;padding:0.6rem 0.85rem;">
-          ✅ <strong>Convocação em conformidade com o Regulamento (${escapeHtml(ruleSpec.article)}):</strong> ${escapeHtml(evalRes.tip)}
+          ${window.JIPIcons?JIPIcons.svg('check',15):''} <strong>Convocação em conformidade com o Regulamento (${escapeHtml(ruleSpec.article)}):</strong> ${escapeHtml(evalRes.tip)}
         </div>
       `;
     } else {
       alertsHost.innerHTML = `
         <div class="alert alert-warn" style="margin-bottom:0;font-size:0.82rem;padding:0.6rem 0.85rem;">
-          <strong>⚠️ Alertas do Regulamento (${escapeHtml(ruleSpec.article)}):</strong>
+          <strong>${window.JIPIcons?JIPIcons.svg('alert',15):''} Alertas do Regulamento (${escapeHtml(ruleSpec.article)}):</strong>
           <ul style="margin:0.35rem 0 0.25rem 1.2rem;padding:0;">
             ${evalRes.alerts.map((al) => `<li>${escapeHtml(al)}</li>`).join('')}
           </ul>
@@ -519,7 +519,7 @@
       : 'Clique nos alunos para convocar ou remover desta modalidade';
 
     const saveBtn = document.getElementById('btnConvSave');
-    saveBtn.textContent = convDirty ? `💾 Salvar Convocação (${total}) *` : `💾 Salvar Convocação (${total})`;
+    saveBtn.textContent = convDirty ? ` Salvar Convocação (${total}) *` : ` Salvar Convocação (${total})`;
 
     const visible = getVisibleConvAthletes(state);
     const grid = document.getElementById('convStudentsGrid');
@@ -549,7 +549,7 @@
               <span class="chip ${totalModsCount === 0 ? 'chip-sched' : 'chip-sport'}" style="font-size:0.66rem;">
                 ${totalModsCount === 0 ? '0 modalidades' : `${totalModsCount} modalidade${totalModsCount > 1 ? 's' : ''}`}
               </span>
-              ${susp.suspended ? `<span class="chip chip-susp" style="font-size:0.66rem;" title="${escapeHtml(susp.reason)}">⛔ Suspenso</span>` : ''}
+              ${susp.suspended ? `<span class="chip chip-susp" style="font-size:0.66rem;" title="${escapeHtml(susp.reason)}"> Suspenso</span>` : ''}
             </div>
           </div>
         </label>
@@ -729,10 +729,10 @@
     if (!list.length) {
       grid.innerHTML = `
         <div class="card" style="grid-column:1 / -1;text-align:center;padding:2rem 1rem;">
-          <div style="font-size:2rem;margin-bottom:0.4rem;">👕</div>
+          <div style="font-size:2rem;margin-bottom:0.4rem;">${window.JIPIcons?JIPIcons.svg('shirt',15):''}</div>
           <h3 style="margin-bottom:0.35rem;color:var(--navy-900);">Nenhuma turma ou time cadastrado</h3>
           <p class="text-muted" style="font-size:0.84rem;max-width:480px;margin:0 auto 0.85rem;">
-            Clique em <strong>➕ Nova Turma / Time</strong> acima para começar a cadastrar suas turmas, seleções e camisas do zero.
+            Clique em <strong>${window.JIPIcons?JIPIcons.svg('plus',15):''} Nova Turma / Time</strong> acima para começar a cadastrar suas turmas, seleções e camisas do zero.
           </p>
         </div>
       `;
@@ -767,12 +767,12 @@
             <div class="text-muted" style="font-size:0.74rem;margin-top:0.2rem;">
               <span class="team-identity-swatch" style="background:${escapeHtml(p.primaryColor)};"></span>
               <span class="team-identity-swatch" style="background:${escapeHtml(p.accentColor)};"></span>
-              ${p.isCustomPhoto ? '📷 Foto da camisa' : '👕 Camisa ilustrada'} • ${countAth} atletas
+              ${p.isCustomPhoto ? ' Foto da camisa' : ' Camisa ilustrada'} • ${countAth} atletas
             </div>
             ${canEdit ? `
               <div class="flex-row" style="margin-top:0.5rem;gap:0.35rem;">
-                <button type="button" class="btn btn-xs btn-outline" data-edit-team="${escapeHtml(t.name)}">✏️ Editar Nome &amp; Camisa</button>
-                <button type="button" class="btn btn-xs btn-outline" data-del-team="${escapeHtml(t.name)}" style="color:var(--danger);border-color:#FECACA;" title="Remover turma">🗑️</button>
+                <button type="button" class="btn btn-xs btn-outline" data-edit-team="${escapeHtml(t.name)}">${window.JIPIcons?JIPIcons.svg('edit',15):''} Editar Nome &amp; Camisa</button>
+                <button type="button" class="btn btn-xs btn-outline" data-del-team="${escapeHtml(t.name)}" style="color:var(--danger);border-color:#FECACA;" title="Remover turma">${window.JIPIcons?JIPIcons.svg('trash',14):'Excluir'}</button>
               </div>
             ` : ''}
           </div>
@@ -898,8 +898,8 @@
     img.style.borderColor = primary;
     document.getElementById('teamPreviewTitle').textContent = teamName ? `${cls} • ${teamName}` : cls;
     document.getElementById('teamPreviewHint').textContent = draftIsCustomPhoto && draftCustomPhoto
-      ? '📷 Foto real da camisa carregada (pronta para salvar)'
-      : '👕 Camisa ilustrada com as cores e sigla escolhidas';
+      ? ' Foto real da camisa carregada (pronta para salvar)'
+      : ' Camisa ilustrada com as cores e sigla escolhidas';
   }
 
   function openTeamModal(className) {

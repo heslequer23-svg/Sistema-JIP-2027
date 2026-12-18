@@ -12,19 +12,19 @@
 
   function buildTiles(compsCount) {
     return [
-      { href: 'score.html', icon: '⭐', name: 'Score & Premiações', desc: 'Artilheiros e cestinhas, Troféu Fair Play (menos cartões), ranking ⭐ Destaque da Partida (MVP), defesa menos vazada e premiações individuais A4.', perm: 'view_hub', tag: 'Artilharia & Fair Play' },
-      { href: 'sumulas.html', icon: '📄', name: 'Súmulas Oficiais', desc: 'Arquivo de partidas finalizadas, visualizador em 7 abas, retificação auditada e impressão A4 em folha única.', perm: 'view_sumulas', tag: 'Impressão A4' },
-      { href: 'regulamento.html', icon: '📖', name: 'Regulamento Oficial', desc: 'Texto completo dos 158 artigos do JIP 2027 com filtro por modalidade, ficha rápida de quadra e busca offline.', perm: 'view_hub', tag: 'Arts. 1º–158º' },
-      { href: 'painel.html', icon: '⏱️', name: 'Painel do Árbitro', desc: 'Súmula digital Touch-First, checklist pré-jogo, cronômetro com prorrogação, cartões (Azul 2 min / Vermelho 3 min), regras rápidas e assinaturas.', perm: 'view_painel', tag: 'Operação de Quadra', featured: true },
-      { href: 'calendario.html', icon: '🗓️', name: 'Calendário Semanal', desc: 'Grade horária travada (modo consulta) de 14 a 17/Set com horários fracionados (07:00–19:00) e filtro por arena/modalidade.', perm: 'view_calendario', tag: 'Modo Consulta' },
-      { href: 'times.html', icon: '👥', name: 'Central de Times, Camisas & Inscrições', desc: 'Elencos das turmas cadastradas, Convocação por modalidade, Identidade & Camisas e Inscrições (Manual ou Excel/CSV).', perm: 'view_times', tag: 'Times & Planilha' },
-      { href: 'chaveamento.html', icon: '🏆', name: 'Chaveamento Automático', desc: `${compsCount} competições, fase de grupos, cruzamento olímpico por categoria (Art. 13º) e 3º/4º automático (Art. 21º).`, perm: 'view_chaveamento', tag: 'Arts. 13º & 21º' },
-      { href: 'classificacao.html', icon: '🥇', name: 'Classificação Geral', desc: 'Quadro geral de pontos, medalhas (5/3/2/1) e Gincana Solidária por categoria (Art. 157º).', perm: 'view_classificacao', tag: 'Ranking + Gincana' },
-      { href: 'gincana.html', icon: '🤝', name: 'Gincana Solidária', desc: 'Controle incremental de entregas (Arroz, Feijão e Macarrão), histórico cronológico de lançamentos, estornos e exportação CSV.', perm: 'view_classificacao', tag: 'Entradas & Histórico' },
-      { href: 'sala-de-vidro.html', icon: '🏢', name: 'Sala de Vidro', desc: 'Grade Rápida (arrastar/soltar jogos com alerta de conflito), W.O. Oficial, Convocar Arbitragem, remanejar locais em contingência e gerenciar esportes/arenas.', perm: 'view_sala_vidro', tag: 'Grade & Contingência' },
-      { href: 'admin.html#analytics', icon: '📊', name: 'Analytics & Relatório do Dia', desc: 'Dashboard em tempo real com progresso por dia/arena/modalidade, feed de todos os acontecimentos e relatório executivo A4 / WhatsApp / CSV.', perm: 'view_analytics', tag: 'Tempo Real' },
-      { href: 'admin.html', icon: '🛡️', name: 'Área Administrativa', desc: 'Painel Master em 4 abas: Operação (suspensões, usuários e permissões), Analytics, Logs de Auditoria e Backup/Manutenção JSON.', perm: 'view_admin', tag: 'Master' },
-      { href: 'telao.html', icon: '📺', name: 'Modo Telão', desc: 'Placar em tela cheia para projetores e arenas com temas por esporte, sets do Vôlei, timers de cartão e alertas Web Audio.', perm: 'view_telao', tag: 'Tempo Real', target: '_blank', featured: true }
+      { href: 'score.html', icon: 'target', name: 'Score & Premiações', desc: 'Artilheiros e cestinhas, Troféu Fair Play (menos cartões), ranking Destaque da Partida (MVP), defesa menos vazada e premiações individuais A4.', perm: 'view_hub', tag: 'Artilharia & Fair Play' },
+      { href: 'sumulas.html', icon: 'file', name: 'Súmulas Oficiais', desc: 'Arquivo de partidas finalizadas, visualizador em 7 abas, retificação auditada e impressão A4 em folha única.', perm: 'view_sumulas', tag: 'Impressão A4' },
+      { href: 'regulamento.html', icon: 'book', name: 'Regulamento Oficial', desc: 'Texto completo dos 158 artigos do JIP 2027 com filtro por modalidade, ficha rápida de quadra e busca offline.', perm: 'view_hub', tag: 'Arts. 1º–158º' },
+      { href: 'painel.html', icon: 'clock', name: 'Painel do Árbitro', desc: 'Súmula digital Touch-First, checklist pré-jogo, cronômetro com prorrogação, cartões (Azul 2 min / Vermelho 3 min), regras rápidas e assinaturas.', perm: 'view_painel', tag: 'Operação de Quadra', featured: true },
+      { href: 'calendario.html', icon: 'calendar', name: 'Calendário Semanal', desc: 'Grade horária travada (modo consulta) de 14 a 17/Set com horários fracionados (07:00–19:00) e filtro por arena/modalidade.', perm: 'view_calendario', tag: 'Modo Consulta' },
+      { href: 'times.html', icon: 'shirt', name: 'Central de Times, Camisas & Inscrições', desc: 'Elencos das turmas cadastradas, Convocação por modalidade, Identidade & Camisas e Inscrições (Manual ou Excel/CSV).', perm: 'view_times', tag: 'Times & Planilha' },
+      { href: 'chaveamento.html', icon: 'bracket', name: 'Chaveamento Automático', desc: `${compsCount} competições, fase de grupos, cruzamento olímpico por categoria (Art. 13º) e 3º/4º automático (Art. 21º).`, perm: 'view_chaveamento', tag: 'Arts. 13º & 21º' },
+      { href: 'classificacao.html', icon: 'trophy', name: 'Classificação Geral', desc: 'Quadro geral de pontos, medalhas (5/3/2/1) e Gincana Solidária por categoria (Art. 157º).', perm: 'view_classificacao', tag: 'Ranking + Gincana' },
+      { href: 'gincana.html', icon: 'gincana', name: 'Gincana Solidária', desc: 'Controle incremental de entregas (Arroz, Feijão e Macarrão), histórico cronológico de lançamentos, estornos e exportação CSV.', perm: 'view_classificacao', tag: 'Entradas & Histórico' },
+      { href: 'sala-de-vidro.html', icon: 'arena', name: 'Sala de Vidro', desc: 'Grade Rápida (arrastar/soltar jogos com alerta de conflito), W.O. Oficial, Convocar Arbitragem, remanejar locais em contingência e gerenciar esportes/arenas.', perm: 'view_sala_vidro', tag: 'Grade & Contingência' },
+      { href: 'admin.html#analytics', icon: 'chart', name: 'Analytics & Relatório do Dia', desc: 'Dashboard em tempo real com progresso por dia/arena/modalidade, feed de todos os acontecimentos e relatório executivo A4 / WhatsApp / CSV.', perm: 'view_analytics', tag: 'Tempo Real' },
+      { href: 'admin.html', icon: 'shield', name: 'Área Administrativa', desc: 'Painel Master em 4 abas: Operação (suspensões, usuários e permissões), Analytics, Logs de Auditoria e Backup/Manutenção JSON.', perm: 'view_admin', tag: 'Master' },
+      { href: 'telao.html', icon: 'tv', name: 'Modo Telão', desc: 'Placar em tela cheia para projetores e arenas com temas por esporte, sets do Vôlei, timers de cartão e alertas Web Audio.', perm: 'view_telao', tag: 'Tempo Real', target: '_blank', featured: true }
     ];
   }
 
@@ -76,7 +76,7 @@
         return `
           <a class="hub-tile ${t.featured ? 'featured' : ''}" href="${href}" ${t.target ? `target="${t.target}"` : ''}>
             <div class="flex-between">
-              <div class="hub-icon">${t.icon}</div>
+              <div class="hub-icon">${window.JIPIcons ? JIPIcons.svg(t.icon, 24) : ''}</div>
               <span class="hub-tag" style="${t.featured ? 'background:rgba(255,255,255,0.18);color:#fff;' : ''}">${t.tag}</span>
             </div>
             <div class="hub-name">${escapeHtml(name)}</div>
@@ -111,8 +111,8 @@
       const badge = m.status === 'ao_vivo'
         ? '<span class="chip chip-live">● AO VIVO</span>'
         : m.status === 'finalizada'
-          ? '<span class="chip chip-done">✓ Finalizada</span>'
-          : '<span class="chip chip-sched">🕒 Agendada</span>';
+          ? '<span class="chip chip-done"> Finalizada</span>'
+          : '<span class="chip chip-sched"> Agendada</span>';
 
       const dayObj = window.JIPRules.EVENT_DAYS.find((d) => d.key === m.day);
       const dayLbl = dayObj ? dayObj.label : m.day;
@@ -131,17 +131,17 @@
             <div class="team-side right">${renderTeamInlineHtml(state, m.teamB, { size: 'xs', stack: true })}</div>
           </div>
           <div class="match-card-top">
-            <span>📍 ${escapeHtml(m.venue)} • ${escapeHtml(dayLbl)} ${escapeHtml(m.time)}</span>
+            <span>${window.JIPIcons?JIPIcons.svg('pin',15):''} ${escapeHtml(m.venue)} • ${escapeHtml(dayLbl)} ${escapeHtml(m.time)}</span>
             <span class="text-mono">${escapeHtml(m.id)}</span>
           </div>
           <div class="flex-row" style="margin-top:0.2rem;">
             ${m.status !== 'finalizada'
               ? (canRefThisMatch
-                ? `<a href="painel.html?match=${encodeURIComponent(m.id)}" class="btn btn-sm btn-primary" style="flex:1;">⏱️ Arbitrar Jogo</a>`
-                : `<span class="chip" style="flex:1;justify-content:center;" title="Somente o árbitro convocado pela Sala de Vidro pode abrir esta partida">🔒 Árbitro: ${escapeHtml(m.referee || 'A definir')}</span>`)
-              : `<a href="sumulas.html?match=${encodeURIComponent(m.id)}" class="btn btn-sm btn-outline" style="flex:1;">📄 Ver Súmula</a>`}
+                ? `<a href="painel.html?match=${encodeURIComponent(m.id)}" class="btn btn-sm btn-primary" style="flex:1;"> Arbitrar Jogo</a>`
+                : `<span class="chip" style="flex:1;justify-content:center;" title="Somente o árbitro convocado pela Sala de Vidro pode abrir esta partida"> Árbitro: ${escapeHtml(m.referee || 'A definir')}</span>`)
+              : `<a href="sumulas.html?match=${encodeURIComponent(m.id)}" class="btn btn-sm btn-outline" style="flex:1;"> Ver Súmula</a>`}
             ${m.status === 'ao_vivo'
-              ? `<a href="telao.html?match=${encodeURIComponent(m.id)}" target="_blank" class="btn btn-sm btn-cyan">📺 Telão</a>`
+              ? `<a href="telao.html?match=${encodeURIComponent(m.id)}" target="_blank" class="btn btn-sm btn-cyan"> Telão</a>`
               : ''}
           </div>
         </article>

@@ -24,8 +24,8 @@
     img.src = p.jerseyImage;
     img.style.borderColor = p.primaryColor;
     document.getElementById('jerseyLightboxMeta').textContent = p.isCustomPhoto
-      ? '📷 Foto oficial da camisa cadastrada pela coordenação'
-      : `👕 Uniforme ilustrado (${p.code || className})`;
+      ? ' Foto oficial da camisa cadastrada pela coordenação'
+      : ` Uniforme ilustrado (${p.code || className})`;
     document.getElementById('jerseyLightbox').classList.add('open');
   }
   const lbEl = document.getElementById('jerseyLightbox');
@@ -115,7 +115,7 @@
     halfAlertFired = false;
     activeSubTab = resolveDefaultSubTab(targetMatch);
     renderWorkspace();
-    toast(`⏭️ Próximo jogo aberto: ${targetMatch.id} (${targetMatch.modality}: ${targetMatch.teamA} × ${targetMatch.teamB})`, 'info');
+    toast(` Próximo jogo aberto: ${targetMatch.id} (${targetMatch.modality}: ${targetMatch.teamA} × ${targetMatch.teamB})`, 'info');
   }
 
   // Modal de Confirmação de Encerramento com Resumo Completo do Jogo
@@ -305,8 +305,8 @@
         const oppTeam = team === m.teamA ? m.teamB : m.teamA;
         if (team === m.teamA) curP.scoreB++;
         else curP.scoreA++;
-        popup = { kind: 'yellow', sound: 'yellowCard', title: '🟨 AMARELO (+1 PT ADV.)', subtitle: `${team} — Ponto e saque para ${oppTeam}` };
-        toast(`🟨 Amarelo (Art. 41º): +1 ponto somado automaticamente para ${oppTeam}!`, 'warn');
+        popup = { kind: 'yellow', sound: 'yellowCard', title: ' AMARELO (+1 PT ADV.)', subtitle: `${team} — Ponto e saque para ${oppTeam}` };
+        toast(` Amarelo (Art. 41º): +1 ponto somado automaticamente para ${oppTeam}!`, 'warn');
       } else {
         // Verifica acúmulo imediato de 2 Cartões Amarelos (Arts. 58º, 72º, 85º)
         let prevYellows = 0;
@@ -318,18 +318,18 @@
         });
         const matchYellows = (m.events || []).filter((ev) => ev.athleteId === ath.id && ev.type === 'cartao_amarelo').length;
         const totalYellows = prevYellows + matchYellows;
-        popup = { kind: 'yellow', sound: 'yellowCard', title: '🟨 CARTÃO AMARELO', subtitle: `${team} — #${ath.number} ${ath.backName}` };
+        popup = { kind: 'yellow', sound: 'yellowCard', title: ' CARTÃO AMARELO', subtitle: `${team} — #${ath.number} ${ath.backName}` };
         if (totalYellows >= 2 && totalYellows % 2 === 0) {
-          toast(`🟨🟨 2º Amarelo atingido por #${ath.number} ${ath.fullName}! Suspensão automática de 1 jogo na próxima partida (Arts. 58º/72º/85º).`, 'error');
+          toast(` 2º Amarelo atingido por #${ath.number} ${ath.fullName}! Suspensão automática de 1 jogo na próxima partida (Arts. 58º/72º/85º).`, 'error');
         } else {
-          toast(`🟨 Amarelo aplicado para #${ath.number} ${ath.fullName}.`, 'warn');
+          toast(` Amarelo aplicado para #${ath.number} ${ath.fullName}.`, 'warn');
         }
       }
     } else if (cardType === 'cartao_vermelho') {
       window.JIPAudio.redCard();
       if (isVolley) {
-        popup = { kind: 'red', sound: 'redCard', title: '🟥 VERMELHO (SET)', subtitle: `${team} — #${ath.number} ${ath.backName} (Fora do set)` };
-        toast(`🟥 Vermelho no Vôlei (Art. 42º): ${ath.fullName} excluído do set atual. Atenção: se a equipe ficar com menos de 5 atletas, acione a Sala de Vidro para W.O.`, 'warn');
+        popup = { kind: 'red', sound: 'redCard', title: ' VERMELHO (SET)', subtitle: `${team} — #${ath.number} ${ath.backName} (Fora do set)` };
+        toast(` Vermelho no Vôlei (Art. 42º): ${ath.fullName} excluído do set atual. Atenção: se a equipe ficar com menos de 5 atletas, acione a Sala de Vidro para W.O.`, 'warn');
       } else {
         if (cfg.redCardRecoverySeconds) {
           m.redCardTimers = m.redCardTimers || [];
@@ -342,17 +342,17 @@
             allowGoalRelease: Boolean(cfg.redCardRecoveryOnGoal)
           });
         }
-        popup = { kind: 'red', sound: 'redCard', title: '🟥 CARTÃO VERMELHO', subtitle: `${team} — #${ath.number} ${ath.backName} (Expulso)` };
-        toast(`🟥 Vermelho aplicado! ${ath.fullName} cumprirá 1 jogo de suspensão${cfg.redCardRecoverySeconds ? ' e cronômetro de recomposição (3:00) iniciado' : ''}.`, 'error');
+        popup = { kind: 'red', sound: 'redCard', title: ' CARTÃO VERMELHO', subtitle: `${team} — #${ath.number} ${ath.backName} (Expulso)` };
+        toast(` Vermelho aplicado! ${ath.fullName} cumprirá 1 jogo de suspensão${cfg.redCardRecoverySeconds ? ' e cronômetro de recomposição (3:00) iniciado' : ''}.`, 'error');
       }
     } else if (cardType === 'cartao_av_juntos') {
       window.JIPAudio.redCard();
-      popup = { kind: 'red', sound: 'redCard', title: '🟨🟥 A+V JUNTOS (ART. 43º)', subtitle: `${team} — #${ath.number} ${ath.backName} (Fora da partida)` };
-      toast(`🟨🟥 A+V Juntos (Art. 43º): ${ath.fullName} desqualificado da partida.`, 'warn');
+      popup = { kind: 'red', sound: 'redCard', title: ' A+V JUNTOS (ART. 43º)', subtitle: `${team} — #${ath.number} ${ath.backName} (Fora da partida)` };
+      toast(` A+V Juntos (Art. 43º): ${ath.fullName} desqualificado da partida.`, 'warn');
     } else if (cardType === 'cartao_av_separados') {
       window.JIPAudio.redCard();
-      popup = { kind: 'red', sound: 'redCard', title: '🟨|🟥 A+V SEPARADOS (ART. 44º)', subtitle: `${team} — #${ath.number} ${ath.backName} (+1 Jogo Susp.)` };
-      toast(`🟨|🟥 A+V Separados (Art. 44º): ${ath.fullName} desqualificado + 1 jogo de suspensão!`, 'error');
+      popup = { kind: 'red', sound: 'redCard', title: '| A+V SEPARADOS (ART. 44º)', subtitle: `${team} — #${ath.number} ${ath.backName} (+1 Jogo Susp.)` };
+      toast(`| A+V Separados (Art. 44º): ${ath.fullName} desqualificado + 1 jogo de suspensão!`, 'error');
     } else if (cardType === 'cartao_azul') {
       window.JIPAudio.blueCard();
       m.blueCardTimers = m.blueCardTimers || [];
@@ -363,8 +363,8 @@
         athleteName: `#${ath.number} ${ath.fullName}`,
         remaining: 120
       });
-      popup = { kind: 'blue', sound: 'blueCard', title: '🟦 CARTÃO AZUL — 2:00 MIN', subtitle: `${team} — #${ath.number} ${ath.backName}` };
-      toast(`🟦 Cartão Azul aplicado! Cronômetro regressivo de 2:00 iniciado para ${ath.fullName}.`, 'info');
+      popup = { kind: 'blue', sound: 'blueCard', title: ' CARTÃO AZUL — 2:00 MIN', subtitle: `${team} — #${ath.number} ${ath.backName}` };
+      toast(` Cartão Azul aplicado! Cronômetro regressivo de 2:00 iniciado para ${ath.fullName}.`, 'info');
     }
 
     await window.JIPDB.saveState('APPLY_CARD');
@@ -387,15 +387,15 @@
     if (mode === 'score') {
       header.classList.add('is-goal');
       const actionTxt = evType === 'gol' ? 'GOL' : evType.startsWith('cesta') ? `CESTA (${btnLabel || `+${pts}`})` : evType === 'queimado' ? 'QUEIMOU ADV.' : `PONTO (${btnLabel || `+${pts}`})`;
-      titleEl.textContent = `⚽ Quem marcou? ${actionTxt}`;
+      titleEl.textContent = ` Quem marcou? ${actionTxt}`;
       subEl.textContent = `${teamDisplay} • Toque no número/nome do atleta para confirmar`;
     } else {
       const cardMeta = {
-        cartao_amarelo: { cls: 'is-yellow', title: m.modality === 'Voleibol' ? '🟨 Cartão Amarelo (+1 pt adv.)' : '🟨 Cartão Amarelo' },
-        cartao_azul: { cls: 'is-blue', title: '🟦 Cartão Azul — Exclusão 2:00 min' },
-        cartao_vermelho: { cls: 'is-red', title: m.modality === 'Voleibol' ? '🟥 Cartão Vermelho (Fora do Set)' : '🟥 Cartão Vermelho (Expulsão)' },
-        cartao_av_juntos: { cls: 'is-red', title: '🟨🟥 A+V Juntos (Desq. Partida — Art. 43º)' },
-        cartao_av_separados: { cls: 'is-red', title: '🟨|🟥 A+V Separados (+1 Jogo Susp. — Art. 44º)' }
+        cartao_amarelo: { cls: 'is-yellow', title: m.modality === 'Voleibol' ? ' Cartão Amarelo (+1 pt adv.)' : ' Cartão Amarelo' },
+        cartao_azul: { cls: 'is-blue', title: ' Cartão Azul — Exclusão 2:00 min' },
+        cartao_vermelho: { cls: 'is-red', title: m.modality === 'Voleibol' ? ' Cartão Vermelho (Fora do Set)' : ' Cartão Vermelho (Expulsão)' },
+        cartao_av_juntos: { cls: 'is-red', title: ' A+V Juntos (Desq. Partida — Art. 43º)' },
+        cartao_av_separados: { cls: 'is-red', title: '| A+V Separados (+1 Jogo Susp. — Art. 44º)' }
       }[cardType] || { cls: 'is-yellow', title: 'Aplicar Cartão' };
       header.classList.add(cardMeta.cls);
       titleEl.textContent = `${cardMeta.title} — Selecione o Atleta`;
@@ -432,7 +432,7 @@
       bodyEl.innerHTML = `
         ${mode === 'score' ? `
           <button type="button" class="btn btn-outline" id="btnPickTeamOnly" style="width:100%;justify-content:center;border-style:dashed;font-weight:800;">
-            ⚡ Registrar sem identificar atleta (Crédito para Equipe ${escapeHtml(team)})
+             Registrar sem identificar atleta (Crédito para Equipe ${escapeHtml(team)})
           </button>
         ` : `
           <div style="display:flex;flex-direction:column;gap:0.45rem;">
@@ -560,7 +560,7 @@
       if (restricted && sess) {
         const myTotal = (state.matches || []).filter((m) => !m.teamA.startsWith('A definir') && isMatchAssignedToUser(m, sess)).length;
         scopeBanner.style.display = 'block';
-        scopeBanner.innerHTML = `🔒 <strong>Escala Exclusiva:</strong> exibindo apenas suas <strong>${myTotal}</strong> partida(s) designadas (<strong>${escapeHtml(sess.name)}</strong>).`;
+        scopeBanner.innerHTML = `${window.JIPIcons?JIPIcons.svg('lock',15):''} <strong>Escala Exclusiva:</strong> exibindo apenas suas <strong>${myTotal}</strong> partida(s) designadas (<strong>${escapeHtml(sess.name)}</strong>).`;
       } else {
         scopeBanner.style.display = 'none';
       }
@@ -585,7 +585,7 @@
     }
 
     selMatch.innerHTML = list.map((m) => {
-      const tag = m.status === 'ao_vivo' ? '🔴 AO VIVO' : m.status === 'finalizada' ? '✅ FIM' : '🕒 AGENDADA';
+      const tag = m.status === 'ao_vivo' ? ' AO VIVO' : m.status === 'finalizada' ? ' FIM' : ' AGENDADA';
       const lblA = formatTeamLabel(state, m.teamA, { short: true });
       const lblB = formatTeamLabel(state, m.teamB, { short: true });
       return `<option value="${escapeHtml(m.id)}">[${tag}] ${escapeHtml(m.id)} • ${escapeHtml(m.modality)}: ${escapeHtml(lblA)} × ${escapeHtml(lblB)} (${escapeHtml(m.venue)})</option>`;
@@ -662,13 +662,13 @@
         if (cfg.type === 'Coletiva' && m.currentPeriod <= cfg.periods && prevSec > half && m.clockSeconds <= half && !halfAlertFired) {
           halfAlertFired = true;
           window.JIPAudio.whistle();
-          toast('🔔 METADE DO TEMPO (Art. 11º): Realizar troca obrigatória dos reservas!', 'warn');
+          toast(' METADE DO TEMPO (Art. 11º): Realizar troca obrigatória dos reservas!', 'warn');
         }
         if (m.clockSeconds === 0) {
           m.clockRunning = false;
           criticalSync = true;
           window.JIPAudio.buzzer();
-          toast(`⏱️ Fim do ${m.currentPeriod}º Tempo/Set!`, 'warn');
+          toast(` Fim do ${m.currentPeriod}º Tempo/Set!`, 'warn');
         }
       }
 
@@ -681,7 +681,7 @@
             if (bt.remaining === 0) {
               criticalSync = true;
               window.JIPAudio.whistle();
-              toast(`🟦 Exclusão de 2 min encerrada: ${bt.athleteName} pode retornar à quadra!`, 'success');
+              toast(` Exclusão de 2 min encerrada: ${bt.athleteName} pode retornar à quadra!`, 'success');
             }
           }
         });
@@ -697,7 +697,7 @@
             if (rt.remaining === 0) {
               criticalSync = true;
               window.JIPAudio.whistle();
-              toast(`🟥 Tempo de recomposição (3 min) encerrado: equipe ${rt.team} pode recompor em quadra!`, 'success');
+              toast(` Tempo de recomposição (3 min) encerrado: equipe ${rt.team} pode recompor em quadra!`, 'success');
             }
           }
         });
@@ -733,7 +733,7 @@
 
     const blueHtml = activeBlue.map((bt) => `
       <div class="blue-card-banner">
-        <div>🟦 <strong>CARTÃO AZUL (2 MIN)</strong> — ${escapeHtml(bt.team)} • ${escapeHtml(bt.athleteName)}</div>
+        <div>${window.JIPIcons?JIPIcons.svg('card_blue',15):''} <strong>CARTÃO AZUL (2 MIN)</strong> — ${escapeHtml(bt.team)} • ${escapeHtml(bt.athleteName)}</div>
         <div class="text-mono" style="font-size:1.35rem;font-weight:900;">${formatClock(bt.remaining)}</div>
       </div>
     `).join('');
@@ -741,11 +741,11 @@
     const redHtml = activeRed.map((rt) => `
       <div class="blue-card-banner" style="background:linear-gradient(90deg,#991B1B,#DC2626);border-color:#FCA5A5;">
         <div>
-          🟥 <strong>RECOMPOSIÇÃO VERMELHO (3 MIN)</strong> — ${escapeHtml(rt.team)} (${escapeHtml(rt.athleteName)})
+          ${window.JIPIcons?JIPIcons.svg('card_red',15):''} <strong>RECOMPOSIÇÃO VERMELHO (3 MIN)</strong> — ${escapeHtml(rt.team)} (${escapeHtml(rt.athleteName)})
           ${rt.allowGoalRelease ? '<small style="display:block;opacity:0.9;">Arts. 59º/73º: equipe recompõe após 3 min ou 1 gol sofrido</small>' : '<small style="display:block;opacity:0.9;">Art. 86º: equipe recompõe após 3 minutos</small>'}
         </div>
         <div class="flex-row">
-          ${rt.allowGoalRelease ? `<button type="button" class="btn btn-xs btn-warning" data-release-red="${escapeHtml(rt.id)}">⚽ Gol Sofrido (Recompor)</button>` : ''}
+          ${rt.allowGoalRelease ? `<button type="button" class="btn btn-xs btn-warning" data-release-red="${escapeHtml(rt.id)}">${window.JIPIcons?JIPIcons.svg('futebol',15):''} Gol Sofrido (Recompor)</button>` : ''}
           <div class="text-mono" style="font-size:1.35rem;font-weight:900;">${formatClock(rt.remaining)}</div>
         </div>
       </div>
@@ -773,7 +773,7 @@
       const restricted = !canManageAllMatches(sess);
       host.innerHTML = restricted
         ? `<div class="card" style="text-align:center;padding:2rem;">
-            <div style="font-size:2.2rem;margin-bottom:0.4rem;">📣</div>
+            <div style="font-size:2.2rem;margin-bottom:0.4rem;">${window.JIPIcons?JIPIcons.svg('megaphone',15):''}</div>
             <h3 style="margin:0 0 0.4rem;color:var(--navy-900);">Nenhuma partida convocada no momento</h3>
             <p class="text-muted" style="margin:0;font-size:0.86rem;">
               Sua conta (<strong>${escapeHtml(sess ? sess.name : '')}</strong>) exibe apenas as partidas designadas pela <strong>Sala de Vidro → Convocar Arbitragem</strong>, evitando marcações em jogos de outras quadras.
@@ -792,20 +792,20 @@
     host.innerHTML = `
       <div class="card card-compact flex-between" style="margin-bottom:0.85rem;padding:0.6rem 0.9rem;background:var(--surface-alt);">
         <div style="font-size:0.86rem;">
-          <strong>${escapeHtml(m.id)}</strong> • <strong>${escapeHtml(m.modality)}</strong> (${escapeHtml(m.phase)}) • 📍 ${escapeHtml(m.venue)} • 🕒 ${escapeHtml(m.day.slice(5))} ${escapeHtml(m.time)}
+          <strong>${escapeHtml(m.id)}</strong> • <strong>${escapeHtml(m.modality)}</strong> (${escapeHtml(m.phase)}) • ${window.JIPIcons?JIPIcons.svg('pin',15):''} ${escapeHtml(m.venue)} • ${window.JIPIcons?JIPIcons.svg('clock',15):''} ${escapeHtml(m.day.slice(5))} ${escapeHtml(m.time)}
         </div>
         <div class="flex-row" style="gap:0.45rem;">
-          <a href="regulamento.html?mod=${encodeURIComponent(m.modality)}" target="_blank" class="btn btn-xs btn-outline" title="${escapeHtml(cfg.ruleNote || 'Abrir regulamento oficial')}">📖 Regras</a>
-          <button type="button" class="btn btn-xs btn-cyan" id="btnPushTelao">📡 Espelhar no Telão</button>
+          <a href="regulamento.html?mod=${encodeURIComponent(m.modality)}" target="_blank" class="btn btn-xs btn-outline" title="${escapeHtml(cfg.ruleNote || 'Abrir regulamento oficial')}"> Regras</a>
+          <button type="button" class="btn btn-xs btn-cyan" id="btnPushTelao">${window.JIPIcons?JIPIcons.svg('wifi',15):''} Espelhar no Telão</button>
         </div>
       </div>
 
       ${isFinal ? `
         <div class="alert alert-success flex-between" style="padding:0.6rem 0.9rem;font-size:0.84rem;margin-bottom:0.85rem;flex-wrap:wrap;gap:0.6rem;">
-          <span>✅ Súmula encerrada e lacrada. <a href="sumulas.html?match=${encodeURIComponent(m.id)}" style="text-decoration:underline;font-weight:800;">Ver Súmula A4</a></span>
+          <span> Súmula encerrada e lacrada. <a href="sumulas.html?match=${encodeURIComponent(m.id)}" style="text-decoration:underline;font-weight:800;">Ver Súmula A4</a></span>
           ${nextArenaMatch ? `
             <button type="button" class="btn btn-sm btn-primary" id="btnOpenNextArenaTop" data-open-next-match="${escapeHtml(nextArenaMatch.id)}">
-              ⏭️ ${nextArenaInfo.sameVenue ? 'Próximo Jogo desta Quadra' : 'Próximo Jogo na Escala'}: ${escapeHtml(nextArenaMatch.id)} (${escapeHtml(nextArenaMatch.time)} • ${escapeHtml(nextArenaMatch.teamA)} × ${escapeHtml(nextArenaMatch.teamB)})
+               ${nextArenaInfo.sameVenue ? 'Próximo Jogo desta Quadra' : 'Próximo Jogo na Escala'}: ${escapeHtml(nextArenaMatch.id)} (${escapeHtml(nextArenaMatch.time)} • ${escapeHtml(nextArenaMatch.teamA)} × ${escapeHtml(nextArenaMatch.teamB)})
             </button>
           ` : ''}
         </div>
@@ -813,7 +813,7 @@
 
       <!-- Navegação de Etapas Touch-First -->
       <div class="tabs" id="panelSubTabs" style="margin-bottom:0.9rem;">
-        <button type="button" class="tab-btn ${activeSubTab === 'checklist' ? 'active' : ''}" data-sub="checklist">1. Chamada ${m.checklistDone ? '✓' : ''}</button>
+        <button type="button" class="tab-btn ${activeSubTab === 'checklist' ? 'active' : ''}" data-sub="checklist">1. Chamada ${m.checklistDone ? '' : ''}</button>
         <button type="button" class="tab-btn ${activeSubTab === 'scoreboard' ? 'active' : ''}" data-sub="scoreboard">${(cfg.hasCards !== undefined ? Boolean(cfg.hasCards) : (cfg.type === 'Coletiva' && m.modality !== 'Queimada')) ? '2. Placar, Tempo &amp; Cartões' : '2. Placar &amp; Tempo'}</button>
         <button type="button" class="tab-btn ${activeSubTab === 'close' ? 'active' : ''}" data-sub="close">3. Encerrar</button>
       </div>
@@ -871,10 +871,10 @@
       const validation = validatePreGameLineup(m.modality, presentObjs);
 
       const statusBox = (validation.valid
-        ? `<div class="alert alert-success" style="padding:0.45rem 0.75rem;font-size:0.8rem;margin-bottom:0.6rem;">✓ Quórum OK: <strong>${validation.counts.total}</strong> presentes (${validation.counts.girls}F / ${validation.counts.boys}M)</div>`
-        : `<div class="alert alert-danger" style="padding:0.45rem 0.75rem;font-size:0.8rem;margin-bottom:0.6rem;">⚠️ ${validation.errors.map(escapeHtml).join('<br>')}</div>`) +
+        ? `<div class="alert alert-success" style="padding:0.45rem 0.75rem;font-size:0.8rem;margin-bottom:0.6rem;">${window.JIPIcons?JIPIcons.svg('check',15):''} Quórum OK: <strong>${validation.counts.total}</strong> presentes (${validation.counts.girls}F / ${validation.counts.boys}M)</div>`
+        : `<div class="alert alert-danger" style="padding:0.45rem 0.75rem;font-size:0.8rem;margin-bottom:0.6rem;"> ${validation.errors.map(escapeHtml).join('<br>')}</div>`) +
         (validation.warnings && validation.warnings.length
-          ? `<div class="alert alert-warn" style="padding:0.4rem 0.75rem;font-size:0.78rem;margin-bottom:0.6rem;">⚠️ ${validation.warnings.map(escapeHtml).join('<br>')}</div>`
+          ? `<div class="alert alert-warn" style="padding:0.4rem 0.75rem;font-size:0.78rem;margin-bottom:0.6rem;"> ${validation.warnings.map(escapeHtml).join('<br>')}</div>`
           : '');
 
       const rows = enrolledAthletes.length
@@ -888,12 +888,12 @@
                 <div>
                   <strong style="font-size:0.88rem;">#${escapeHtml(a.number)} ${escapeHtml(a.fullName)}</strong>
                   <span style="font-size:0.74rem;color:${blocked ? '#B91C1C' : 'var(--text-muted)'};font-weight:700;margin-left:0.35rem;">
-                    ${blocked ? `⛔ SUSPENSO (${escapeHtml(susp.reason)})` : (a.gender === 'Feminino' ? 'Fem' : 'Masc')}
+                    ${blocked ? ` SUSPENSO (${escapeHtml(susp.reason)})` : (a.gender === 'Feminino' ? 'Fem' : 'Masc')}
                   </span>
                 </div>
                 <button type="button" class="btn btn-xs ${blocked ? 'btn-danger' : checked ? 'btn-success' : 'btn-outline'}"
                   data-toggle-present="${side}|${escapeHtml(a.id)}" ${blocked || m.status === 'finalizada' ? 'disabled' : ''}>
-                  ${blocked ? 'Suspenso' : checked ? '✓ Presente' : 'Marcar'}
+                  ${blocked ? 'Suspenso' : checked ? ' Presente' : 'Marcar'}
                 </button>
               </div>
             `;
@@ -913,7 +913,7 @@
         <div class="card card-compact">
           <div class="card-header" style="margin-bottom:0.6rem;">
             <h3 class="card-title" style="font-size:0.95rem;">${renderTeamInlineHtml(state, teamName, { size: 'sm' })} <small class="text-muted">(${enrolledAthletes.length} convocados)</small></h3>
-            <button type="button" class="btn btn-xs btn-outline" data-select-valid="${side}" ${m.status === 'finalizada' ? 'disabled' : ''}>✓ Marcar Todos</button>
+            <button type="button" class="btn btn-xs btn-outline" data-select-valid="${side}" ${m.status === 'finalizada' ? 'disabled' : ''}> Marcar Todos</button>
           </div>
           ${statusBox}
           <div style="max-height:390px;overflow-y:auto;">${rows}</div>
@@ -932,7 +932,7 @@
           <strong>Chamada Oficial (${escapeHtml(m.modality)})</strong> — exibindo somente atletas convocados na modalidade (Art. 8º).
         </div>
         <button type="button" class="btn btn-success" id="btnConfirmChecklist" ${m.status === 'finalizada' ? 'disabled' : ''}>
-          ✓ Validar Chamada &amp; Iniciar Jogo
+           Validar Chamada &amp; Iniciar Jogo
         </button>
       </div>
     `;
@@ -1012,16 +1012,16 @@
       if (!hasCards) return '';
       if (isVolley) {
         return `
-          <button type="button" class="ref-qcard-btn yellow" data-qcard="${side}|cartao_amarelo" title="Art. 41º: Penalidade 1 — +1 ponto e direito ao saque para o adversário" ${isFinal ? 'disabled' : ''}>🟨 Amar. (+1)</button>
-          <button type="button" class="ref-qcard-btn red" data-qcard="${side}|cartao_vermelho" title="Art. 42º: Penalidade 2 — Expulsão do set atual (pode voltar no set seguinte)" ${isFinal ? 'disabled' : ''}>🟥 Verm. (Set)</button>
-          <button type="button" class="ref-qcard-btn av" data-qcard="${side}|cartao_av_juntos" title="Art. 43º: Expulsão — Fora da partida sem suspensão no próximo jogo" ${isFinal ? 'disabled' : ''}>🟨🟥 A+V Juntos (Jogo)</button>
-          <button type="button" class="ref-qcard-btn red" data-qcard="${side}|cartao_av_separados" title="Art. 44º: Desqualificação — Fora da partida + 1 jogo de suspensão" ${isFinal ? 'disabled' : ''}>🟨|🟥 A+V Sep. (+1j)</button>
+          <button type="button" class="ref-qcard-btn yellow" data-qcard="${side}|cartao_amarelo" title="Art. 41º: Penalidade 1 — +1 ponto e direito ao saque para o adversário" ${isFinal ? 'disabled' : ''}> Amar. (+1)</button>
+          <button type="button" class="ref-qcard-btn red" data-qcard="${side}|cartao_vermelho" title="Art. 42º: Penalidade 2 — Expulsão do set atual (pode voltar no set seguinte)" ${isFinal ? 'disabled' : ''}> Verm. (Set)</button>
+          <button type="button" class="ref-qcard-btn av" data-qcard="${side}|cartao_av_juntos" title="Art. 43º: Expulsão — Fora da partida sem suspensão no próximo jogo" ${isFinal ? 'disabled' : ''}> A+V Juntos (Jogo)</button>
+          <button type="button" class="ref-qcard-btn red" data-qcard="${side}|cartao_av_separados" title="Art. 44º: Desqualificação — Fora da partida + 1 jogo de suspensão" ${isFinal ? 'disabled' : ''}>| A+V Sep. (+1j)</button>
         `;
       }
       return `
-        <button type="button" class="ref-qcard-btn yellow" data-qcard="${side}|cartao_amarelo" ${isFinal ? 'disabled' : ''}>🟨 Amarelo</button>
-        ${cfg.hasBlueCard ? `<button type="button" class="ref-qcard-btn blue" data-qcard="${side}|cartao_azul" ${isFinal ? 'disabled' : ''}>🟦 Azul (2m)</button>` : ''}
-        <button type="button" class="ref-qcard-btn red" data-qcard="${side}|cartao_vermelho" ${isFinal ? 'disabled' : ''}>🟥 Vermelho</button>
+        <button type="button" class="ref-qcard-btn yellow" data-qcard="${side}|cartao_amarelo" ${isFinal ? 'disabled' : ''}> Amarelo</button>
+        ${cfg.hasBlueCard ? `<button type="button" class="ref-qcard-btn blue" data-qcard="${side}|cartao_azul" ${isFinal ? 'disabled' : ''}> Azul (2m)</button>` : ''}
+        <button type="button" class="ref-qcard-btn red" data-qcard="${side}|cartao_vermelho" ${isFinal ? 'disabled' : ''}> Vermelho</button>
       `;
     };
 
@@ -1034,7 +1034,7 @@
       ? (m.currentPeriod === 1 ? ' • FEMININO' : m.currentPeriod === 2 ? ' • MASCULINO' : (isVolley && m.currentPeriod === 3 ? ' • TIE-BREAK MISTO' : ''))
       : '';
     const periodBadgeLabel = isExtraPeriod
-      ? (m.modality === 'Queimada' ? '🔥 MORTE SÚBITA (3 MIN)' : m.modality === 'Basquetebol' ? '🔥 PRORROGAÇÃO (2 MIN)' : '🔥 TEMPO EXTRA')
+      ? (m.modality === 'Queimada' ? ' MORTE SÚBITA (3 MIN)' : m.modality === 'Basquetebol' ? ' PRORROGAÇÃO (2 MIN)' : ' TEMPO EXTRA')
       : `${m.currentPeriod}º ${periodUnit}${genderHint}`;
 
     // Acréscimos por tempo/set
@@ -1045,7 +1045,7 @@
       .filter(([, sec]) => Number(sec) > 0)
       .sort((a, b) => Number(a[0]) - Number(b[0]));
     const stopHistoryText = allStopEntries.length
-      ? '⏱️ Acréscimos registrados: ' + allStopEntries.map(([p, sec]) => `${p}º${isVolley ? ' Set' : 'T'} (+${Math.round(Number(sec) / 60)} min)`).join(' • ')
+      ? ' Acréscimos registrados: ' + allStopEntries.map(([p, sec]) => `${p}º${isVolley ? ' Set' : 'T'} (+${Math.round(Number(sec) / 60)} min)`).join(' • ')
       : '';
 
     // Pills de progresso de Tempos / Sets
@@ -1079,7 +1079,7 @@
         const isSD = i >= regKicks;
         const gLbl = altGender ? (i % 2 === 0 ? 'F' : 'M') : `${i + 1}`;
         if (k) {
-          dots.push(`<span class="penalty-dot ${k.scored ? 'goal' : 'miss'} ${isSD ? 'sudden' : ''}" title="${escapeHtml(`${i + 1}ª cobrança (${k.athleteName || 'Equipe'}): ${k.scored ? 'CONVERTIDO' : 'PERDIDO'}`)}">${k.scored ? '✓' : '✕'}</span>`);
+          dots.push(`<span class="penalty-dot ${k.scored ? 'goal' : 'miss'} ${isSD ? 'sudden' : ''}" title="${escapeHtml(`${i + 1}ª cobrança (${k.athleteName || 'Equipe'}): ${k.scored ? 'CONVERTIDO' : 'PERDIDO'}`)}">${k.scored ? '' : ''}</span>`);
         } else {
           dots.push(`<span class="penalty-dot ${isSD ? 'sudden' : ''}" title="${i + 1}ª cobrança (${altGender ? (i % 2 === 0 ? 'Feminino' : 'Masculino') : 'Pendente'})">${gLbl}</span>`);
         }
@@ -1146,7 +1146,7 @@
       const bg = isFem ? 'rgba(236,72,153,0.22)' : 'rgba(59,130,246,0.22)';
       const border = isFem ? 'rgba(244,114,182,0.55)' : 'rgba(96,165,250,0.55)';
       const color = isFem ? '#FBCFE8' : '#BFDBFE';
-      return `<div style="text-align:center;font-size:0.74rem;font-weight:800;padding:0.22rem 0.55rem;border-radius:999px;background:${bg};border:1px solid ${border};color:${color};">${isFem ? '♀ Cobrança da vez: FEMININO' : '♂ Cobrança da vez: MASCULINO'}</div>`;
+      return `<div style="text-align:center;font-size:0.74rem;font-weight:800;padding:0.22rem 0.55rem;border-radius:999px;background:${bg};border:1px solid ${border};color:${color};">${isFem ? ' Cobrança da vez: FEMININO' : ' Cobrança da vez: MASCULINO'}</div>`;
     };
 
     const penaltyPanelHtml = penActive && penEval ? `
@@ -1154,20 +1154,20 @@
         <div class="penalty-header">
           <div>
             <div style="font-weight:900;font-size:1.05rem;color:#FDE047;">
-              ${penCfg.icon} ${escapeHtml(penCfg.title.toUpperCase())} ${penEval.inSuddenDeath ? '• 🔥 COBRANÇAS ALTERNADAS' : ''}
+              ${penCfg.icon} ${escapeHtml(penCfg.title.toUpperCase())} ${penEval.inSuddenDeath ? '• COBRANÇAS ALTERNADAS' : ''}
             </div>
             <div style="font-size:0.76rem;color:#CBD5E1;margin-top:0.15rem;">${escapeHtml(penCfg.ruleText)}</div>
           </div>
           <div class="flex-row" style="gap:0.4rem;">
             ${(penEval.takenA > 0 || penEval.takenB > 0) && !isFinal ? `<button type="button" class="btn btn-xs btn-outline" style="background:rgba(255,255,255,0.1);color:#fff;" id="btnUndoPenalty">↩ Desfazer Última</button>` : ''}
-            ${!isFinal ? `<button type="button" class="btn btn-xs btn-outline" style="background:rgba(255,255,255,0.08);color:#FCA5A5;border-color:rgba(248,113,113,0.4);" id="btnClosePenaltyMode">✕ Fechar Pênaltis</button>` : ''}
+            ${!isFinal ? `<button type="button" class="btn btn-xs btn-outline" style="background:rgba(255,255,255,0.08);color:#FCA5A5;border-color:rgba(248,113,113,0.4);" id="btnClosePenaltyMode">${window.JIPIcons?JIPIcons.svg('close',15):''} Fechar Pênaltis</button>` : ''}
           </div>
         </div>
 
         ${penEval.winner ? `
           <div class="alert alert-success" style="margin-bottom:0.8rem;font-size:0.88rem;padding:0.6rem 0.85rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
-            <span>🏆 <strong>VENCEDOR NOS ${escapeHtml(penCfg.shortLabel.toUpperCase())}: ${escapeHtml(formatTeamLabel(state, penEval.winner))} (${penEval.goalsA} × ${penEval.goalsB})!</strong></span>
-            ${!isFinal ? `<button type="button" class="btn btn-xs btn-primary" id="btnGoCloseAfterPen">✍️ Ir para Assinaturas &amp; Encerrar</button>` : ''}
+            <span>${window.JIPIcons?JIPIcons.svg('trophy',15):''} <strong>VENCEDOR NOS ${escapeHtml(penCfg.shortLabel.toUpperCase())}: ${escapeHtml(formatTeamLabel(state, penEval.winner))} (${penEval.goalsA} × ${penEval.goalsB})!</strong></span>
+            ${!isFinal ? `<button type="button" class="btn btn-xs btn-primary" id="btnGoCloseAfterPen">${window.JIPIcons?JIPIcons.svg('pen',15):''} Ir para Assinaturas &amp; Encerrar</button>` : ''}
           </div>
         ` : ''}
 
@@ -1181,8 +1181,8 @@
               ${penaltyKickerOpts(m.teamA, m.presentA, penEval.kicksA, penEval.nextGenderA)}
             </select>
             <div class="flex-row" style="gap:0.45rem;">
-              <button type="button" class="btn btn-sm btn-success" style="flex:1;" data-pen-kick="A|1" ${isFinal || penEval.winner ? 'disabled' : ''}>✅ Converteu</button>
-              <button type="button" class="btn btn-sm btn-danger" style="flex:1;" data-pen-kick="A|0" ${isFinal || penEval.winner ? 'disabled' : ''}>❌ Perdeu</button>
+              <button type="button" class="btn btn-sm btn-success" style="flex:1;" data-pen-kick="A|1" ${isFinal || penEval.winner ? 'disabled' : ''}> Converteu</button>
+              <button type="button" class="btn btn-sm btn-danger" style="flex:1;" data-pen-kick="A|0" ${isFinal || penEval.winner ? 'disabled' : ''}> Perdeu</button>
             </div>
           </div>
 
@@ -1201,8 +1201,8 @@
               ${penaltyKickerOpts(m.teamB, m.presentB, penEval.kicksB, penEval.nextGenderB)}
             </select>
             <div class="flex-row" style="gap:0.45rem;">
-              <button type="button" class="btn btn-sm btn-success" style="flex:1;" data-pen-kick="B|1" ${isFinal || penEval.winner ? 'disabled' : ''}>✅ Converteu</button>
-              <button type="button" class="btn btn-sm btn-danger" style="flex:1;" data-pen-kick="B|0" ${isFinal || penEval.winner ? 'disabled' : ''}>❌ Perdeu</button>
+              <button type="button" class="btn btn-sm btn-success" style="flex:1;" data-pen-kick="B|1" ${isFinal || penEval.winner ? 'disabled' : ''}> Converteu</button>
+              <button type="button" class="btn btn-sm btn-danger" style="flex:1;" data-pen-kick="B|0" ${isFinal || penEval.winner ? 'disabled' : ''}> Perdeu</button>
             </div>
           </div>
         </div>
@@ -1212,15 +1212,15 @@
     content.innerHTML = `
       <section class="ref-scoreboard">
         <div class="flex-between" style="margin-bottom:0.55rem;flex-wrap:wrap;gap:0.4rem;">
-          <span class="chip ${m.status === 'ao_vivo' ? 'chip-live' : 'chip-sched'}">${m.status === 'ao_vivo' ? '● AO VIVO' : '🕒 ' + escapeHtml(m.status.toUpperCase())} • ${escapeHtml(m.modality.toUpperCase())}</span>
+          <span class="chip ${m.status === 'ao_vivo' ? 'chip-live' : 'chip-sched'}">${m.status === 'ao_vivo' ? '● AO VIVO' : ' ' + escapeHtml(m.status.toUpperCase())} • ${escapeHtml(m.modality.toUpperCase())}</span>
           <div class="flex-row" style="gap:0.5rem;align-items:center;">
             ${isIndividualAutoScore ? `
               <span class="btn btn-xs btn-outline" id="badgeIndividualAutoScore" style="cursor:default;background:rgba(56,189,248,0.16);color:#BAE6FD;border-color:rgba(56,189,248,0.42);" title="Modalidade sem seletor de marcador: os pontos são registrados diretamente para o aluno/equipe com 1 toque.">
-                ⚡ ${isSinglePlayerMod ? 'Pontuação automática (Individual)' : 'Pontuação direta (Sem seletor)'}
+                 ${isSinglePlayerMod ? 'Pontuação automática (Individual)' : 'Pontuação direta (Sem seletor)'}
               </span>
             ` : `
               <button type="button" class="btn btn-xs btn-outline" id="btnToggleAutoScorer" style="background:${autoAskScorer ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.08)'};color:${autoAskScorer ? '#A7F3D0' : '#CBD5E1'};border-color:${autoAskScorer ? 'rgba(52,211,153,0.55)' : 'rgba(255,255,255,0.22)'};" title="Quando ativado, ao tocar em +1 Gol/Ponto abre automaticamente a tela para escolher o atleta">
-                👤 Autor automático: <strong>${autoAskScorer ? 'SIM' : 'NÃO'}</strong>
+                 Autor automático: <strong>${autoAskScorer ? 'SIM' : 'NÃO'}</strong>
               </button>
             `}
             <span style="font-size:0.82rem;color:#93C5FD;font-weight:700;">${escapeHtml(m.venue)} • ${escapeHtml(m.phase)}</span>
@@ -1234,21 +1234,21 @@
 
         <div class="ref-clock-row">
           <div class="ref-clock-display" id="refClockDigits" style="margin:0;">${formatClock(m.clockSeconds)}</div>
-          ${curStopMin > 0 ? `<span class="ref-stoppage-badge" title="Acréscimo aplicado neste ${isVolley ? 'set' : 'tempo'}">⏱️ +${curStopMin} MIN ACRÉSCIMO</span>` : ''}
+          ${curStopMin > 0 ? `<span class="ref-stoppage-badge" title="Acréscimo aplicado neste ${isVolley ? 'set' : 'tempo'}"> +${curStopMin} MIN ACRÉSCIMO</span>` : ''}
         </div>
         ${stopHistoryText ? `<div class="ref-stoppage-history">${escapeHtml(stopHistoryText)}</div>` : '<div style="height:0.35rem;"></div>'}
-        ${m.modality === 'Queimada' ? '<div class="ref-stoppage-history" style="color:#FDE68A;">🔥 Art. 149º: toque em <strong>+1 QUEIMOU ADV.</strong> na equipe que queimou um adversário (vence quem mantiver mais atletas em quadra).</div>' : ''}
-        ${isTableTennis ? '<div class="ref-stoppage-history" style="color:#BAE6FD;">🏓 Art. 90º: melhor de <strong>3 sets de 11 pontos</strong> (vantagem mín. de 2 pontos; saque alternado a cada 2 pontos).</div>' : ''}
+        ${m.modality === 'Queimada' ? '<div class="ref-stoppage-history" style="color:#FDE68A;"> Art. 149º: toque em <strong>+1 QUEIMOU ADV.</strong> na equipe que queimou um adversário (vence quem mantiver mais atletas em quadra).</div>' : ''}
+        ${isTableTennis ? '<div class="ref-stoppage-history" style="color:#BAE6FD;"> Art. 90º: melhor de <strong>3 sets de 11 pontos</strong> (vantagem mín. de 2 pontos; saque alternado a cada 2 pontos).</div>' : ''}
 
         <div class="touch-actions" style="margin-bottom:1rem;">
           <button type="button" class="btn ${m.clockRunning ? 'btn-warning' : 'btn-success'} btn-lg" id="btnToggleClock" ${isFinal ? 'disabled' : ''}>
-            ${m.clockRunning ? '⏸ Pausar Cronômetro' : '▶ Iniciar Cronômetro'}
+            ${m.clockRunning ? ' Pausar Cronômetro' : '▶ Iniciar Cronômetro'}
           </button>
           <button type="button" class="btn btn-outline" style="background:rgba(245,158,11,0.18);color:#FDE68A;border-color:rgba(251,191,36,0.5);" id="btnAddStoppage" ${isFinal ? 'disabled' : ''}>+1 Min Acréscimo${curStopMin > 0 ? ` (+${curStopMin})` : ''}</button>
           ${curStopMin > 0 ? `<button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.08);color:#CBD5E1;" id="btnSubStoppage" title="Desfazer 1 minuto de acréscimo" ${isFinal ? 'disabled' : ''}>-1 Min</button>` : ''}
-          <button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.1);color:#fff;" id="btnNextPeriod" ${isFinal ? 'disabled' : ''}>⏭ Próximo ${isSetBased ? 'Set' : 'Período'}</button>
+          <button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.1);color:#fff;" id="btnNextPeriod" ${isFinal ? 'disabled' : ''}> Próximo ${isSetBased ? 'Set' : 'Período'}</button>
           ${penCfg.enabled ? `<button type="button" class="btn ${penActive || isKnockoutTied ? 'btn-warning' : 'btn-outline'}" style="${penActive || isKnockoutTied ? '' : 'background:rgba(255,255,255,0.1);color:#fff;'}" id="btnTogglePenalties" ${isFinal ? 'disabled' : ''}>${escapeHtml(penCfg.btnLabel)}</button>` : ''}
-          <button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.1);color:#fff;" id="btnWhistle">📯 Apito</button>
+          <button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.1);color:#fff;" id="btnWhistle">${window.JIPIcons?JIPIcons.svg('info',15):''} Apito</button>
         </div>
 
         <div class="ref-teams-grid">
@@ -1262,7 +1262,7 @@
               <div style="text-align:left;">
                 <div style="font-size:1.25rem;font-weight:900;color:#93C5FD;line-height:1.1;">${escapeHtml(m.teamA)}</div>
                 ${pA && pA.teamName ? `<div style="font-size:0.9rem;font-weight:800;color:#E2E8F0;margin-top:0.15rem;">${escapeHtml(pA.teamName)} ${pA.code ? `<span style="opacity:0.75;font-size:0.74rem;">(${escapeHtml(pA.code)})</span>` : ''}</div>` : ''}
-                ${autoAthA ? `<div style="font-size:0.76rem;font-weight:700;color:#A7F3D0;margin-top:0.2rem;">👤 #${escapeHtml(autoAthA.number)} ${escapeHtml(autoAthA.fullName)}</div>` : ''}
+                ${autoAthA ? `<div style="font-size:0.76rem;font-weight:700;color:#A7F3D0;margin-top:0.2rem;">${window.JIPIcons?JIPIcons.svg('user',15):''} #${escapeHtml(autoAthA.number)} ${escapeHtml(autoAthA.fullName)}</div>` : ''}
               </div>
             </div>
             <div class="ref-score-num">${isSetBased ? curPeriodObj.scoreA : m.scoreA}</div>
@@ -1279,7 +1279,7 @@
               <div style="text-align:left;">
                 <div style="font-size:1.25rem;font-weight:900;color:#FDE047;line-height:1.1;">${escapeHtml(m.teamB)}</div>
                 ${pB && pB.teamName ? `<div style="font-size:0.9rem;font-weight:800;color:#E2E8F0;margin-top:0.15rem;">${escapeHtml(pB.teamName)} ${pB.code ? `<span style="opacity:0.75;font-size:0.74rem;">(${escapeHtml(pB.code)})</span>` : ''}</div>` : ''}
-                ${autoAthB ? `<div style="font-size:0.76rem;font-weight:700;color:#A7F3D0;margin-top:0.2rem;">👤 #${escapeHtml(autoAthB.number)} ${escapeHtml(autoAthB.fullName)}</div>` : ''}
+                ${autoAthB ? `<div style="font-size:0.76rem;font-weight:700;color:#A7F3D0;margin-top:0.2rem;">${window.JIPIcons?JIPIcons.svg('user',15):''} #${escapeHtml(autoAthB.number)} ${escapeHtml(autoAthB.fullName)}</div>` : ''}
               </div>
             </div>
             <div class="ref-score-num">${isSetBased ? curPeriodObj.scoreB : m.scoreB}</div>
@@ -1295,8 +1295,8 @@
 
         ${isSetBased && !isFinal ? `
           <div class="touch-actions" style="border-top:1px solid rgba(255,255,255,0.14);padding-top:0.85rem;">
-            <button type="button" class="btn btn-warning" id="btnCloseSetA">🏆 Fechar ${m.currentPeriod}º Set para ${escapeHtml(m.teamA)}</button>
-            <button type="button" class="btn btn-warning" id="btnCloseSetB">🏆 Fechar ${m.currentPeriod}º Set para ${escapeHtml(m.teamB)}</button>
+            <button type="button" class="btn btn-warning" id="btnCloseSetA">${window.JIPIcons?JIPIcons.svg('trophy',15):''} Fechar ${m.currentPeriod}º Set para ${escapeHtml(m.teamA)}</button>
+            <button type="button" class="btn btn-warning" id="btnCloseSetB">${window.JIPIcons?JIPIcons.svg('trophy',15):''} Fechar ${m.currentPeriod}º Set para ${escapeHtml(m.teamB)}</button>
           </div>
         ` : ''}
       </section>
@@ -1322,7 +1322,7 @@
           const cardRuleTip = !hasCards
             ? 'Modalidade sem cartões esportivos no Regulamento — ocorrências disciplinares devem ser registradas em Observações para a Comissão (Art. 33º).'
             : m.modality === 'Voleibol'
-              ? 'Arts. 40º–44º: 1) Advertência verbal (s/ sanção) → 2) 🟨 Amarelo (+1 pt e saque adv.) → 3) 🟥 Vermelho (fora do set) → 4) 🟨🟥 A+V Juntos (fora do jogo) → 5) 🟨|🟥 A+V Separados (jogo + 1 jogo susp.).'
+              ? 'Arts. 40º–44º: 1) Advertência verbal (s/ sanção) → 2) Amarelo (+1 pt e saque adv.) → 3) Vermelho (fora do set) → 4) A+V Juntos (fora do jogo) → 5) | A+V Separados (jogo + 1 jogo susp.).'
               : cfg.hasBlueCard
                 ? 'Art. 73º: Azul = 2:00 min; Vermelho = 3:00 min (ou 1 gol) + 1 jogo susp.'
                 : cfg.redCardRecoverySeconds
@@ -1331,27 +1331,27 @@
           return `
             <div class="card">
               <div class="card-header">
-                <h3 class="card-title">${hasCards ? '🟨🟥 Cartões desta Partida' : '📋 Disciplina &amp; Conduta (Art. 33º)'}</h3>
+                <h3 class="card-title">${hasCards ? ' Cartões desta Partida' : ' Disciplina &amp; Conduta (Art. 33º)'}</h3>
                 <span class="chip ${cards.length ? 'chip-susp' : 'chip-done'}">${hasCards ? `${cards.length} cartão(ões)` : 'Sem cartões'}</span>
               </div>
               <div style="max-height:190px;overflow-y:auto;">
                 ${cards.length ? cards.map((c) => {
                   const lbl = c.type === 'cartao_amarelo'
-                    ? (isVolley ? '🟨 Amarelo (+1 pt)' : '🟨 Amarelo')
+                    ? (isVolley ? ' Amarelo (+1 pt)' : ' Amarelo')
                     : c.type === 'cartao_vermelho'
-                      ? (isVolley ? '🟥 Vermelho (Set)' : '🟥 Vermelho')
+                      ? (isVolley ? ' Vermelho (Set)' : ' Vermelho')
                       : c.type === 'cartao_av_juntos'
-                        ? '🟨🟥 A+V Juntos'
+                        ? ' A+V Juntos'
                         : c.type === 'cartao_av_separados'
-                          ? '🟨|🟥 A+V Sep. (+1j)'
-                          : '🟦 Azul (2m)';
+                          ? '| A+V Sep. (+1j)'
+                          : ' Azul (2m)';
                   return `
                     <div style="padding:0.42rem 0;border-bottom:1px solid var(--border);font-size:0.82rem;">
                       <div><strong class="text-mono">[${escapeHtml(c.minute)}]</strong> <strong>${lbl}</strong> • <strong>${escapeHtml(c.team)}</strong> — ${escapeHtml(c.athleteName || '')}</div>
                       ${c.note ? `<div class="text-muted" style="font-size:0.75rem;">${escapeHtml(c.note)}</div>` : ''}
                     </div>
                   `;
-                }).join('') : `<div class="text-muted" style="font-size:0.84rem;">${hasCards ? '✓ Fair Play — nenhum cartão aplicado nesta partida.' : '✓ Modalidade sem cartões esportivos (eventuais ocorrências devem constar nas Observações ao encerrar).'}</div>`}
+                }).join('') : `<div class="text-muted" style="font-size:0.84rem;">${hasCards ? ' Fair Play — nenhum cartão aplicado nesta partida.' : ' Modalidade sem cartões esportivos (eventuais ocorrências devem constar nas Observações ao encerrar).'}</div>`}
               </div>
               <div class="text-muted mt-1" style="font-size:0.74rem;border-top:1px dashed var(--border);padding-top:0.4rem;">${cardRuleTip}</div>
             </div>
@@ -1395,8 +1395,8 @@
         note: `Acréscimo sinalizado pela arbitragem (${m.currentPeriod}º ${isVolley ? 'Set' : 'Tempo'})`
       });
       await window.JIPDB.saveState('STOPPAGE_ADD');
-      await syncToTelao(m, { kind: 'info', title: `⏱️ +${totMin} MIN ACRÉSCIMO`, subtitle: `${m.currentPeriod}º ${isVolley ? 'Set' : 'Tempo'} • ${m.teamA} × ${m.teamB}` });
-      toast(`⏱️ Acréscimo registrado: +${totMin} min no ${m.currentPeriod}º ${isVolley ? 'Set' : 'Tempo'}.`, 'warn');
+      await syncToTelao(m, { kind: 'info', title: ` +${totMin} MIN ACRÉSCIMO`, subtitle: `${m.currentPeriod}º ${isVolley ? 'Set' : 'Tempo'} • ${m.teamA} × ${m.teamB}` });
+      toast(` Acréscimo registrado: +${totMin} min no ${m.currentPeriod}º ${isVolley ? 'Set' : 'Tempo'}.`, 'warn');
       renderScoreboard(m, state, cfg);
     });
 
@@ -1533,15 +1533,15 @@
         else window.JIPAudio.buzzer();
 
         const popup = ev.winner
-          ? { kind: 'goal', sound: 'goal', title: `🏆 ${ev.winner} VENCE NOS ${penCfg.shortLabel.toUpperCase()}!`, subtitle: `${m.teamA} ${ev.goalsA} × ${ev.goalsB} ${m.teamB}` }
+          ? { kind: 'goal', sound: 'goal', title: ` ${ev.winner} VENCE NOS ${penCfg.shortLabel.toUpperCase()}!`, subtitle: `${m.teamA} ${ev.goalsA} × ${ev.goalsB} ${m.teamB}` }
           : scored
-            ? { kind: 'goal', sound: 'goal', title: `✅ ${penCfg.shortLabel.toUpperCase()} CONVERTIDO!`, subtitle: `${teamName}${ath ? ` — #${ath.number} ${ath.backName}` : ''} (${ev.goalsA}×${ev.goalsB})` }
-            : { kind: 'red', sound: 'buzzer', title: `❌ PERDEU / DEFENDEU!`, subtitle: `${teamName}${ath ? ` — #${ath.number} ${ath.backName}` : ''} (${ev.goalsA}×${ev.goalsB})` };
+            ? { kind: 'goal', sound: 'goal', title: ` ${penCfg.shortLabel.toUpperCase()} CONVERTIDO!`, subtitle: `${teamName}${ath ? ` — #${ath.number} ${ath.backName}` : ''} (${ev.goalsA}×${ev.goalsB})` }
+            : { kind: 'red', sound: 'buzzer', title: ` PERDEU / DEFENDEU!`, subtitle: `${teamName}${ath ? ` — #${ath.number} ${ath.backName}` : ''} (${ev.goalsA}×${ev.goalsB})` };
 
         await window.JIPDB.saveState('PENALTIES_KICK');
         await syncToTelao(m, popup);
         if (ev.winner) {
-          toast(`🏆 ${formatTeamLabel(state, ev.winner)} venceu nos ${penCfg.shortLabel} (${ev.goalsA} × ${ev.goalsB})!`, 'success');
+          toast(` ${formatTeamLabel(state, ev.winner)} venceu nos ${penCfg.shortLabel} (${ev.goalsA} × ${ev.goalsB})!`, 'success');
         }
         renderScoreboard(m, state, cfg);
       });
@@ -1757,14 +1757,14 @@
         </div>
 
         <div class="field mb-2" style="background:linear-gradient(135deg,#FFFBEB,#FEF3C7);border:1.5px solid #F59E0B;border-radius:12px;padding:0.75rem 0.9rem;">
-          <label for="closeMvpSelect" style="color:#92400E;font-weight:800;">⭐ Destaque da Partida (MVP — Opcional)</label>
+          <label for="closeMvpSelect" style="color:#92400E;font-weight:800;">${window.JIPIcons?JIPIcons.svg('sparkles',15):''} Destaque da Partida (MVP — Opcional)</label>
           <select id="closeMvpSelect" class="select" ${isFinal ? 'disabled' : ''}>
             <option value="">— Opcional (não indicar destaque nesta partida) —</option>
             ${buildMvpOptGroup(m.teamA)}
             ${buildMvpOptGroup(m.teamB)}
           </select>
           <small style="font-size:0.74rem;color:#92400E;margin-top:0.25rem;display:block;">
-            O atleta indicado soma automaticamente 1 voto no ranking de <strong>⭐ Destaques (MVP)</strong> na aba <strong>Score</strong>.
+            O atleta indicado soma automaticamente 1 voto no ranking de <strong>${window.JIPIcons?JIPIcons.svg('sparkles',15):''} Destaques (MVP)</strong> na aba <strong>Score</strong>.
           </small>
         </div>
 
@@ -1777,14 +1777,14 @@
       <div class="grid-2 mb-2">
         <div class="card">
           <div class="flex-between mb-2">
-            <strong>✍️ Assinatura Digital — Capitão ${escapeHtml(formatTeamLabel(state, m.teamA))}</strong>
+            <strong>${window.JIPIcons?JIPIcons.svg('pen',15):''} Assinatura Digital — Capitão ${escapeHtml(formatTeamLabel(state, m.teamA))}</strong>
             <button type="button" class="btn btn-sm btn-outline" id="clearSigA" ${isFinal ? 'disabled' : ''}>Limpar</button>
           </div>
           <canvas id="canvasSigA" class="sig-canvas"></canvas>
         </div>
         <div class="card">
           <div class="flex-between mb-2">
-            <strong>✍️ Assinatura Digital — Capitão ${escapeHtml(formatTeamLabel(state, m.teamB))}</strong>
+            <strong>${window.JIPIcons?JIPIcons.svg('pen',15):''} Assinatura Digital — Capitão ${escapeHtml(formatTeamLabel(state, m.teamB))}</strong>
             <button type="button" class="btn btn-sm btn-outline" id="clearSigB" ${isFinal ? 'disabled' : ''}>Limpar</button>
           </div>
           <canvas id="canvasSigB" class="sig-canvas"></canvas>
@@ -1807,11 +1807,11 @@
             <div class="flex-row" style="gap:0.5rem;flex-wrap:wrap;">
               ${isFinal && nextM ? `
                 <button type="button" class="btn btn-primary btn-lg" id="btnOpenNextArenaClose">
-                  ⏭️ Abrir Próximo Jogo (${escapeHtml(nextM.id)})
+                   Abrir Próximo Jogo (${escapeHtml(nextM.id)})
                 </button>
               ` : ''}
               <button type="button" class="btn btn-success btn-lg" id="btnFinalizeMatch" ${isFinal ? 'disabled' : ''}>
-                🔒 Encerrar Partida &amp; Salvar Súmula
+                 Encerrar Partida &amp; Salvar Súmula
               </button>
             </div>
           </div>
@@ -1888,11 +1888,11 @@
         ? evaluatePenaltyShootout(m.penalties, m.teamA, m.teamB, m.modality)
         : null;
 
-      let winnerText = '🤝 Empate Oficial';
-      if (m.woWinner) winnerText = `⚖️ ${formatTeamLabel(state, m.woWinner, { short: true })} (W.O.)`;
-      else if (Number(m.scoreA) > Number(m.scoreB)) winnerText = `🏆 ${formatTeamLabel(state, m.teamA, { short: true })}`;
-      else if (Number(m.scoreB) > Number(m.scoreA)) winnerText = `🏆 ${formatTeamLabel(state, m.teamB, { short: true })}`;
-      else if (penEval && penEval.winner) winnerText = `🏆 ${formatTeamLabel(state, penEval.winner, { short: true })} (${penEval.cfg.shortLabel}: ${penEval.goalsA}×${penEval.goalsB})`;
+      let winnerText = ' Empate Oficial';
+      if (m.woWinner) winnerText = ` ${formatTeamLabel(state, m.woWinner, { short: true })} (W.O.)`;
+      else if (Number(m.scoreA) > Number(m.scoreB)) winnerText = ` ${formatTeamLabel(state, m.teamA, { short: true })}`;
+      else if (Number(m.scoreB) > Number(m.scoreA)) winnerText = ` ${formatTeamLabel(state, m.teamB, { short: true })}`;
+      else if (penEval && penEval.winner) winnerText = ` ${formatTeamLabel(state, penEval.winner, { short: true })} (${penEval.cfg.shortLabel}: ${penEval.goalsA}×${penEval.goalsB})`;
 
       const ps = (m.periodScores && m.periodScores.length) ? m.periodScores : [{ period: 1, scoreA: m.scoreA, scoreB: m.scoreB }];
       const stopMap = m.stoppageByPeriod || {};
@@ -1901,11 +1901,11 @@
       const scoreEvents = (m.events || []).filter((ev) => ev && !String(ev.type || '').startsWith('cartao_') && ev.type !== 'acrescimo' && ev.type !== 'penalti_gol' && ev.type !== 'penalti_perdido' && Number(ev.points || 0) > 0);
       const cardEvents = (m.events || []).filter((ev) => ev && String(ev.type || '').startsWith('cartao_'));
 
-      const cardBadge = (t) => t === 'cartao_amarelo' ? '🟨 Amarelo' : t === 'cartao_azul' ? '🟦 Azul (2m)' : t === 'cartao_vermelho' ? '🟥 Vermelho' : t === 'cartao_av_juntos' ? '🟨🟥 A+V Juntos' : '🟨|🟥 A+V Sep.';
+      const cardBadge = (t) => t === 'cartao_amarelo' ? ' Amarelo' : t === 'cartao_azul' ? ' Azul (2m)' : t === 'cartao_vermelho' ? ' Vermelho' : t === 'cartao_av_juntos' ? ' A+V Juntos' : '| A+V Sep.';
 
       const subEl = document.getElementById('finalizeConfirmSub');
       const bodyEl = document.getElementById('finalizeConfirmBody');
-      if (subEl) subEl.textContent = `${m.id} • ${m.modality} (${m.phase}) • 📍 ${m.venue} • ${m.day} às ${m.time}`;
+      if (subEl) subEl.textContent = `${m.id} • ${m.modality} (${m.phase}) • ${m.venue} • ${m.day} às ${m.time}`;
       if (bodyEl) {
         bodyEl.innerHTML = `
           <div class="match-versus mb-2" style="padding:0.9rem;background:var(--surface-alt);border-radius:12px;">
@@ -1919,12 +1919,12 @@
 
           <div class="alert alert-success mb-2" style="padding:0.55rem 0.85rem;font-size:0.86rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.4rem;">
             <span><strong>Resultado Oficial:</strong> ${escapeHtml(winnerText)}</span>
-            <span class="chip">👥 Chamada: ${(m.presentA || []).length} × ${(m.presentB || []).length} atletas</span>
+            <span class="chip">${window.JIPIcons?JIPIcons.svg('users',15):''} Chamada: ${(m.presentA || []).length} × ${(m.presentB || []).length} atletas</span>
           </div>
 
           ${(sigAEmpty || sigBEmpty) ? `
             <div class="alert alert-warn mb-2" style="padding:0.5rem 0.8rem;font-size:0.8rem;">
-              ⚠️ <strong>Atenção:</strong> ${sigAEmpty && sigBEmpty ? 'as assinaturas dos dois capitães estão em branco' : `a assinatura do capitão de ${escapeHtml(sigAEmpty ? m.teamA : m.teamB)} está em branco`}. Você pode voltar para coletar ou confirmar assim mesmo.
+              ${window.JIPIcons?JIPIcons.svg('alert',15):''} <strong>Atenção:</strong> ${sigAEmpty && sigBEmpty ? 'as assinaturas dos dois capitães estão em branco' : `a assinatura do capitão de ${escapeHtml(sigAEmpty ? m.teamA : m.teamB)} está em branco`}. Você pode voltar para coletar ou confirmar assim mesmo.
             </div>
           ` : ''}
 
@@ -1944,26 +1944,26 @@
 
           <div class="grid-2 mb-2">
             <div class="card card-compact" style="margin:0;">
-              <div style="font-weight:800;font-size:0.82rem;color:var(--navy-900);margin-bottom:0.4rem;">⚽ Pontuações Registradas (${scoreEvents.length})</div>
+              <div style="font-weight:800;font-size:0.82rem;color:var(--navy-900);margin-bottom:0.4rem;">${window.JIPIcons?JIPIcons.svg('futebol',15):''} Pontuações Registradas (${scoreEvents.length})</div>
               <div style="max-height:130px;overflow-y:auto;font-size:0.78rem;">
                 ${scoreEvents.length ? scoreEvents.map((ev) => `<div style="padding:0.2rem 0;border-bottom:1px solid var(--border);"><strong class="text-mono">[${escapeHtml(ev.minute)}]</strong> <strong>${escapeHtml(ev.team)}</strong> — ${escapeHtml(ev.athleteName || 'Equipe')} (+${ev.points})</div>`).join('') : '<span class="text-muted">Nenhum lance individual registrado.</span>'}
               </div>
             </div>
             <div class="card card-compact" style="margin:0;">
-              <div style="font-weight:800;font-size:0.82rem;color:var(--navy-900);margin-bottom:0.4rem;">🟨🟥 Cartões &amp; Disciplina (${cardEvents.length})</div>
+              <div style="font-weight:800;font-size:0.82rem;color:var(--navy-900);margin-bottom:0.4rem;">${window.JIPIcons?JIPIcons.svg('card_yellow',15):''}${window.JIPIcons?JIPIcons.svg('card_red',15):''} Cartões &amp; Disciplina (${cardEvents.length})</div>
               <div style="max-height:130px;overflow-y:auto;font-size:0.78rem;">
-                ${cardEvents.length ? cardEvents.map((c) => `<div style="padding:0.2rem 0;border-bottom:1px solid var(--border);"><strong class="text-mono">[${escapeHtml(c.minute)}]</strong> ${cardBadge(c.type)} • <strong>${escapeHtml(c.team)}</strong> (${escapeHtml(c.athleteName || '—')})</div>`).join('') : '<span style="color:var(--emerald-600);font-weight:700;">✓ Fair Play — 0 cartões aplicados.</span>'}
+                ${cardEvents.length ? cardEvents.map((c) => `<div style="padding:0.2rem 0;border-bottom:1px solid var(--border);"><strong class="text-mono">[${escapeHtml(c.minute)}]</strong> ${cardBadge(c.type)} • <strong>${escapeHtml(c.team)}</strong> (${escapeHtml(c.athleteName || '—')})</div>`).join('') : '<span style="color:var(--emerald-600);font-weight:700;"> Fair Play — 0 cartões aplicados.</span>'}
               </div>
             </div>
           </div>
 
           <div class="card card-compact" style="margin:0;background:var(--surface-alt);font-size:0.8rem;">
             <div style="display:flex;flex-wrap:wrap;gap:0.5rem 1rem;margin-bottom:0.4rem;">
-              <span><strong>⭐ Destaque (MVP):</strong> ${mvpAth ? `#${escapeHtml(mvpAth.number)} ${escapeHtml(mvpAth.fullName)} (${escapeHtml(mvpAth.className)})` : '<span class="text-muted">Não indicado</span>'}</span>
-              <span><strong>✍️ Assinatura ${escapeHtml(m.teamA)}:</strong> ${sigAEmpty ? '<span style="color:#B45309;font-weight:700;">Em branco</span>' : '<span style="color:var(--emerald-600);font-weight:700;">✓ Assinada</span>'}</span>
-              <span><strong>✍️ Assinatura ${escapeHtml(m.teamB)}:</strong> ${sigBEmpty ? '<span style="color:#B45309;font-weight:700;">Em branco</span>' : '<span style="color:var(--emerald-600);font-weight:700;">✓ Assinada</span>'}</span>
+              <span><strong> Destaque (MVP):</strong> ${mvpAth ? `#${escapeHtml(mvpAth.number)} ${escapeHtml(mvpAth.fullName)} (${escapeHtml(mvpAth.className)})` : '<span class="text-muted">Não indicado</span>'}</span>
+              <span><strong> Assinatura ${escapeHtml(m.teamA)}:</strong> ${sigAEmpty ? '<span style="color:#B45309;font-weight:700;">Em branco</span>' : '<span style="color:var(--emerald-600);font-weight:700;"> Assinada</span>'}</span>
+              <span><strong> Assinatura ${escapeHtml(m.teamB)}:</strong> ${sigBEmpty ? '<span style="color:#B45309;font-weight:700;">Em branco</span>' : '<span style="color:var(--emerald-600);font-weight:700;"> Assinada</span>'}</span>
             </div>
-            <div><strong>📝 Observações:</strong> ${escapeHtml(obsDraft || 'Sem observações adicionais.')}</div>
+            <div><strong> Observações:</strong> ${escapeHtml(obsDraft || 'Sem observações adicionais.')}</div>
           </div>
         `;
       }

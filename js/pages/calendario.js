@@ -79,14 +79,14 @@
         const cellMatches = filtered.filter((m) => m.day === day.key && normalizeTimeString(m.time, m.time) === slot);
         const cardsHtml = cellMatches.map((m) => {
           const stClass = m.status === 'ao_vivo' ? 'live' : m.status === 'finalizada' ? 'finalizada' : '';
-          const statusLbl = m.status === 'ao_vivo' ? '● AO VIVO' : m.status === 'finalizada' ? `✓ ${m.scoreA}×${m.scoreB}` : 'Agendado';
+          const statusLbl = m.status === 'ao_vivo' ? '● AO VIVO' : m.status === 'finalizada' ? ` ${m.scoreA}×${m.scoreB}` : 'Agendado';
           const lblA = formatTeamLabel(state, m.teamA, { short: true });
           const lblB = formatTeamLabel(state, m.teamB, { short: true });
           return `
             <div class="cal-event ${stClass}" draggable="false" style="cursor:pointer;" data-match-id="${escapeHtml(m.id)}">
               <div class="cal-event-title">${escapeHtml(lblA)} × ${escapeHtml(lblB)}</div>
               <div class="cal-event-meta"><strong>${escapeHtml(m.modality)}</strong> • ${escapeHtml(m.venue)}</div>
-              <div class="cal-event-meta">🕒 ${escapeHtml(m.time)} • ${escapeHtml(m.phase)} • <strong>${statusLbl}</strong></div>
+              <div class="cal-event-meta">${window.JIPIcons?JIPIcons.svg('clock',15):''} ${escapeHtml(m.time)} • ${escapeHtml(m.phase)} • <strong>${statusLbl}</strong></div>
             </div>
           `;
         }).join('');
@@ -113,8 +113,8 @@
     const statusChip = m.status === 'ao_vivo'
       ? '<span class="chip chip-live">● AO VIVO</span>'
       : m.status === 'finalizada'
-        ? '<span class="chip chip-done">✓ Finalizada</span>'
-        : '<span class="chip chip-sched">🕒 Agendada</span>';
+        ? '<span class="chip chip-done"> Finalizada</span>'
+        : '<span class="chip chip-sched"> Agendada</span>';
 
     document.getElementById('matchModalTitle').textContent = `${m.id} • ${m.modality} (${m.phase})`;
     document.getElementById('matchDetailBody').innerHTML = `
@@ -125,8 +125,8 @@
       </div>
       <div class="grid-2" style="font-size:0.84rem;gap:0.65rem;">
         <div><strong>Dia:</strong><br>${escapeHtml(dayLbl)}</div>
-        <div><strong>Horário:</strong><br><span class="text-mono" style="font-weight:800;">🕒 ${escapeHtml(m.time)}</span></div>
-        <div><strong>Arena / Local:</strong><br>📍 ${escapeHtml(m.venue)}</div>
+        <div><strong>Horário:</strong><br><span class="text-mono" style="font-weight:800;">${window.JIPIcons?JIPIcons.svg('clock',15):''} ${escapeHtml(m.time)}</span></div>
+        <div><strong>Arena / Local:</strong><br>${window.JIPIcons?JIPIcons.svg('pin',15):''} ${escapeHtml(m.venue)}</div>
         <div><strong>Status:</strong><br>${statusChip}</div>
         <div><strong>Árbitro:</strong><br>${escapeHtml(m.referee || 'A definir')}</div>
         <div><strong>Categoria:</strong><br>${escapeHtml(m.category || m.grade || '—')}</div>

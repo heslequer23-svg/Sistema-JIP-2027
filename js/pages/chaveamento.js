@@ -83,7 +83,7 @@
           <tbody>
             ${standings.map((r, idx) => {
               const qual = idx < qualCount
-                ? '<span class="chip chip-done">✓ Classificado SF</span>'
+                ? '<span class="chip chip-done"> Classificado SF</span>'
                 : '<span class="chip">Grupo</span>';
               const pct = r.j > 0 ? `${Math.round(r.avgRatio * 100)}%` : '—';
               const stNow = window.JIPDB.getState();
@@ -116,7 +116,7 @@
       return `
         <div class="bracket-match">
           <div class="bracket-match-head">
-            <span>🥉 3º e 4º LUGAR • ART. 21º</span>
+            <span>${window.JIPIcons?JIPIcons.svg('medal_bronze',15):''} 3º e 4º LUGAR • ART. 21º</span>
             <span class="chip chip-sched">Automático</span>
           </div>
           <div style="padding:0.9rem 0.85rem;font-size:0.82rem;color:var(--text-muted);line-height:1.45;">
@@ -131,13 +131,13 @@
     return `
       <div class="bracket-match">
         <div class="bracket-match-head">
-          <span>🥉 3º e 4º LUGAR • ART. 21º</span>
+          <span>${window.JIPIcons?JIPIcons.svg('medal_bronze',15):''} 3º e 4º LUGAR • ART. 21º</span>
           <span class="chip chip-done">Definido</span>
         </div>
         ${thirdArt21.candidates.map((c, idx) => `
           <div class="bracket-row ${idx === 0 ? 'winner' : ''}">
             <span>
-              ${idx === 0 ? '🥉 3º ' : '4º '}${renderTeamInlineHtml(window.JIPDB.getState(), c.team, { size: 'xs' })}
+              ${idx === 0 ? ' 3º ' : '4º '}${renderTeamInlineHtml(window.JIPDB.getState(), c.team, { size: 'xs' })}
               <small style="display:block;font-size:0.7rem;color:var(--text-muted);">
                 ${c.pts}/${c.maxPts} pts (${(c.avgRatio * 100).toFixed(1)}%) • Saldo ${c.sg >= 0 ? '+' + c.sg : c.sg}
               </small>
@@ -194,7 +194,7 @@
           `).join('')}
         </div>
         <div class="alert alert-success mt-2" style="margin-bottom:0;font-size:0.82rem;">
-          🏆 <strong>Classificados do 9º Ano para o Cruzamento Olímpico (por média de pontuação):</strong>
+          ${window.JIPIcons?JIPIcons.svg('trophy',15):''} <strong>Classificados do 9º Ano para o Cruzamento Olímpico (por média de pontuação):</strong>
           1º <strong>${escapeHtml(qualInfo.first)}</strong> • 2º <strong>${escapeHtml(qualInfo.second)}</strong>
         </div>
       `;
@@ -205,7 +205,7 @@
     const gmContainer = document.getElementById('groupMatchesList');
     if (!groupMatches.length) {
       gmContainer.innerHTML = canEdit
-        ? `<div class="alert alert-warn" style="grid-column:1/-1;">Ainda não há jogos de grupo gerados para <strong>${escapeHtml(comp.label)} (${selectedGrade})</strong>. Clique em <strong>"⚙️ Gerar Jogos da Série"</strong> para criar automaticamente a tabela de turno único.</div>`
+        ? `<div class="alert alert-warn" style="grid-column:1/-1;">Ainda não há jogos de grupo gerados para <strong>${escapeHtml(comp.label)} (${selectedGrade})</strong>. Clique em <strong>"${window.JIPIcons?JIPIcons.svg('sliders',15):''} Gerar Jogos da Série"</strong> para criar automaticamente a tabela de turno único.</div>`
         : `<div class="alert alert-info" style="grid-column:1/-1;">Ainda não há jogos de grupo gerados para <strong>${escapeHtml(comp.label)} (${selectedGrade})</strong>. Aguarde a Coordenação liberar a tabela de confrontos.</div>`;
     } else {
       gmContainer.innerHTML = groupMatches.map((m) => renderMatchCard(m)).join('');
@@ -226,11 +226,11 @@
         ${renderBracketBox(ko.sf2, `SF2 • 1º ${pair.g2} × 2º ${pair.g1}`)}
       </div>
       <div class="bracket-col">
-        <h3>🥇 Grande Final (Disputa de Ouro)</h3>
+        <h3>${window.JIPIcons?JIPIcons.svg('medal_gold',15):''} Grande Final (Disputa de Ouro)</h3>
         ${renderBracketBox(ko.finalM, 'FINAL • Ouro (5 pts) × Prata (3 pts)')}
       </div>
       <div class="bracket-col">
-        <h3>🥉 3º e 4º Lugar (Art. 21º)</h3>
+        <h3>${window.JIPIcons?JIPIcons.svg('medal_bronze',15):''} 3º e 4º Lugar (Art. 21º)</h3>
         ${renderThirdPlaceArt21Box(ko.thirdArt21)}
       </div>
     `;
@@ -242,7 +242,7 @@
 
   function renderMatchCard(m) {
     const badge = m.status === 'finalizada'
-      ? (m.woWinner ? `<span class="chip chip-wo">W.O. (${escapeHtml(m.woWinner)})</span>` : '<span class="chip chip-done">✓ Finalizada</span>')
+      ? (m.woWinner ? `<span class="chip chip-wo">W.O. (${escapeHtml(m.woWinner)})</span>` : '<span class="chip chip-done"> Finalizada</span>')
       : m.status === 'ao_vivo'
         ? '<span class="chip chip-live">● AO VIVO</span>'
         : '<span class="chip chip-sched">Agendada</span>';
@@ -259,8 +259,8 @@
           <div class="team-side right">${renderTeamInlineHtml(window.JIPDB.getState(), m.teamB, { size: 'xs', stack: true })}</div>
         </div>
         <div class="flex-row">
-          ${canEdit ? `<button type="button" class="btn btn-sm btn-primary" data-quick-score="${escapeHtml(m.id)}" style="flex:1;">✏️ Registrar Placar</button>` : ''}
-          <a href="painel.html?match=${encodeURIComponent(m.id)}" class="btn btn-sm btn-outline">⏱️ Painel</a>
+          ${canEdit ? `<button type="button" class="btn btn-sm btn-primary" data-quick-score="${escapeHtml(m.id)}" style="flex:1;">${window.JIPIcons?JIPIcons.svg('edit',15):''} Registrar Placar</button>` : ''}
+          <a href="painel.html?match=${encodeURIComponent(m.id)}" class="btn btn-sm btn-outline"> Painel</a>
         </div>
       </div>
     `;
@@ -301,8 +301,8 @@
           <span class="text-mono">${m.scoreB}${pen ? ` <small style="color:#B45309;">(${pen.goalsB})</small>` : ''}</span>
         </div>
         <div style="padding:0.45rem 0.7rem;background:var(--surface-alt);border-top:1px solid var(--border);display:flex;gap:0.4rem;">
-          ${canEdit ? `<button type="button" class="btn btn-sm btn-primary" data-quick-score="${escapeHtml(m.id)}" style="flex:1;">✏️ Placar Rápido</button>` : ''}
-          <a href="painel.html?match=${encodeURIComponent(m.id)}" class="btn btn-sm btn-outline">⏱️ Quadra</a>
+          ${canEdit ? `<button type="button" class="btn btn-sm btn-primary" data-quick-score="${escapeHtml(m.id)}" style="flex:1;">${window.JIPIcons?JIPIcons.svg('edit',15):''} Placar Rápido</button>` : ''}
+          <a href="painel.html?match=${encodeURIComponent(m.id)}" class="btn btn-sm btn-outline"> Quadra</a>
         </div>
       </div>
     `;

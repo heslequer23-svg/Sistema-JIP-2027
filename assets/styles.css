@@ -2422,3 +2422,24 @@ html {
   html, .table-wrap, .match-list, .kpi-grid, .cal-grid-wrap { scroll-behavior: auto; }
   .card, .kpi-card, .match-card { animation: none; transition: none; }
 }
+
+/* Iconografia linear oficial JIP 2027 (#F59E0B ouro + #00A8E8 ciano) */
+.jip-ico {
+  display: inline-block;
+  vertical-align: -0.18em;
+  flex-shrink: 0;
+  margin-right: 0.28rem;
+}
+
+.jip-ico-slot {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.btn .jip-ico,
+.nav-link .jip-ico,
+.card-title .jip-ico,
+.page-title .jip-ico {
+  margin-right: 0.36rem;
+}

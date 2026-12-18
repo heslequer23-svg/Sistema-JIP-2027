@@ -1243,6 +1243,27 @@
     // 4. Logs de Auditoria
     const logs = state.auditLogs || [];
     document.getElementById('auditCountChip').textContent = `${logs.length} registros`;
+
+    // Alerta de solicitações pendentes de Orientadores
+    const pendingReqs = (state.changeRequests || []).filter((r) => r && r.status === 'pendente');
+    let reqBanner = document.getElementById('adminPendingReqBanner');
+    const opTab = document.getElementById('panelOperacao') || document.querySelector('[data-admin-panel="operacao"]');
+    if (opTab) {
+      if (!reqBanner) {
+        reqBanner = document.createElement('div');
+        reqBanner.id = 'adminPendingReqBanner';
+        opTab.prepend(reqBanner);
+      }
+      reqBanner.innerHTML = pendingReqs.length
+        ? `<div class="alert alert-warn flex-between mb-2" style="flex-wrap:wrap;gap:0.65rem;">
+            <div>
+              ${window.JIPIcons ? JIPIcons.svg('alert', 16) : ''}
+              <strong>${pendingReqs.length} solicitação(ões) de Orientadores pendente(s)</strong> aguardando análise e aprovação.
+            </div>
+            <a href="sala-de-vidro.html#solicitacoes" class="btn btn-sm btn-primary">Abrir Fila de Solicitações</a>
+          </div>`
+        : '';
+    }
     const auditTabBadge = document.getElementById('auditTabBadge');
     if (auditTabBadge) auditTabBadge.textContent = String(logs.length);
     document.getElementById('auditLogsBody').innerHTML = logs.slice(0, 80).map((l) => `

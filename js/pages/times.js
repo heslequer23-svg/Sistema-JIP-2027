@@ -15,6 +15,8 @@
 
   const VALID_TABS = ['elencos', 'convocacao', 'identidade', 'inscricoes'];
   const canEdit = can('edit_times');
+  const sessInit = window.JIPAuth.getSession();
+  const canRequest = !canEdit && window.JIPAuth.isReadOnly() && sessInit && sessInit.role === 'orientador';
   const canInscricoes = can('view_inscricoes');
 
   const tabBtnInsc = document.getElementById('tabBtnInscricoes');
@@ -121,10 +123,13 @@
   }
   refreshModalitySelects();
 
-  if (!canEdit) {
+  if (!canEdit && !canRequest) {
     document.getElementById('btnConvSelectVisible').style.display = 'none';
     document.getElementById('btnConvClearVisible').style.display = 'none';
     document.getElementById('btnConvSave').style.display = 'none';
+  } else if (canRequest) {
+    const saveBtnEl = document.getElementById('btnConvSave');
+    if (saveBtnEl) saveBtnEl.textContent = 'Solicitar Aprovação';
   }
 
   // ============================================================================
@@ -186,7 +191,7 @@
           <td>${chips || '<span class="text-muted">—</span>'}</td>
           <td>${discHtml}</td>
           <td style="text-align:right;white-space:nowrap;">
-            ${canEdit ? `<button type="button" class="btn btn-sm btn-outline" data-edit="${escapeHtml(a.id)}">${window.JIPIcons?JIPIcons.svg('edit',15):''} Editar</button>` : ''}
+            ${(canEdit || canRequest) ? `<button type="button" class="btn btn-sm btn-outline" data-edit="${escapeHtml(a.id)}">${window.JIPIcons?JIPIcons.svg('edit',15):''} ${canRequest ? 'Solicitar Edição' : 'Editar'}</button>` : ''}
             ${canDel ? `<button type="button" class="btn btn-sm btn-danger" data-del="${escapeHtml(a.id)}">${window.JIPIcons?JIPIcons.svg('trash',15):''}</button>` : ''}
           </td>
         </tr>
@@ -235,7 +240,7 @@
 
   document.getElementById('editAthleteForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!can('edit_times')) return toast('Sem permissão para editar atletas.', 'error');
+    if (!can('edit_times') && !canRequest) return toast('Sem permissão para editar atletas.', 'error');
 
     const state = window.JIPDB.getState();
     const id = document.getElementById('editAthId').value;
@@ -245,14 +250,32 @@
     const cls = document.getElementById('editClass').value;
     const info = getTurmaInfo(cls);
     const checkedMods = Array.from(document.querySelectorAll('#editModsChecks input:checked')).map((i) => i.value);
+    const fullName = document.getElementById('editFullName').value.trim();
+    const backName = document.getElementById('editBackName').value.trim().toUpperCase();
+    const number = String(document.getElementById('editNumber').value).trim();
+    const gender = document.getElementById('editGender').value;
 
-    ath.fullName = document.getElementById('editFullName').value.trim();
-    ath.backName = document.getElementById('editBackName').value.trim().toUpperCase();
-    ath.number = String(document.getElementById('editNumber').value).trim();
+    if (!canEdit && canRequest) {
+      const reason = prompt(`Justificativa para alterar dados de ${ath.fullName} (${ath.className}):`, '');
+      if (reason === null) return;
+      await window.JIPDB.submitChangeRequest({
+        kind: 'ATHLETE_UPDATE',
+        summary: `${ath.className} • Alterar atleta #${ath.number} ${ath.fullName}`,
+        reason: reason.trim() || 'Solicitação de ajuste cadastral pelo Orientador.',
+        payload: { athleteId: ath.id, fullName, backName, number, gender, modalities: checkedMods }
+      });
+      closeModal();
+      toast('Solicitação enviada para aprovação da Coordenação/Master!', 'success');
+      return;
+    }
+
+    ath.fullName = fullName;
+    ath.backName = backName;
+    ath.number = number;
     ath.className = cls;
     ath.grade = info.grade;
     ath.category = info.category;
-    ath.gender = document.getElementById('editGender').value;
+    ath.gender = gender;
     ath.modalities = checkedMods;
 
     const sess = window.JIPAuth.getSession();
@@ -540,7 +563,7 @@
 
       return `
         <label class="conv-card ${checked ? 'selected' : ''}" data-conv-card="${escapeHtml(a.id)}">
-          <input type="checkbox" data-conv-chk="${escapeHtml(a.id)}" ${checked ? 'checked' : ''} ${!canEdit ? 'disabled' : ''}>
+          <input type="checkbox" data-conv-chk="${escapeHtml(a.id)}" ${checked ? 'checked' : ''} ${(!canEdit && !canRequest) ? 'disabled' : ''}>
           <div style="min-width:0;flex:1;">
             <div style="font-weight:800;font-size:0.86rem;color:var(--navy-900);line-height:1.25;">
               <span class="text-mono">#${escapeHtml(a.number)}</span> ${escapeHtml(a.fullName)}
@@ -598,7 +621,7 @@
   });
 
   document.getElementById('btnConvSelectVisible').addEventListener('click', () => {
-    if (!canEdit) return;
+    if (!canEdit && !canRequest) return;
     const visible = getVisibleConvAthletes(window.JIPDB.getState());
     visible.forEach((a) => convDraftIds.add(a.id));
     convDirty = true;
@@ -606,7 +629,7 @@
   });
 
   document.getElementById('btnConvClearVisible').addEventListener('click', () => {
-    if (!canEdit) return;
+    if (!canEdit && !canRequest) return;
     const visible = getVisibleConvAthletes(window.JIPDB.getState());
     visible.forEach((a) => convDraftIds.delete(a.id));
     convDirty = true;
@@ -614,11 +637,38 @@
   });
 
   document.getElementById('btnConvSave').addEventListener('click', async () => {
-    if (!canEdit) return toast('Sem permissão para alterar convocações.', 'error');
+    if (!canEdit && !canRequest) return toast('Sem permissão para alterar convocações.', 'error');
     const state = window.JIPDB.getState();
     const turma = convTurma.value;
     const mod = convMod.value;
     const classAthletes = (state.athletes || []).filter((a) => a.className === turma);
+
+    if (!canEdit && canRequest) {
+      let added = 0;
+      let removed = 0;
+      classAthletes.forEach((a) => {
+        const hasNow = (a.modalities || []).includes(mod);
+        const shouldHave = convDraftIds.has(a.id);
+        if (shouldHave && !hasNow) added++;
+        else if (!shouldHave && hasNow) removed++;
+      });
+      if (added === 0 && removed === 0) {
+        return toast('Nenhuma alteração pendente nesta convocação.', 'info');
+      }
+      const reason = prompt(`Justificativa da solicitação (${turma} • ${mod}: +${added} / -${removed}):`, '');
+      if (reason === null) return;
+      await window.JIPDB.submitChangeRequest({
+        kind: 'CONVOCATION_UPDATE',
+        summary: `${turma} • ${mod}: +${added} incluído(s) / -${removed} removido(s) (${convDraftIds.size} total)`,
+        reason: reason.trim() || 'Solicitação de ajuste de convocação pelo Orientador.',
+        payload: { className: turma, modality: mod, selectedIds: Array.from(convDraftIds) }
+      });
+      convDirty = false;
+      ensureConvDraftLoaded(true);
+      renderConvocacao();
+      toast('Solicitação de convocação enviada para aprovação da Coordenação/Master!', 'success');
+      return;
+    }
 
     let added = 0;
     let removed = 0;
@@ -786,10 +836,10 @@
                 ${p.captainFemaleName ? `<span><strong>Capitã:</strong> ${escapeHtml(p.captainFemaleName)}</span>` : ''}
               </div>
             ` : ''}
-            ${canEdit ? `
+            ${(canEdit || canRequest) ? `
               <div class="flex-row" style="margin-top:0.5rem;gap:0.35rem;">
-                <button type="button" class="btn btn-xs btn-outline" data-edit-team="${escapeHtml(t.name)}">${window.JIPIcons?JIPIcons.svg('edit',15):''} Editar Nome &amp; Camisa</button>
-                <button type="button" class="btn btn-xs btn-outline" data-del-team="${escapeHtml(t.name)}" style="color:var(--danger);border-color:#FECACA;" title="Remover turma">${window.JIPIcons?JIPIcons.svg('trash',14):'Excluir'}</button>
+                <button type="button" class="btn btn-xs btn-outline" data-edit-team="${escapeHtml(t.name)}">${window.JIPIcons?JIPIcons.svg('edit',15):''} ${canRequest ? 'Solicitar Capitão/Time' : 'Editar Nome &amp; Camisa'}</button>
+                ${canEdit ? `<button type="button" class="btn btn-xs btn-outline" data-del-team="${escapeHtml(t.name)}" style="color:var(--danger);border-color:#FECACA;" title="Remover turma">${window.JIPIcons?JIPIcons.svg('trash',14):'Excluir'}</button>` : ''}
               </div>
             ` : ''}
           </div>
@@ -920,7 +970,7 @@
   }
 
   function openTeamModal(className) {
-    if (!canEdit) return toast('Sem permissão para editar identidade das turmas.', 'error');
+    if (!canEdit && !canRequest) return toast('Sem permissão para editar identidade das turmas.', 'error');
     const state = window.JIPDB.getState();
     const p = getTeamProfile(state, className) || {
       className,
@@ -1004,7 +1054,7 @@
 
   document.getElementById('editTeamForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!canEdit) return toast('Sem permissão para alterar identidade das turmas.', 'error');
+    if (!canEdit && !canRequest) return toast('Sem permissão para alterar identidade das turmas.', 'error');
 
     const state = window.JIPDB.getState();
     state.teamProfiles = state.teamProfiles || {};
@@ -1022,6 +1072,30 @@
       const a = (state.athletes || []).find((x) => x.id === aid);
       return a ? String(a.fullName || a.backName || '') : '';
     };
+
+    if (!canEdit && canRequest) {
+      const capMaleName = findAthName(capMaleId);
+      const capFemaleName = findAthName(capFemaleId);
+      const reason = prompt(`Justificativa da solicitação para ${cls}:`, '');
+      if (reason === null) return;
+      await window.JIPDB.submitChangeRequest({
+        kind: 'TEAM_PROFILE_UPDATE',
+        summary: `${cls} • Identidade/Capitães${capMaleName ? ` (Cap.: ${capMaleName})` : ''}${capFemaleName ? ` (Capitã: ${capFemaleName})` : ''}`,
+        reason: reason.trim() || 'Solicitação de ajuste de turma/capitães pelo Orientador.',
+        payload: {
+          className: cls,
+          teamName,
+          code,
+          captainMaleId: capMaleId,
+          captainMaleName: capMaleName,
+          captainFemaleId: capFemaleId,
+          captainFemaleName: capFemaleName
+        }
+      });
+      closeTeamModal();
+      toast('Solicitação enviada para aprovação da Coordenação/Master!', 'success');
+      return;
+    }
 
     const jerseyImage = draftIsCustomPhoto && draftCustomPhoto
       ? draftCustomPhoto

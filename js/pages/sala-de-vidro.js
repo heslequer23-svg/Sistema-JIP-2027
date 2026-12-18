@@ -15,7 +15,7 @@
     generateNextMatchId, formatTeamLabel, ensureCatalog, syncBracketKnockout
   } = window.JIPRules;
 
-  const VALID_TABS = ['remanejar', 'grade', 'wo', 'arbitragem', 'locais', 'esportes', 'modalidades'];
+  const VALID_TABS = ['remanejar', 'grade', 'wo', 'arbitragem', 'locais', 'esportes', 'modalidades', 'solicitacoes'];
   let svDraggedMatchId = null;
   let lastQuickGridMove = null;
   const relExcludedMatchIds = new Set();
@@ -583,6 +583,13 @@
     document.getElementById('badgeLocais').textContent = String(cat.venues.length);
     document.getElementById('badgeEsportes').textContent = String(cat.sports.length);
     document.getElementById('badgeModalidades').textContent = String(cat.competitions.length);
+    const pendingReqCount = (state.changeRequests || []).filter((r) => r && r.status === 'pendente').length;
+    const badgeSol = document.getElementById('badgeSolicitacoes');
+    if (badgeSol) {
+      badgeSol.textContent = String(pendingReqCount);
+      badgeSol.style.background = pendingReqCount > 0 ? '#DC2626' : '';
+      badgeSol.style.color = pendingReqCount > 0 ? '#FFFFFF' : '';
+    }
 
     document.getElementById('vidroKpis').innerHTML = `
       <div class="kpi-card ${warnVenues > 0 ? 'crimson' : 'emerald'}">
@@ -612,9 +619,10 @@
     const lastRel = (cat.relocationHistory || [])[0];
     undoBtn.disabled = !lastRel;
 
-    // Grade Rápida Visual (Aba 1B — Movimentação & Reagendamento) + W.O. Oficial
+    // Grade Rápida Visual (Aba 1B — Movimentação & Reagendamento) + W.O. Oficial + Solicitações
     renderQuickGrid(state);
     renderWoPanel(state);
+    renderSolicitacoes(state);
     undoBtn.title = lastRel
       ? `Reverter: ${lastRel.summary} (${lastRel.items.length} jogo(s))`
       : 'Nenhum remanejamento registrado para desfazer';
@@ -865,6 +873,86 @@
       });
     });
   }
+
+  function renderSolicitacoes(state) {
+    const host = document.getElementById('svRequestsList');
+    if (!host) return;
+    const filterEl = document.getElementById('svReqStatusFilter');
+    const statusFilter = filterEl ? filterEl.value : 'pendente';
+    const isReadOnly = window.JIPAuth && window.JIPAuth.isReadOnly ? window.JIPAuth.isReadOnly() : false;
+    const allReqs = Array.isArray(state.changeRequests) ? state.changeRequests : [];
+    const list = allReqs.filter((r) => statusFilter === 'all' || r.status === statusFilter);
+
+    const kindLabel = (k) => {
+      if (k === 'CONVOCATION_UPDATE') return 'Convocação';
+      if (k === 'TEAM_PROFILE_UPDATE') return 'Identidade / Capitães';
+      if (k === 'ATHLETE_UPDATE') return 'Edição de Atleta';
+      return 'Alteração';
+    };
+
+    if (!list.length) {
+      host.innerHTML = `<div class="alert alert-info" style="margin:0;">Nenhuma solicitação encontrada para o filtro selecionado.</div>`;
+      return;
+    }
+
+    host.innerHTML = list.map((r) => {
+      const chipCls = r.status === 'aprovada' ? 'chip-done' : r.status === 'recusada' ? 'chip-susp' : 'chip-live';
+      const statusTxt = r.status === 'aprovada' ? 'Aprovada' : r.status === 'recusada' ? 'Recusada' : 'Pendente';
+      const dtStr = r.requestedAt ? new Date(r.requestedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      return `
+        <article class="card mb-2" style="padding:0.85rem 1rem;border-left:4px solid ${r.status === 'aprovada' ? 'var(--emerald-600)' : r.status === 'recusada' ? 'var(--danger)' : '#F59E0B'};">
+          <div class="flex-between" style="flex-wrap:wrap;gap:0.5rem;">
+            <div class="flex-row" style="gap:0.45rem;flex-wrap:wrap;">
+              <span class="chip ${chipCls}">${statusTxt}</span>
+              <span class="chip">${escapeHtml(kindLabel(r.kind))}</span>
+              <strong style="color:var(--navy-900);">${escapeHtml(r.summary || 'Solicitação de alteração')}</strong>
+            </div>
+            <span class="text-muted" style="font-size:0.74rem;">Por <strong>${escapeHtml(r.requestedBy || 'Orientador')}</strong> • ${escapeHtml(dtStr)}</span>
+          </div>
+          ${r.reason ? `<div style="font-size:0.82rem;color:var(--navy-900);margin-top:0.4rem;"><strong>Justificativa:</strong> ${escapeHtml(r.reason)}</div>` : ''}
+          ${r.reviewedBy ? `<div class="text-muted" style="font-size:0.75rem;margin-top:0.3rem;">Analisado por <strong>${escapeHtml(r.reviewedBy)}</strong>${r.reviewNote ? ` — "${escapeHtml(r.reviewNote)}"` : ''}</div>` : ''}
+          ${(!isReadOnly && r.status === 'pendente') ? `
+            <div class="flex-row" style="gap:0.45rem;margin-top:0.65rem;">
+              <button type="button" class="btn btn-sm btn-success" data-req-approve="${escapeHtml(r.id)}">${window.JIPIcons ? JIPIcons.svg('check', 14) : ''} Aprovar e Aplicar</button>
+              <button type="button" class="btn btn-sm btn-danger" data-req-reject="${escapeHtml(r.id)}">${window.JIPIcons ? JIPIcons.svg('close', 14) : ''} Recusar</button>
+            </div>
+          ` : ''}
+        </article>
+      `;
+    }).join('');
+
+    host.querySelectorAll('[data-req-approve]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const rid = btn.getAttribute('data-req-approve');
+        if (!confirm('Aprovar e aplicar esta solicitação na base oficial?')) return;
+        try {
+          await window.JIPDB.reviewChangeRequest(rid, 'aprovada');
+          toast('Solicitação aprovada e aplicada na base oficial!', 'success');
+          render();
+        } catch (err) {
+          toast(err.message || 'Erro ao aprovar solicitação.', 'error');
+        }
+      });
+    });
+
+    host.querySelectorAll('[data-req-reject]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const rid = btn.getAttribute('data-req-reject');
+        const note = prompt('Motivo da recusa (opcional):', '');
+        if (note === null) return;
+        try {
+          await window.JIPDB.reviewChangeRequest(rid, 'recusada', note);
+          toast('Solicitação recusada.', 'warn');
+          render();
+        } catch (err) {
+          toast(err.message || 'Erro ao recusar solicitação.', 'error');
+        }
+      });
+    });
+  }
+
+  const svReqFilterEl = document.getElementById('svReqStatusFilter');
+  if (svReqFilterEl) svReqFilterEl.addEventListener('change', render);
 
   // ---- Aba Convocar Arbitragem ----
   function renderArbitragemTab(state, refUsers, unassignedOpen) {

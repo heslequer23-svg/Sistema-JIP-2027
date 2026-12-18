@@ -943,12 +943,26 @@
 
     const applyLock = () => {
       document.querySelectorAll('form button[type="submit"]').forEach((btn) => {
-        if (btn.closest('#jip-account-backdrop') || btn.closest('#jip-assistant-root') || btn.closest('[data-allow-request="1"]')) return;
+        if (btn.closest('#jip-account-backdrop') || btn.closest('#jip-assistant-root')) return;
+        if (btn.closest('[data-allow-request="1"]')) {
+          btn.disabled = false;
+          btn.style.display = '';
+          return;
+        }
         btn.disabled = true;
         btn.style.display = 'none';
       });
       document.querySelectorAll('button').forEach((btn) => {
-        if (btn.closest('#jip-topbar') || btn.closest('#jip-account-backdrop') || btn.closest('#jip-assistant-root') || btn.closest('#orientadorReadOnlyBanner') || btn.closest('[data-allow-request="1"]')) return;
+        if (btn.closest('#jip-topbar') || btn.closest('#jip-account-backdrop') || btn.closest('#jip-assistant-root') || btn.closest('#orientadorReadOnlyBanner')) return;
+        if (btn.closest('[data-allow-request="1"]')) {
+          if (btn.title === 'Modo Consultivo (Orientador): somente leitura') {
+            btn.disabled = false;
+            btn.style.opacity = '';
+            btn.style.pointerEvents = '';
+            btn.title = '';
+          }
+          return;
+        }
         if (btn.getAttribute('role') === 'tab' || btn.classList.contains('tab-btn')) return;
         if (btn.hasAttribute('data-times-tab') || btn.hasAttribute('data-sv-tab') || btn.hasAttribute('data-grade') || btn.hasAttribute('data-sumula-tab') || btn.hasAttribute('data-admin-tab')) return;
         if (btn.closest('.filter-bar')) return;
@@ -973,7 +987,11 @@
         }
       });
       document.querySelectorAll('form input:not([type="search"]), form select, form textarea').forEach((el) => {
-        if (el.closest('#jip-account-backdrop') || el.closest('#jip-assistant-root') || el.closest('.filter-bar') || el.closest('[data-allow-request="1"]')) return;
+        if (el.closest('#jip-account-backdrop') || el.closest('#jip-assistant-root') || el.closest('.filter-bar')) return;
+        if (el.closest('[data-allow-request="1"]')) {
+          el.disabled = false;
+          return;
+        }
         el.disabled = true;
       });
       document.querySelectorAll('[draggable="true"]').forEach((el) => {

@@ -1095,11 +1095,15 @@
 
   function sanitizeImageDataUrl(url) {
     const s = String(url || '').trim();
-    if (!s) return '';
+    if (!s || s.length > 512 * 1024) return '';
     if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(s)) return s;
     if (s.startsWith('data:image/svg+xml;charset=utf-8,')) {
-      const decoded = decodeURIComponent(s.slice('data:image/svg+xml;charset=utf-8,'.length));
-      if (!/<script|on\w+\s*=|javascript:|<foreignObject/i.test(decoded)) return s;
+      try {
+        const decoded = decodeURIComponent(s.slice('data:image/svg+xml;charset=utf-8,'.length));
+        if (!/<script|on\w+\s*=|javascript:|<foreignObject/i.test(decoded)) return s;
+      } catch (_) {
+        return '';
+      }
     }
     return '';
   }

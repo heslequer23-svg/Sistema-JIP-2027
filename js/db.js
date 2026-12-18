@@ -766,7 +766,22 @@
     },
 
     async replaceAllState(newSnapshot) {
-      const clean = JSON.parse(JSON.stringify(newSnapshot));
+      if (!newSnapshot || typeof newSnapshot !== 'object' || Array.isArray(newSnapshot)) {
+        throw new Error('Snapshot inválido para restauração.');
+      }
+      const stripProto = (val) => {
+        if (Array.isArray(val)) return val.map(stripProto);
+        if (val && typeof val === 'object') {
+          const out = {};
+          Object.keys(val).forEach((k) => {
+            if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+            out[k] = stripProto(val[k]);
+          });
+          return out;
+        }
+        return val;
+      };
+      const clean = stripProto(JSON.parse(JSON.stringify(newSnapshot)));
       delete clean.backupMeta;
       sanitizeTeamProfiles(clean.teamProfiles);
       sanitizeMatchSignatures(clean.matches);
@@ -780,10 +795,22 @@
     },
 
     async applySelectiveRestore(parsedObj, mode = 'full') {
-      if (!parsedObj || typeof parsedObj !== 'object') {
+      if (!parsedObj || typeof parsedObj !== 'object' || Array.isArray(parsedObj)) {
         throw new Error('Objeto de backup inválido.');
       }
-      const incoming = JSON.parse(JSON.stringify(parsedObj));
+      const stripProto = (val) => {
+        if (Array.isArray(val)) return val.map(stripProto);
+        if (val && typeof val === 'object') {
+          const out = {};
+          Object.keys(val).forEach((k) => {
+            if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+            out[k] = stripProto(val[k]);
+          });
+          return out;
+        }
+        return val;
+      };
+      const incoming = stripProto(JSON.parse(JSON.stringify(parsedObj)));
       delete incoming.backupMeta;
       sanitizeTeamProfiles(incoming.teamProfiles);
       sanitizeMatchSignatures(incoming.matches);
